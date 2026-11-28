@@ -179,6 +179,13 @@ dialog{background:var(--brand-white);color:var(--ink);border-color:var(--brand-l
   #modal.topic-wizard-dialog .topic-wizard-steps span:not(:last-child):after{margin:0 5px!important}
 }
 
+/* Shot-list helper: quick presets feed the editable shot-plan field. */
+#modal.topic-wizard-dialog .shot-preset-field{display:grid;gap:6px;margin:0 0 10px;color:#514a46;font-size:13px;font-weight:700}
+#modal.topic-wizard-dialog .shot-preset-field select{min-height:42px!important;padding:8px 34px 8px 11px!important;border:1px solid #d8cfc6!important;border-radius:10px!important;background:#fffaf5!important;color:#514a46!important;font-size:13px!important}
+#modal.topic-wizard-dialog .shot-preset-field select:focus{border-color:var(--brand-terracotta)!important;outline:2px solid #eac2ae!important;outline-offset:1px}
+#modal.topic-wizard-dialog .shot-preset-field small{color:#8f8178;font-size:11px;font-weight:400}
+#modal.topic-wizard-dialog [name=shots]{min-height:112px!important}
+
 /* Public catalog */
 .public-header{background:linear-gradient(90deg,#0b0d0f,#1b2a33);border-color:var(--brand-line)}.public-header .brand{color:var(--brand-white)}.public-header .brand-mark{background:var(--brand-terracotta)}.public-header .brand small,.read-only{color:var(--brand-muted)}.read-only{border-color:var(--brand-line);background:rgba(244,241,234,.06)}.public-main{background:radial-gradient(circle at 80% 0%,rgba(27,42,51,.72),transparent 36%),var(--brand-black);color:var(--brand-white)}.public-main h1,.catalog-toolbar h2,.project-card h3{color:var(--brand-white)}.public-main .eyebrow{color:var(--brand-sand)}.lede,.project-desc,.topic-count,.loading{color:var(--brand-muted)}.catalog-search{background:var(--brand-white);border-color:var(--line);color:var(--ink);outline-color:var(--brand-terracotta)}.project-card{background:var(--brand-white);border-color:var(--line);box-shadow:var(--brand-shadow);color:var(--ink)}.project-card h3{color:var(--ink)}.project-number{background:#eee8df;color:#8f4e34}.topic-list{border-color:var(--line)}.topic-list span{color:var(--brand-terracotta)}.empty-state,.error-state{background:var(--brand-white);border-color:var(--line);color:var(--ink)}.error-state p{color:var(--muted)}.public-footer{background:#0b0d0f;border-color:var(--brand-line);color:var(--brand-muted)}
 
