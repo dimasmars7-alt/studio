@@ -59,6 +59,15 @@
 #modal.topic-wizard-dialog form>footer .wizard-later{color:var(--brand-terracotta)}
 #modal.topic-wizard-dialog form>footer .wizard-back{border:0;background:#30383d;color:#fff}
 #modal.topic-wizard-dialog form>footer .wizard-next,#modal.topic-wizard-dialog form>footer [type=submit]{border-color:var(--brand-terracotta);background:var(--brand-terracotta);color:#fff}
+#modal.topic-wizard-dialog{width:min(690px,calc(100vw - 32px))!important;max-width:calc(100vw - 32px)!important;max-height:calc(100dvh - 32px)!important;overflow:hidden}
+#modal.topic-wizard-dialog form,#modal.topic-wizard-dialog .dialog-body,#modal.topic-wizard-dialog .topic-wizard-page{width:100%;min-width:0;max-width:100%;box-sizing:border-box}
+#modal.topic-wizard-dialog .dialog-body{overflow-x:hidden}
+#modal.topic-wizard-dialog .topic-wizard-page .field-pair{grid-template-columns:minmax(0,1fr) minmax(0,1fr);min-width:0}
+#modal.topic-wizard-dialog .topic-wizard-page .field,#modal.topic-wizard-dialog .topic-wizard-page input,#modal.topic-wizard-dialog .topic-wizard-page select,#modal.topic-wizard-dialog .topic-wizard-page textarea{min-width:0;max-width:100%;box-sizing:border-box}
+#modal.topic-wizard-dialog .date-input-wrap{display:flex;min-width:0;max-width:100%}
+#modal.topic-wizard-dialog .date-input-wrap input{flex:1 1 auto;min-width:0}
+#modal.topic-wizard-dialog form>footer{display:flex;flex-wrap:wrap;min-width:0;overflow:hidden}
+#modal.topic-wizard-dialog form>footer button{max-width:100%;white-space:normal;overflow-wrap:anywhere}
 @media(max-width:600px){#modal.topic-wizard-dialog{width:calc(100vw - 16px);max-height:calc(100dvh - 16px);border-radius:14px}#modal.topic-wizard-dialog form{height:calc(100dvh - 16px);max-height:calc(100dvh - 16px)}#modal.topic-wizard-dialog form>header{padding:18px 16px 10px}#modal.topic-wizard-dialog .dialog-body{padding:0 16px 16px}#modal.topic-wizard-dialog .topic-wizard-steps span{gap:4px;font-size:10px}#modal.topic-wizard-dialog .topic-wizard-steps span:not(:last-child):after{margin:0 5px}#modal.topic-wizard-dialog .topic-wizard-steps b{width:28px;height:28px}#modal.topic-wizard-dialog .platform-check-grid{grid-template-columns:1fr}#modal.topic-wizard-dialog .platform-option{grid-template-columns:1fr}#modal.topic-wizard-dialog form>footer{display:grid;grid-template-columns:1fr 1fr;padding:10px 12px}#modal.topic-wizard-dialog form>footer .wizard-later{grid-column:1/-1;text-align:left}}
 
 /* Final table alignment pass: prevent legacy details markers and narrow controls from leaking into the new layout. */
