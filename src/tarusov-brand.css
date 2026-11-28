@@ -22,6 +22,18 @@
 .reference-shell .topic-row-menu>summary:after,.reference-shell .table-platform-menu>summary:after{content:none!important;display:none!important}
 .reference-shell .topic-table-toolbar{display:flex;align-items:center;flex-wrap:nowrap;overflow-x:auto;gap:8px;padding:0 0 2px}.reference-shell .topic-table-toolbar>input{flex:1 1 300px;min-width:240px}.reference-shell .topic-table-toolbar .table-filter-chip{flex:0 0 auto}.reference-shell .topic-table-toolbar .compact-filter{flex:0 0 136px}.reference-shell .topic-table-toolbar .compact-filter select{width:100%;padding-right:26px}.reference-shell .topic-table-toolbar .table-platform-menu{flex:0 0 210px}.reference-shell .topic-plan{table-layout:fixed;min-width:1080px}.reference-shell .topic-plan th:nth-child(1){width:22%!important}.reference-shell .topic-plan th:nth-child(2){width:15%!important}.reference-shell .topic-plan th:nth-child(3){width:19%!important}.reference-shell .topic-plan th:nth-child(4){width:14%!important}.reference-shell .topic-plan th:nth-child(5){width:14%!important}.reference-shell .topic-plan th:nth-child(6){width:16%!important}.reference-shell .topic-plan .topic-summary td{padding:12px 10px!important;height:112px}.reference-shell .topic-plan .topic-identity{align-items:flex-start}.reference-shell .topic-plan .topic-name{padding:4px 2px!important}.reference-shell .topic-plan .topic-indicator{min-width:0;white-space:normal}.reference-shell .topic-plan .plan-next-step{display:flex;align-items:center;gap:5px;min-width:0}.reference-shell .topic-plan .plan-next-step .topic-next-action{min-width:0;white-space:normal}.reference-shell .topic-plan .topic-row-menu{flex:0 0 auto;margin-top:2px}
 @media(max-width:900px){.reference-shell .topic-table-toolbar{flex-wrap:wrap}.reference-shell .topic-table-toolbar>input{flex:1 1 100%;min-width:0}.reference-shell .topic-table-toolbar .compact-filter,.reference-shell .topic-table-toolbar .table-platform-menu{flex:1 1 150px}.reference-shell .content-workflow{font-size:10px}}
+
+/* Expanded topic details remain part of the same light table surface. */
+.reference-shell .topic-plan tbody tr.topic-summary{position:relative;z-index:1;background:var(--brand-white)!important}
+.reference-shell .topic-plan tbody tr.topic-expansion,.reference-shell .topic-plan tbody tr.topic-expansion>td{background:var(--brand-white)!important;color:var(--ink)!important;border-top:0!important}
+.reference-shell .topic-plan tbody tr.topic-expansion>td{padding:0 10px 16px!important}
+.reference-shell .topic-plan .topic-expanded-heading{margin:0;padding:14px 10px 8px;background:var(--brand-white)!important;color:var(--ink)!important;border-top:1px solid #e7ded5}
+.reference-shell .topic-plan .topic-expanded-heading strong{color:var(--ink)!important;font-size:13px}
+.reference-shell .topic-plan .topic-expanded-heading button{background:#2b3035!important;color:#fff!important;border-color:#2b3035!important}
+.reference-shell .topic-plan .topic-detail-grid{padding:8px 0 0;background:var(--brand-white)!important}
+.reference-shell .topic-plan .topic-detail-section{background:#fffaf5!important;border-color:#ded5cb!important;box-shadow:none!important}
+.reference-shell .topic-plan .topic-detail-section h3,.reference-shell .topic-plan .topic-detail-section strong{color:var(--ink)!important}
+.reference-shell .topic-plan .topic-detail-section p,.reference-shell .topic-plan .topic-detail-section small,.reference-shell .topic-plan .topic-detail-section label{color:#8f8178!important}
 *{box-sizing:border-box}
 body{background:var(--brand-black);color:var(--brand-white);font-family:"Segoe UI",Arial,sans-serif}
 button,input,select,textarea{font-family:inherit}
