@@ -49,10 +49,10 @@ export function view(s,u){
  h+=projectTabs+(mode==='overview'||mode==='table'?'':'<div class="reference-controls planner-v2-controls"><input id="reference-search" type="search" aria-label="Поиск тем" placeholder="Поиск тем…"></div>');
  if(folders.length)h+='<div class="optional-folder"><label>Папка <select data-select="folderId"><option value="">Все темы проекта</option>'+folders.map(f=>'<option value="'+e(f.id)+'" '+(f.id===u.folderId?'selected':'')+'>'+e(f.name)+'</option>').join('')+'</select></label>'+b('folder-create','＋ Папка')+'</div>';
  h+='<section class="reference-surface" id="plan-list">';
- if(mode==='overview')h+=projectOverview(s,u,all,detailedTable(s,all,createMenu,u,[...new Set([...Object.keys(platforms),...channels])]));
+ if(mode==='overview')h+=projectOverview(s,u,all,detailedTable(s,all,createMenu,u,channels));
  if(mode==='boards')h+=projectBoards(s,u);
  if(mode==='scripts')h+=pdfScenarioWorkspace(s,u,topics);
- if(mode==='table')h+=detailedTable(s,topics,createMenu,u,[...new Set([...Object.keys(platforms),...channels])]);
+ if(mode==='table')h+=detailedTable(s,topics,createMenu,u,channels);
  if(mode==='calendar')h+=contentCalendar(s,u,topics);
  if(mode==='links'||mode==='files')h+=projectAssets(s,u,mode);
  if(!all.length&&['scripts','table'].includes(mode)&&!(mode==='table'&&s.shoots.some(x=>x.projId===u.projId)))h+='<div class="empty-state"><h2>Здесь пока нет тем</h2><p>Добавьте тему и подготовьте сценарий, сцены и публикации.</p>'+(mode==='table'?'':createMenu())+'</div>';
