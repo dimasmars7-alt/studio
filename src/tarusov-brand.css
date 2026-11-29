@@ -188,6 +188,12 @@ dialog{background:var(--brand-white);color:var(--ink);border-color:var(--brand-l
 
 .reference-shell .topic-row-menu button.topic-delete-action{margin-top:4px;border-top:1px solid #e7ded5;border-radius:0;color:#a64d3a}
 .reference-shell .topic-row-menu button.topic-delete-action:hover{background:#faece8;color:#923b2b}
+.reference-shell .topic-material-stages{display:flex;gap:4px;flex-wrap:wrap;margin-top:7px}
+.reference-shell .topic-material-stages span{display:inline-flex;align-items:center;gap:3px;padding:3px 6px;border-radius:6px;font-size:9px;line-height:1.2;font-weight:650;white-space:nowrap}
+.reference-shell .topic-material-stages b{font-weight:800}
+.reference-shell .material-stage-before{background:#e7f0fa;color:#4a6d93}
+.reference-shell .material-stage-process{background:#f6ead5;color:#9a6d31}
+.reference-shell .material-stage-after{background:#e5f2ec;color:#3e7d69}
 
 /* Public catalog */
 .public-header{background:linear-gradient(90deg,#0b0d0f,#1b2a33);border-color:var(--brand-line)}.public-header .brand{color:var(--brand-white)}.public-header .brand-mark{background:var(--brand-terracotta)}.public-header .brand small,.read-only{color:var(--brand-muted)}.read-only{border-color:var(--brand-line);background:rgba(244,241,234,.06)}.public-main{background:radial-gradient(circle at 80% 0%,rgba(27,42,51,.72),transparent 36%),var(--brand-black);color:var(--brand-white)}.public-main h1,.catalog-toolbar h2,.project-card h3{color:var(--brand-white)}.public-main .eyebrow{color:var(--brand-sand)}.lede,.project-desc,.topic-count,.loading{color:var(--brand-muted)}.catalog-search{background:var(--brand-white);border-color:var(--line);color:var(--ink);outline-color:var(--brand-terracotta)}.project-card{background:var(--brand-white);border-color:var(--line);box-shadow:var(--brand-shadow);color:var(--ink)}.project-card h3{color:var(--ink)}.project-number{background:#eee8df;color:#8f4e34}.topic-list{border-color:var(--line)}.topic-list span{color:var(--brand-terracotta)}.empty-state,.error-state{background:var(--brand-white);border-color:var(--line);color:var(--ink)}.error-state p{color:var(--muted)}.public-footer{background:#0b0d0f;border-color:var(--brand-line);color:var(--brand-muted)}
