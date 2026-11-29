@@ -1,5 +1,5 @@
 import {shootRecords,selectedShot} from './shooting-mode.js?v=20261014-planner2';
-import {initializeQuestions,validateQuestions,requestBrief,aiConnection,generateScenario,resultScenes,acceptScenario} from './qa-scenario.js?v=20261014-planner2';
+import {initializeQuestions,validateQuestions,requestBrief,aiConnection,generateScenario,resultScenes,acceptScenario} from './qa-scenario.js?v=20261129-qa2';
 import {changeTableDate,linkedShoots,ungroupedShoots} from './table-records.js?v=20261014-planner2';
 import {nextProjectColor,validColor} from './project-colors.js?v=20261014-planner2';
 import {planScenes,scenarioText,planPreview,appendPlan,speakers} from './scenario-plan.js?v=20261014-planner2';
