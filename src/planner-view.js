@@ -1,7 +1,7 @@
 import {questionView} from './qa-scenario.js?v=20261012-cloud1';
 import {topicEditorV2} from './topic-editor-v2.js?v=20261129-topic1';
 import {escape as e,button as b,badge} from './ui.js?v=20261012-cloud1';
-import {plannerState,weekEvents,addDays} from './planner-model.js?v=20261012-cloud1';
+import {plannerState,weekEvents,addDays} from './planner-model.js?v=20261129-catalog1';
 const select=(name,label,value,rows,extra='')=>'<label class="field">'+label+'<select '+extra+' name="'+name+'">'+rows.map(([v,t])=>'<option value="'+e(v)+'" '+(v===value?'selected':'')+'>'+e(t)+'</option>').join('')+'</select></label>';
 const optionRows=(rows,empty)=>[['',empty],...rows.map(x=>[x.id,x.name||x.title])];
 const quantity=(n,forms)=>n+' '+forms[n%100>=11&&n%100<=14?2:n%10===1?0:n%10>=2&&n%10<=4?1:2];

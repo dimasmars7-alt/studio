@@ -84,6 +84,7 @@ export function removeEntity(state,type,id){
  if(next.planner?.folders)next.planner.folders=next.planner.folders.filter(f=>!(f.scope==='project'&&ids.includes(f.ownerId)));
  };
  if(type==='orgs')purgeProjects(next.projects.filter(x=>x.orgId===id).map(x=>x.id));
+ if(type==='orgs'&&next.planner?.catalog)next.planner.catalog=next.planner.catalog.filter(x=>x.orgId!==id);
  if(type==='orgs'&&next.planner?.folders)next.planner.folders=next.planner.folders.filter(f=>!(f.scope==='org'&&f.ownerId===id));
  if(type==='projects')purgeProjects([id]);
  next[type]=next[type].filter(x=>x.id!==id);

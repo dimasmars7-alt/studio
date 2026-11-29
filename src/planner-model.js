@@ -7,7 +7,7 @@ export const approval=['Не отправлено','На согласовани�
 export const readiness=['Черновик','Готово','Опубликовано'];
 const legacyFormat=(platform,post)=>post.format==='video'?(platform==='Instagram'?'Reels':platform==='YouTube'?'Выпуск':'Видео'):post.format==='stories'?'Сторис':platform==='Instagram'?'Публикация':'Пост';
 export function validDate(value){if(!value)return true;try{return /^\d{4}-\d{2}-\d{2}$/.test(value)&&new Date(value+'T12:00:00Z').toISOString().slice(0,10)===value}catch{return false}}
-export function plannerState(s){return s.planner||{version:1,topics:[],works:[],folders:[]};}
+export function plannerState(s){const p=s.planner||{version:1,topics:[],works:[],folders:[],catalog:[]};p.topics=p.topics||[];p.works=p.works||[];p.folders=p.folders||[];p.catalog=p.catalog||[];return p;}
 export function importLegacy(s){
  const next=structuredClone(s);next.planner=plannerState(next);let changed=!s.planner;
  const known=new Map(next.planner.topics.flatMap(t=>t.variants.filter(v=>v.legacyPostId).map(v=>[v.legacyPostId,{t,v}])));
