@@ -2,7 +2,7 @@ import {shootingView} from './shooting-mode.js?v=20261014-planner2';
 import {projectColor} from './project-colors.js?v=20261014-planner2';
 import {siteNav} from './workspace-shell.js?v=20261018-account1';
 import {contentCalendar} from './content-calendar.js?v=20261014-planner2';
-import {detailedTable,projectAssets} from './project-assets.js?v=20261129-context2';
+import {detailedTable,projectAssets} from './project-assets.js?v=20261129-context3';
 import {projectBoards,scriptBoards} from './storyboard.js?v=20261014-planner2';
 import {escape as e,button as b,badge} from './ui.js?v=20261014-planner2';
 import {editor} from './planner-view.js?v=20261017-topic2';
@@ -59,7 +59,7 @@ export function view(s,u){
  if(mode==='overview')h+=projectOverview(s,u,all,detailedTable(s,all,createMenu,u,channels));
  if(mode==='boards')h+=projectBoards(s,u);
  if(mode==='scripts')h+=pdfScenarioWorkspace(s,u,topics);
- if(mode==='table')h+=detailedTable(s,topics,createMenu,u,channels,'');
+ if(mode==='table')h+=detailedTable(s,topics,createMenu,u,channels,b('quick-create','＋ Создать тему','data-kind="topic"','primary new-topic-button'));
  if(mode==='calendar')h+=contentCalendar(s,u,topics);
  if(mode==='links'||mode==='files')h+=projectAssets(s,u,mode);
  if(!all.length&&['scripts','table'].includes(mode)&&!(mode==='table'&&s.shoots.some(x=>x.projId===u.projId)))h+='<div class="empty-state"><h2>Здесь пока нет тем</h2><p>Добавьте тему и подготовьте сценарий, сцены и публикации.</p>'+(mode==='table'?'':createMenu())+'</div>';
