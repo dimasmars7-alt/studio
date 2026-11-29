@@ -6,7 +6,7 @@ import {planScenes,scenarioText,planPreview,appendPlan,speakers} from './scenari
 import {seconds,retimeScenes} from './scene-timing.js?v=20261014-planner2';
 import {monthShift} from './content-calendar.js?v=20261014-planner2';
 import {newShot,shotFields,shotStatus,shotStatuses} from './storyboard.js?v=20261014-planner2';
-import {quickCreate} from './quick-create.js?v=20261127-shoot-hint2';
+import {quickCreate} from './quick-create.js?v=20261129-tableaudit1';
 import {openStore,persist,backupState} from './storage.js?v=20261014-planner2';
 import {markLocalSaved} from './storage-status.js';
 import {uid,normalize,removeEntity} from './model.js?v=20261014-planner2';
