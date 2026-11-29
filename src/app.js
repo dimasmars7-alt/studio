@@ -1,6 +1,6 @@
 import {generalShoots,nextProjectColor,validColor} from './project-colors.js?v=20261012-cloud1';
 import {defaults,uid,dateKey,normalize,removeEntity,diagnose,repair} from './model.js?v=20261012-cloud1';
-import {validDate} from './planner-model.js?v=20261127-brand39';
+import {validDate,plannerState} from './planner-model.js?v=20261129-catalog1';
 import {openStore,persist,backupState} from './storage.js?v=20261127-brand24';
 import {markLocalSaved} from './storage-status.js';
 import {escape as e,field,timeField,openDialog,toast,safeUrl,button as b,empty} from './ui.js?v=20261127-time4';
@@ -84,6 +84,9 @@ function entityForm(type,id=null,date=null){
  });
  if(type==='tasks'){const priority=$('#modal [name=priority]');if(priority)priority.addEventListener('change',()=>{priority.className='priority-select priority-'+priority.value})}
 }
+function organizationProfile(id){const x=state.orgs.find(o=>o.id===id);if(!x)return;const catalog=(plannerState(state).catalog||[]).filter(w=>w.orgId===id);const html='<p class="small-note">Все настройки этой организации находятся здесь. Проекты и темы используют эти данные, но не изменяют общий каталог.</p>'+field('name','Название организации',x.name||'','text',null,true)+field('description','Чем занимается организация',x.description||'','textarea')+'<div class="form-grid">'+field('city','Город или регион',x.city||'')+field('phone','Телефон',x.phone||'','tel')+'</div><div class="form-grid">'+field('email','Почта',x.email||'','email')+field('website','Сайт',x.website||'','url')+'</div><section class="org-account-catalog"><h3>Каталог работ</h3><p>'+catalog.length+' работ по катерам и яхтам</p>'+b('org-catalog','Открыть каталог')+'</section>';openDialog('Настройки организации',html,async data=>{if(!data.name.trim())throw Error('Введите название организации');const next=structuredClone(state);next.orgs=next.orgs.map(o=>o.id===id?{...o,...data,name:data.name.trim()}:o);await commit(next,'Настройки организации сохранены');});}
+function organizationCatalog(id){const items=(plannerState(state).catalog||[]).filter(w=>w.orgId===id);openDialog('Каталог работ организации','<p class="small-note">Добавляйте типовые работы по катерам и яхтам. Затем их можно выбрать в проектах и темах.</p>'+(items.length?items.map(w=>'<div class="list-row"><div class="list-main"><strong>'+e(w.name)+'</strong><small>'+e(w.category||'Без категории')+' · '+e(w.description||'Описание не добавлено')+'</small></div>'+b('org-catalog-edit','Изменить','data-id="'+e(w.id)+'" data-org-id="'+e(id)+'"')+'</div>').join(''):'<div class="notice">Каталог пока пуст. Добавьте первую работу организации.</div>')+b('org-catalog-add','＋ Добавить работу','data-org-id="'+e(id)+'"','primary'),null,true);}
+function organizationCatalogEdit(orgId,id=''){const items=(plannerState(state).catalog||[]),x=items.find(w=>w.id===id)||{},categories=['Корпус и палуба','Двигатель и механика','Электрика и навигация','Салон и мебель','Покраска и внешний вид','Оснащение','Другое'];const html=field('name','Название работы',x.name||'','text',null,true)+field('description','Что входит в работу',x.description||'','textarea')+field('category','Категория',x.category||categories[0],'text',categories.map(v=>[v,v]));openDialog(id?'Изменить работу':'Добавить работу',html,async data=>{if(!data.name.trim())throw Error('Введите название работы');const next=structuredClone(state);next.planner=plannerState(next);const record={...x,...data,id:id||uid(),orgId};next.planner.catalog=id?next.planner.catalog.map(w=>w.id===id?record:w):[...next.planner.catalog,record];await commit(next,'Каталог работ обновлён');organizationCatalog(orgId);});}
 function confirmDialog(title,text,callback){
  openDialog(title,'<p>'+e(text)+'</p>',callback);
  $('#modal button[type=submit]').textContent='Подтвердить';
@@ -175,6 +178,10 @@ document.addEventListener('click',async event=>{
  else if(action==='archive'){const next=structuredClone(state);next.projects.find(x=>x.id===id).archived=!ui.archive;await commit(next,'Проект перемещён');ui.projId='';render()}
  else if(action==='appearance')appearance();
  else if(action==='profile')openDialog('Профиль студии',field('name','Имя',state.profile.name,'text',null,true)+field('email','Email',state.profile.email,'email')+field('org','Название студии',state.profile.org),async data=>{const next=structuredClone(state);next.profile=data;await commit(next)});
+ else if(action==='org-profile')organizationProfile(id);
+ else if(action==='org-catalog')organizationCatalog(id||ui.orgId);
+ else if(action==='org-catalog-add')organizationCatalogEdit(btn.dataset.orgId);
+ else if(action==='org-catalog-edit')organizationCatalogEdit(btn.dataset.orgId,id);
  else if(action==='export')await exportBackup();
  else if(action==='diagnose'){const errors=diagnose(state);openDialog('Диагностика','<div class="notice">'+(errors.length?errors.map(e).join('<br>'):'Связи данных в порядке.')+'</div><p>Всего записей: '+Object.values(state).filter(Array.isArray).reduce((sum,list)=>sum+list.length,0)+'. Хранилище: IndexedDB.</p>')}
  else if(action==='repair')confirmDialog('Восстановление','Удалить записи без родительского проекта или организации и восстановить справочники? Перед восстановлением рекомендуем экспортировать данные.',()=>commit(repair(state),'Связи восстановлены'));
