@@ -30,7 +30,7 @@ function stat(icon,label,value,detail,tone=''){
 }
 
 function workList(works,t){
- return '<section class="tev-card tev-works"><div class="tev-card-head"><h2>Связанные работы <small>'+t.workIds.length+' из '+works.length+'</small></h2>'+b('works','Показать все работы')+'</div>'+hint('Какие работы связаны с темой?', ['Какие задачи относятся к этой теме?','Кто отвечает за их выполнение?','Какие материалы можно использовать повторно?'])+'<div class="tev-work-list">'+(works.length?works.map(w=>'<label class="tev-work"><input type="checkbox" data-work-id="'+e(w.id)+'" '+(t.workIds.includes(w.id)?'checked':'')+'><span><strong>'+e(w.name)+'</strong><small>'+e(w.description||w.startDate||'Работа проекта')+'</small></span></label>').join(''):'<p class="tev-empty">Работы проекта ещё не добавлены.</p>')+'</div></section>';
+ return '<section class="tev-card tev-works"><div class="tev-card-head"><h2>Работы тюнинг-центра <small>'+t.workIds.length+' из '+works.length+'</small></h2>'+b('works','Управить работами')+'</div>'+hint('Что выбрать для этой темы?', ['Отметьте работы тюнинг-центра, которые показываются в материале.','Добавьте работу в каталог проекта, если её ещё нет.','Одна работа может использоваться в нескольких темах.'])+'<div class="tev-work-list">'+(works.length?works.map(w=>'<label class="tev-work"><input type="checkbox" data-work-id="'+e(w.id)+'" '+(t.workIds.includes(w.id)?'checked':'')+'><span><strong>'+e(w.name)+'</strong><small>'+e(w.description||w.startDate||'Работа тюнинг-центра')+'</small></span></label>').join(''):'<p class="tev-empty">В этом проекте пока нет работ тюнинг-центра. Добавьте первую работу через «Управить работами».</p>')+'</div></section>';
 }
 
 function topicSection(s,u,t){
