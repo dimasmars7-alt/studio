@@ -391,6 +391,36 @@ dialog:not([open]){display:none!important}
 .reference-shell .project-picker-filters{display:flex;gap:7px;margin:12px 0;flex-wrap:wrap}.reference-shell .project-picker-filters button{padding:7px 12px;border:1px solid #ded5cb;border-radius:999px;background:#fff;color:#745f55;font-size:12px}.reference-shell .project-picker-filters button.active,.reference-shell .project-picker-filters button:hover{border-color:var(--brand-terracotta);background:var(--brand-terracotta);color:#fff}.reference-shell .project-picker-list{display:grid;gap:8px;max-height:330px;overflow:auto}.reference-shell .project-picker-card{position:relative;border:1px solid #ded5cb;border-radius:12px;background:#fff;padding:4px}.reference-shell .project-picker-card:has(.project-picker-item.selected){border-color:var(--brand-terracotta);background:#fff8f2}.reference-shell .project-picker-card .project-picker-item{padding:10px 34px 10px 8px}.reference-shell .project-picker-card .project-picker-item>span{gap:4px}.reference-shell .project-picker-stage{display:inline-block;width:max-content;padding:3px 7px;border-radius:999px;background:#f7eee8;color:#9a5539;font-size:10px;font-weight:700}.reference-shell .project-picker-meta{display:grid!important;gap:4px!important;margin-top:3px}.reference-shell .project-picker-meta i{display:block;width:150px;height:5px;border-radius:999px;background:linear-gradient(90deg,var(--brand-terracotta) var(--progress),#eadfd6 var(--progress));font-style:normal}.reference-shell .project-picker-meta small{font-size:10px;color:#8f8178}.reference-shell .project-more-button{position:absolute;top:10px;right:8px;width:26px!important;min-height:26px!important;padding:0!important;border:0!important;border-radius:50%!important;background:#f7eee8!important;color:#8f5038!important;font-size:18px;line-height:1;text-align:center!important}.reference-shell .project-more-button:hover{background:var(--brand-terracotta)!important;color:#fff!important}.reference-shell .project-picker-secondary{display:grid;grid-template-columns:1fr 1fr;gap:5px;margin-top:7px}.reference-shell .project-picker-secondary button{padding:7px 8px!important;min-height:32px!important;font-size:12px}.reference-shell .project-picker-actions{padding-top:10px!important}.reference-shell .project-picker-actions>button:first-child{width:100%}
 @media(max-width:780px){.reference-shell .project-picker-list{max-height:45vh}.reference-shell .project-picker-meta i{width:120px}.reference-shell .project-picker-secondary{grid-template-columns:1fr}}
 
+/* Compact context switcher: organization and project are one clear control above the tabs. */
+.reference-shell .planner-zero-block .header-context{display:grid;grid-template-columns:minmax(220px,1fr) 34px minmax(250px,1.12fr) auto;align-items:stretch;gap:0;width:min(760px,58vw);max-width:760px;margin:0;padding:0;background:transparent}
+.reference-shell .planner-zero-block .header-context .organization-picker,.reference-shell .planner-zero-block .header-context .project-picker{height:58px;background:#fffaf5;border:1px solid rgba(217,212,202,.95);box-shadow:0 8px 24px rgba(20,16,12,.12)}
+.reference-shell .planner-zero-block .header-context .organization-picker{border-radius:11px 0 0 11px}
+.reference-shell .planner-zero-block .header-context .project-picker{border-radius:0 11px 11px 0}
+.reference-shell .planner-zero-block .header-context .organization-picker>summary{padding:7px 12px 7px 15px;grid-template-columns:28px 1fr auto;gap:8px}
+.reference-shell .planner-zero-block .header-context .organization-picker>summary .organization-symbol{width:28px}
+.reference-shell .planner-zero-block .header-context .organization-picker>summary small,.reference-shell .planner-zero-block .header-context .project-picker>summary small{font-size:10px;line-height:1}
+.reference-shell .planner-zero-block .header-context .organization-picker>summary strong,.reference-shell .planner-zero-block .header-context .project-picker>summary strong{font-size:14px}
+.reference-shell .planner-zero-block .header-context .project-picker>summary{height:100%;padding:6px 12px;grid-template-columns:36px 1fr auto;gap:8px}
+.reference-shell .planner-zero-block .header-context .project-mini-cover{width:36px;height:36px;border-radius:8px}
+.reference-shell .planner-zero-block .header-context .context-arrow{display:grid;place-items:center;height:58px;background:#fffaf5;border-top:1px solid rgba(217,212,202,.95);border-bottom:1px solid rgba(217,212,202,.95);color:var(--brand-terracotta);font-size:18px}
+.reference-shell .planner-zero-block .header-context .organization-picker>summary b,.reference-shell .planner-zero-block .header-context .project-picker>summary b{display:none}
+.reference-shell .planner-zero-block .header-context .organization-picker>summary:after,.reference-shell .planner-zero-block .header-context .project-picker>summary:after{content:'⌄';display:block;margin-left:auto;color:var(--brand-terracotta);font-size:15px;line-height:1}
+.reference-shell .planner-zero-block .header-context .planner-sync-state{display:none}
+.reference-shell .planner-zero-block .header-context .planner-sync-button{align-self:center;margin-left:10px;width:40px;height:40px;border-radius:10px}
+.reference-shell .table-platform-hint{display:inline-flex;align-items:center;gap:5px;flex:0 0 auto;min-height:42px;padding:0 10px;color:#8f8178;font-size:11px;white-space:nowrap}
+
+@media(max-width:1180px){.reference-shell .planner-zero-block .header-context{width:min(760px,100%);max-width:none}}
+@media(max-width:780px){
+  .reference-shell .planner-zero-block .header-context{display:grid;grid-template-columns:minmax(0,1fr) 40px;grid-template-rows:58px 18px 58px auto;width:100%;max-width:none;gap:0;margin-top:18px}
+  .reference-shell .planner-zero-block .header-context .organization-picker{grid-column:1/-1;grid-row:1;border-radius:10px}
+  .reference-shell .planner-zero-block .header-context .context-arrow{grid-column:1/-1;grid-row:2;height:18px;border:0;background:transparent;font-size:0}
+  .reference-shell .planner-zero-block .header-context .context-arrow:after{content:'↓';font-size:18px;color:#e7c29d}
+  .reference-shell .planner-zero-block .header-context .project-picker{grid-column:1/-1;grid-row:3;border-radius:10px}
+  .reference-shell .planner-zero-block .header-context .planner-sync-button{grid-column:2;grid-row:4;justify-self:end;margin-top:10px}
+  .reference-shell .planner-zero-block .header-context .project-picker>summary{padding:7px 12px}
+  .reference-shell .table-platform-hint{width:100%;min-height:36px;padding:0 2px;white-space:normal;line-height:1.35}
+}
+
 /* Zero block: a visual entry point for the content plan. The tabs and inner sections stay unchanged below it. */
 .reference-shell .planner-zero-block{position:relative;min-height:232px;margin:-20px -24px 18px -30px;padding:28px 30px 20px;overflow:visible;border-bottom:1px solid rgba(226,207,188,.34);background:linear-gradient(90deg,rgba(8,11,13,.96) 0%,rgba(8,11,13,.88) 30%,rgba(8,11,13,.52) 67%,rgba(8,11,13,.68) 100%),url('./assets/content-plan-hero.png') center/cover no-repeat}
 .reference-shell .planner-zero-block:after{content:"";position:absolute;right:0;bottom:-1px;left:0;height:44px;background:linear-gradient(180deg,transparent,rgba(8,11,13,.72));pointer-events:none}
