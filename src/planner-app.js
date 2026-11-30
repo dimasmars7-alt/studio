@@ -7,12 +7,12 @@ import {seconds,retimeScenes} from './scene-timing.js?v=20261014-planner2';
 import {monthShift} from './content-calendar.js?v=20261014-planner2';
 import {newShot,shotFields,shotStatus,shotStatuses} from './storyboard.js?v=20261014-planner2';
 import {quickCreate} from './quick-create.js?v=20261129-tableaudit1';
-import {openStore,persist,backupState} from './storage.js?v=20261014-planner2';
+import {openStore,persist,backupState,onStoreUpdate} from './storage.js?v=20261130-orgflow1';
 import {markLocalSaved} from './storage-status.js';
-import {uid,normalize,removeEntity} from './model.js?v=20261014-planner2';
+import {uid,normalize,removeEntity} from './model.js?v=20261130-orgflow1';
 import {escape as e,field,timeField,openDialog,toast,button as b,safeUrl} from './ui.js?v=20261127-time4';
 import {editor} from './planner-view.js?v=20261129-topic1';
-import {view} from './reference-view.js?v=20261129-ai1';
+import {view} from './reference-view.js?v=20261130-orgflow1';
 import {scope,owner,scopeFolders,moveToFolder} from './folder-model.js?v=20261014-planner2';
 import {platforms,plannerState,newTopic,importLegacy,saveTopic,moscowDate,addDays,validDate} from './planner-model.js?v=20261129-catalog1';
 import {cloudInitialize,queueCloudSync,hydrateCloudImages,resolveCloudMediaUrl} from './cloud-sync.js?v=20261101-cloudfix';
@@ -168,9 +168,9 @@ document.addEventListener('click',async event=>{const dateCell=event.target.clos
  openDialog(existing?'Название папки':'Создать папку',field('name','Название',existing?.name||'','text',null,true),async data=>{const name=data.name.trim();if(!name)throw Error('Введите название папки');if(scopeFolders(state,u).some(f=>f.id!==id&&f.name.toLowerCase()===name.toLowerCase()))throw Error('Папка с таким названием уже есть');const next=structuredClone(state);next.planner.folders=next.planner.folders||[];const folder={...existing,id:existing?.id||uid(),name,scope:scope(u),ownerId:owner(u)};next.planner.folders=next.planner.folders.filter(f=>f.id!==folder.id);next.planner.folders.push(folder);u.folderId=folder.id;await commit(next)});
  }
  else if(action==='folder-delete')confirm('Удалить папку','Удалить только папку? Материалы сохранятся и станут доступны в «Без папки».',async()=>{const next=structuredClone(state);next.planner.folders=(next.planner.folders||[]).filter(f=>f.id!==id);next.planner.topics.forEach(t=>t.folderIds=(t.folderIds||[]).filter(value=>value!==id));if(u.draft)u.draft.folderIds=(u.draft.folderIds||[]).filter(value=>value!==id);u.folderId='';await commit(next,'Папка удалена, материалы сохранены')});
- else if(action==='org-create')guard(()=>entity('orgs'));
- else if(action==='org-edit')guard(()=>entity('orgs',state.orgs.find(x=>x.id===u.orgId)));
+ else if(action==='org-account')location.href='./index.html#account';
  else if(action==='project-create')guard(()=>entity('projects'));
+ else if(action==='project-delete')guard(()=>{const project=state.projects.find(x=>x.id===id&&x.orgId===u.orgId);if(!project)return;confirm('Удалить проект «'+project.name+'»?','Вместе с проектом будут удалены его темы, съёмки, публикации, файлы и связанные материалы. Отменить удаление нельзя.',async()=>{const next=removeEntity(state,'projects',project.id);await commit(next,'Проект и его материалы удалены');u.projId='';u.folderId='';u.draft=null;u.dirty=false;selectInitial();render();},'Удалить проект');});
  else if(action==='project-package-import')guard(()=>$('#project-package-input')?.click());
  else if(action==='project-edit')guard(()=>entity('projects',state.projects.find(x=>x.id===u.projId)));
  else if(action==='project-photos')openProjectPhotos();
@@ -262,6 +262,7 @@ window.addEventListener('beforeunload',event=>{if(u.dirty||u.tableDate||u.shootN
 document.addEventListener('click',event=>{const a=event.target.closest('a[href]');if(a&&(u.dirty||u.shootNoteDirty)){event.preventDefault();guard(()=>{location.href=a.href})}});
 document.addEventListener('change',event=>{if(event.target.id==='org-logo-input')u.orgLogoDraft=event.target.files[0]||null;});
 (async()=>{try{const result=await openStore(),migrated=importLegacy(result.state),milena=ensureMilenaProject(migrated.state),cleaned=removeMilenaDemo(milena.state);state=cleaned.state;if(migrated.changed||milena.changed||cleaned.changed)await persist(state);try{Object.assign(u,JSON.parse(localStorage.getItem('studio-planner-context')||'{}'));}catch{}if(milena.changed&&!cleaned.changed){u.orgId=milena.orgId;u.projId=milena.projectId;}if(cleaned.changed)u.projId='';selectInitial();const query=new URLSearchParams(location.search),projectId=query.get('project');if(projectId){const project=state.projects.find(p=>p.id===projectId&&!p.archived);if(project){u.orgId=project.orgId;u.projId=project.id;}}render();cloudInitialize().then(()=>render()).catch(()=>render());const topicId=query.get('topic');if(topicId){const topic=plannerState(state).topics.find(t=>t.id===topicId);if(topic){u.orgId=state.projects.find(p=>p.id===topic.projId)?.orgId||u.orgId;openTopic(topicId,'scenes');}}}catch(err){$('#planner').innerHTML='<section class="empty-panel"><h1>Не удалось открыть план</h1><p>'+e(err.message)+'</p><a href="./index.html#home">Вернуться на главную</a></section>';}})();
+onStoreUpdate(async()=>{if(!state)return;if(u.dirty||u.shootNoteDirty){toast('Данные изменились в Аккаунте. Сохраните свою работу, затем обновите страницу.');return;}try{const latest=await openStore();state=latest.state;selectInitial();render()}catch{}});
 addEventListener('planner-cloud-auth',()=>state&&render());addEventListener('planner-cloud-sync',()=>state&&render());addEventListener('planner-storage-status',()=>state&&render());
 
 document.addEventListener('keydown',event=>{const node=event.target.closest('[role=tab][data-action=editor-tab]');if(!node||!['ArrowLeft','ArrowRight','Home','End'].includes(event.key))return;event.preventDefault();const tabs=[...node.closest('[role=tablist]').querySelectorAll('[role=tab]')],i=tabs.indexOf(node),target=event.key==='Home'?0:event.key==='End'?tabs.length-1:(i+(event.key==='ArrowRight'?1:-1)+tabs.length)%tabs.length;tabs[target].click();});
