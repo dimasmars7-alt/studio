@@ -14,6 +14,7 @@ export function organizationSnapshot(state,organizationId){
  snapshot.planner.topics=snapshot.planner.topics.filter(item=>projectIds.has(item.projId));
  snapshot.planner.works=snapshot.planner.works.filter(item=>projectIds.has(item.projId));
  snapshot.planner.folders=(snapshot.planner.folders||[]).filter(item=>item.scope==='org'?item.ownerId===organizationId:projectIds.has(item.ownerId));
+ snapshot.planner.catalog=(snapshot.planner.catalog||[]).filter(item=>item.orgId===organizationId);
  return {format:'tarusov-planner-organization',schemaVersion:1,organizationId,exportedAt:new Date().toISOString(),state:snapshot};
 }
 
@@ -29,6 +30,7 @@ export function mergeOrganizationSnapshot(local,envelope){
  next.planner.topics=[...next.planner.topics.filter(item=>!currentProjectIds.has(item.projId)),...(remote.planner?.topics||[])];
  next.planner.works=[...next.planner.works.filter(item=>!currentProjectIds.has(item.projId)),...(remote.planner?.works||[])];
  next.planner.folders=[...(next.planner.folders||[]).filter(item=>item.scope==='org'?item.ownerId!==organizationId:!currentProjectIds.has(item.ownerId)),...(remote.planner?.folders||[])];
+ next.planner.catalog=[...(next.planner.catalog||[]).filter(item=>item.orgId!==organizationId),...(remote.planner?.catalog||[])];
  for(const key of ['rubrics','socials','statuses','gearCats','portCats']){
   const byId=new Map(next[key].map(item=>[item.id,item]));
   for(const item of remote[key]||[])byId.set(item.id,item);

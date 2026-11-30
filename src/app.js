@@ -4,12 +4,12 @@ import {validDate,plannerState} from './planner-model.js?v=20261129-catalog1';
 import {openStore,persist,backupState} from './storage.js?v=20261130-account21';
 import {markLocalSaved} from './storage-status.js';
 import {escape as e,field,timeField,openDialog,toast,safeUrl,button as b,empty} from './ui.js?v=20261127-time4';
-import * as views from './views.js?v=20261130-members1';
+import * as views from './views.js?v=20261130-access2';
 import {content,platforms,selectedPosts} from './content.js?v=20261012-cloud1';
 import {publicationForm,templates,moscowDate} from './planning.js?v=20261127-time2';
-import {cloudInitialize,queueCloudSync,hydrateCloudImages,resolveCloudMediaUrl,cloudStatus} from './cloud-sync.js?v=20261130-members1';
+import {cloudInitialize,queueCloudSync,hydrateCloudImages,resolveCloudMediaUrl,cloudStatus} from './cloud-sync.js?v=20261130-access2';
 import {handleCloudAction} from './cloud-ui.js?v=20261019-public1';
-import {openOrganizationAccess,handleOrganizationAccessAction} from './organization-access.js?v=20261130-members1';
+import {openOrganizationAccess,handleOrganizationAccessAction} from './organization-access.js?v=20261130-access2';
 import {removeMilenaDemo} from './milena-project.js?v=20261127-brand36';
 let state,busy=false;
 const ui={section:views.sections.some(x=>x[0]===location.hash.slice(1))?location.hash.slice(1):'home',date:dateKey(),postDate:moscowDate(),calMode:'month',calFilter:'all',orgId:'',projId:'',postTab:'cal',archive:false,taskFilter:'all',query:'',postStatus:'',portCat:'',gearCat:'',postSocial:''};
@@ -26,6 +26,16 @@ function applyAppearance(){
 function render(){
  applyAppearance();
  const cloud=cloudStatus(),mayViewControl=!cloud.signedIn||(cloud.members||[]).some(member=>member.role==='owner');
+ const directorMemberships=(cloud.members||[]).filter(member=>member.role==='director');
+ ui.participantMemberships=directorMemberships.map(member=>({...member,organizationName:member.organizations?.name||'Организация'}));
+ ui.allowedSections=directorMemberships.length&&!((cloud.members||[]).some(member=>['owner','photographer'].includes(member.role)))?[
+  'home','account',
+  ...((directorMemberships.some(member=>member.access?.shoots===true||member.access?.publications===true))?['cal']:[]),
+  ...(directorMemberships.some(member=>member.access?.content===true)?['content']:[]),
+  ...(directorMemberships.some(member=>member.access?.shoots===true)?['tasks']:[]),
+  ...(directorMemberships.some(member=>member.access?.content===true)?['portfolio']:[])
+ ]:null;
+ if(ui.allowedSections&&!ui.allowedSections.includes(ui.section)){ui.section='account';location.hash='account';}
  const visibleState=cloud.signedIn&&!mayViewControl?{...state,profile:{...state.profile,canViewControlCenter:false}}:state;
  if(ui.section==='control'&&(!mayViewControl||state.profile.canViewControlCenter===false)){ui.section='account';location.hash='account';}
  const renderers={home:views.home,cal:views.calendar,content,tasks:views.tasks,gear:views.gear,portfolio:views.portfolio,account:views.account,control:views.control,settings:views.settings};
@@ -40,6 +50,7 @@ async function applyCloudMetadata(synced){if(!state)return;const next=structured
 async function applyCloudState(next){await persist(next);state=next;if(!state.orgs.some(x=>x.id===ui.orgId)){ui.orgId=state.orgs[0]?.id||'';ui.projId=state.projects.find(x=>x.orgId===ui.orgId&&!x.archived)?.id||''}render()}
 const cloudAdapter={getState:()=>state,applyState:applyCloudState,render:()=>state&&render()};
 function navigate(section){
+ if(ui.allowedSections&&!ui.allowedSections.includes(section)){toast('Этот раздел не открыт владельцем организации');return}
  if(section==='content'){location.href='./planner.html';return}
  ui.section=section;ui.query='';location.hash=section;render();
 }
@@ -181,9 +192,10 @@ document.addEventListener('click',async event=>{
  const btn=event.target.closest('[data-action]');if(!btn||!state)return;
  const {action,type,id,section,date,tab,filter,year}=btn.dataset;
  try{
+ if(ui.allowedSections&&['add','edit','delete','archive','toggle-archive','profile','org-profile','org-catalog-add','org-catalog-edit','appearance','reset','repair'].includes(action)){toast('Изменения в организации выполняет её владелец');return}
  if(action.startsWith('cloud-')){await handleCloudAction(action,cloudAdapter,btn.dataset);return}
  if(action==='org-access'){await openOrganizationAccess(btn.dataset.localId,btn.dataset.organizationName);return}
- if(action.startsWith('org-invite-')){await handleOrganizationAccessAction(action,btn.dataset);return}
+ if(action.startsWith('org-invite-')||action.startsWith('org-member-')){await handleOrganizationAccessAction(action,btn.dataset);return}
  if(action==='emoji'){const input=btn.closest('form')?.querySelector('[name=emoji]');if(input)input.value=btn.dataset.emoji}
  else if(action==='org-logo-remove'){const input=$('#modal [name=logo]'),preview=$('#modal [data-org-logo-preview]'),remove=$('#modal [data-org-logo-remove]'),label=$('#modal [data-org-logo-pick-label]');if(input)input.value='';if(preview)preview.innerHTML='<span>⌂</span>';if(remove)remove.hidden=true;if(label)label.textContent='Загрузить фото'}
  else if(action==='navigate')navigate(section);
@@ -237,6 +249,7 @@ document.addEventListener('click',async event=>{
 document.addEventListener('change',async event=>{
  const target=event.target;
  try{
+ if(ui.allowedSections&&target.dataset.toggleTask){target.checked=!target.checked;toast('Изменения в организации выполняет её владелец');return}
  if(target.matches('[data-org-logo-upload]')){const file=target.files?.[0];if(!file)return;if(!file.type.startsWith('image/'))throw Error('Выберите файл изображения');if(file.size>15*1024*1024)throw Error('Размер изображения не должен превышать 15 МБ');const bitmap=await createImageBitmap(file),scale=Math.min(1,640/Math.max(bitmap.width,bitmap.height)),canvas=document.createElement('canvas');canvas.width=Math.max(1,Math.round(bitmap.width*scale));canvas.height=Math.max(1,Math.round(bitmap.height*scale));canvas.getContext('2d').drawImage(bitmap,0,0,canvas.width,canvas.height);bitmap.close?.();let image=canvas.toDataURL('image/webp',.84);if(!image.startsWith('data:image/webp'))image=canvas.toDataURL('image/png');const hidden=$('#modal [name=logo]'),preview=$('#modal [data-org-logo-preview]'),remove=$('#modal [data-org-logo-remove]'),label=$('#modal [data-org-logo-pick-label]');if(hidden)hidden.value=image;if(preview)preview.innerHTML='<img src="'+e(image)+'" alt="Предпросмотр фото организации">';if(remove)remove.hidden=false;if(label)label.textContent='Заменить фото';target.value='';}
  if(target.dataset.control){const key=target.dataset.control;ui[key]=target.value;if(key==='orgId'){ui.projId='';ui.archive=false}render()}
  if(target.dataset.toggleTask){const next=structuredClone(state),task=next.tasks.find(x=>x.id===target.dataset.toggleTask);if(task){task.done=target.checked;await commit(next,task.done?'Задача выполнена':'Задача возвращена в работу')}}

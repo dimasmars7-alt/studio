@@ -1,9 +1,10 @@
-import {authState,signIn,signUp,signOut,acceptOrganizationInvitation} from './cloud-client.js?v=20261130-members1';
+import {authState,signIn,signUp,signOut,acceptOrganizationInvitation} from './cloud-client.js?v=20261130-access2';
 import {escape as e} from './ui.js?v=20261127-time4';
 
 const root=document.querySelector('#invite-root');
 const token=new URLSearchParams(location.search).get('token')||'';
 let mode='signin',busy=false;
+const accessNames={projects:'Проекты',shoots:'Съёмки и расписание',content:'Контент-план',publications:'Публикации',comments:'Комментарии и согласование'};
 
 function render(message='',kind=''){
  if(!token||!/^[a-f0-9]{64}$/i.test(token)){
@@ -34,7 +35,8 @@ async function accept(){
  if(busy)return;busy=true;
  try{
   const result=await acceptOrganizationInvitation(token);
-  root.innerHTML='<section class="invite-card invite-success"><span class="invite-check">✓</span><span class="eyebrow">ДОСТУП ПОДКЛЮЧЁН</span><h1>'+e(result.organization_name||'Организация')+'</h1><p>Вы вошли как руководитель. Теперь откройте личный кабинет и восстановите данные этой организации из облака.</p><a class="invite-link" href="./index.html#account">Перейти в личный кабинет</a></section>';
+  const available=Object.entries(result.access||{}).filter(([,enabled])=>enabled).map(([key])=>accessNames[key]).filter(Boolean);
+  root.innerHTML='<section class="invite-card invite-success"><span class="invite-check">✓</span><span class="eyebrow">ДОСТУП ПОДКЛЮЧЁН</span><h1>'+e(result.organization_name||'Организация')+'</h1><p>Ваша роль: '+e(result.job_title||'Представитель организации')+'. Вам доступны отмеченные владельцем разделы:</p><div class="invite-access-list">'+(available.map(name=>'<span>'+e(name)+'</span>').join('')||'<span>Разделы пока не открыты</span>')+'</div><p>Откройте личный кабинет и восстановите данные организации из облака.</p><a class="invite-link" href="./index.html#account">Перейти в личный кабинет</a></section>';
  }catch(error){render(error.message==='EMAIL_MISMATCH'?'Вы вошли под другим email. Выйдите и войдите под адресом, на который выдали приглашение.':error.message==='EMAIL_NOT_CONFIRMED'?'Сначала подтвердите email в письме, затем вернитесь к приглашению.':error.message==='INVITATION_EXPIRED'?'Срок приглашения закончился. Попросите владельца создать новое.':error.message||'Не удалось принять приглашение.','error');}
  finally{busy=false;}
 }
