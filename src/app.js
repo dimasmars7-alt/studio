@@ -10,9 +10,9 @@ import {publicationForm,templates,moscowDate} from './planning.js?v=20261127-tim
 import {cloudInitialize,queueCloudSync,hydrateCloudImages,resolveCloudMediaUrl,cloudStatus} from './cloud-sync.js?v=20261130-access2';
 import {handleCloudAction} from './cloud-ui.js?v=20261019-public1';
 import {openOrganizationAccess,handleOrganizationAccessAction} from './organization-access.js?v=20261130-access2';
-import {removeMilenaDemo} from './milena-project.js?v=20261127-brand36';
+import {removeMilenaDemo} from './milena-project.js?v=20261130-projectflow2';
 let state,busy=false;
-const ui={section:views.sections.some(x=>x[0]===location.hash.slice(1))?location.hash.slice(1):'home',date:dateKey(),postDate:moscowDate(),calMode:'month',calFilter:'all',orgId:'',projId:'',postTab:'cal',archive:false,taskFilter:'all',query:'',postStatus:'',portCat:'',gearCat:'',postSocial:''};
+const initialHash=location.hash.slice(1),ui={section:initialHash==='account-organizations'?'account':views.sections.some(x=>x[0]===initialHash)?initialHash:'home',accountTab:initialHash==='account-organizations'?'organizations':'overview',date:dateKey(),postDate:moscowDate(),calMode:'month',calFilter:'all',orgId:'',projId:'',postTab:'cal',archive:false,taskFilter:'all',query:'',postStatus:'',portCat:'',gearCat:'',postSocial:''};
 const $=s=>document.querySelector(s);
 const titles={shoots:'Съёмка',orgs:'Организация',projects:'Проект',posts:'Материал',tasks:'Задача',gear:'Снаряжение',portfolio:'Работа в портфолио',links:'Ссылка',finances:'Финансовая операция',rubrics:'Рубрика',socials:'Соцсеть',statuses:'Статус',gearCats:'Категория снаряжения',portCats:'Категория портфолио'};
 function applyAppearance(){
@@ -277,7 +277,7 @@ document.addEventListener('input',event=>{
  const value=event.target.value,position=event.target.selectionStart;
  clearTimeout(searchTimer);searchTimer=setTimeout(()=>{ui.query=value;render();const input=$('[data-control=query]');input?.focus();input?.setSelectionRange(position,position)},180);
 });
-window.addEventListener('hashchange',()=>{const section=location.hash.slice(1);if(section==='content'){location.href='./planner.html';return}if(state&&views.sections.some(x=>x[0]===section)&&ui.section!==section){ui.section=section;ui.query='';render()}});
+window.addEventListener('hashchange',()=>{const section=location.hash.slice(1);if(section==='content'){location.href='./planner.html';return}if(!state)return;if(section==='account-organizations'){ui.section='account';ui.accountTab='organizations';ui.query='';render();return}if(views.sections.some(x=>x[0]===section)&&ui.section!==section){ui.section=section;ui.query='';render()}});
 let overviewDate=moscowDate();
 function refreshOverviewDate(){const current=moscowDate();if(current!==overviewDate){overviewDate=current;if(state&&ui.section==='content')render()}}
 setInterval(refreshOverviewDate,30000);
@@ -295,3 +295,4 @@ onStoreUpdate(async()=>{if(!state||busy)return;try{const latest=await openStore(
 addEventListener('planner-cloud-auth',()=>state&&render());addEventListener('planner-cloud-sync',()=>state&&render());addEventListener('planner-storage-status',()=>state&&render());
 
 document.addEventListener('keydown',event=>{if(event.key==='Escape'&&!$('#modal').open){$('#sidebar')?.classList.remove('open');$('[data-action=menu]')?.setAttribute('aria-expanded','false');}});
+
