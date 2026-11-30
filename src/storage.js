@@ -1,4 +1,4 @@
-import {defaults,normalize} from './model.js?v=20261130-orgflow1';
+import {defaults,normalize} from './model.js?v=20261130-settings1';
 const updates=typeof BroadcastChannel==='function'?new BroadcastChannel('studio-workspace-updates'):null;
 let db;
 export async function openStore(){
@@ -33,3 +33,4 @@ export function backupState(state,reason='Перед изменением'){
   tx.oncomplete=()=>resolve(backupKey);tx.onerror=()=>reject(tx.error);tx.onabort=()=>reject(tx.error||Error('Не удалось создать резервную копию'));
  });
 }
+
