@@ -62,7 +62,8 @@ export function normalize(raw){
  }
  base.profile={...base.profile,...source.profile};
  for(const key of ['name','email','org','role'])if(typeof base.profile[key]!=='string')throw Error('Некорректный профиль');
- base.orgs=base.orgs.map(org=>{const next={...org};if(String(next.name||'').trim().toLowerCase()==='тарусов продакшн'){next.ownerName='Дмитрий Тарусов';next.ownerRole='Владелец организации';}return next;});
+ base.orgs=base.orgs.map(org=>{const next={...org};if(String(next.name||'').trim().toLowerCase()==='тарусов продакшн'){next.ownerName='Дмитрий Тарусов';next.ownerRole='Владелец организации';next.userRole=next.userRole||'Участник';}return next;});
+ if(!base.orgs.some(org=>String(org.name||'').trim().toLowerCase()==='тарусов продакшн'))base.orgs.unshift({id:uid(),name:'Тарусов Продакшн',description:'Основная организация продакшена.',ownerName:'Дмитрий Тарусов',ownerRole:'Владелец организации',userRole:'Участник'});
  base.settings={...base.settings,...source.settings};
  if(!/^#[0-9a-f]{6}$/i.test(base.settings.accent))base.settings.accent='#c86f4a';
  base.settings.fontSize=Math.min(19,Math.max(13,Number(base.settings.fontSize)||15));
