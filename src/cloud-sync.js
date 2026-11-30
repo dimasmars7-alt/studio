@@ -1,6 +1,6 @@
 import {cloudConfigured} from './cloud-config.js';
-import * as cloudClient from './cloud-client.js?v=20261101-cloudfix';
-import {authState,signIn,signUp,signOut,refreshSession,listOrganizations,claimOrganization,loadSnapshot,saveSnapshot,uploadMedia,createSignedMediaUrl,updateProfile,publishOrganizationCatalog,unpublishOrganizationCatalog} from './cloud-client.js?v=20261101-cloudfix';
+import * as cloudClient from './cloud-client.js?v=20261130-members1';
+import {authState,signIn,signUp,signOut,refreshSession,listOrganizations,claimOrganization,loadSnapshot,saveSnapshot,uploadMedia,createSignedMediaUrl,updateProfile,publishOrganizationCatalog,unpublishOrganizationCatalog} from './cloud-client.js?v=20261130-members1';
 import {organizationSnapshot,mergeOrganizationSnapshot} from './cloud-state.js';
 import {normalize} from './model.js?v=20261012-cloud1';
 import {getStorageStatus,markSyncing,markCloudSaved,markSyncError} from './storage-status.js';
@@ -17,6 +17,7 @@ function update(patch){runtime={...runtime,...patch};dispatchEvent(new CustomEve
 function savedRow(value){return Array.isArray(value)?value[0]:value}
 function cloudOrganizationId(localId){const map=readObject(mapKey);if(map[localId])return map[localId];map[localId]=uuidPattern.test(localId)?localId:crypto.randomUUID();writeObject(mapKey,map);return map[localId]}
 function rememberOrganization(localId,cloudId){const map=readObject(mapKey);map[localId]=cloudId;writeObject(mapKey,map)}
+export function cloudOrganizationIdFor(localId){return readObject(mapKey)[localId]||''}
 function filePath(cloudId,file){const clean=String(file.name||'file').replace(/[\\/\u0000-\u001f]/g,'_').slice(-160);return [cloudId,file.projId,file.id,clean].join('/')}
 function dataBlob(value,type){const match=String(value||'').match(/^data:([^;,]+)(?:;[^;,]+)*;base64,(.*)$/s);if(!match)throw Error('Файл не удалось подготовить для облака');const raw=atob(match[2]),bytes=new Uint8Array(raw.length);for(let i=0;i<raw.length;i++)bytes[i]=raw.charCodeAt(i);return new Blob([bytes],{type:type||match[1]||'application/octet-stream'})}
 

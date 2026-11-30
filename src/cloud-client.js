@@ -103,6 +103,30 @@ export async function listOrganizations(){
  return api('/rest/v1/organization_members?select=organization_id,role,status,organizations(id,name)&status=eq.active&order=created_at.asc');
 }
 
+export async function listOrganizationMembers(organizationId){
+ return api('/rest/v1/organization_members?select=user_id,email,role,status,created_at&organization_id=eq.'+encodeURIComponent(organizationId)+'&status=eq.active&order=created_at.asc');
+}
+
+export async function listOrganizationInvitations(organizationId){
+ return api('/rest/v1/organization_invitations?select=id,email,role,status,expires_at,created_at&organization_id=eq.'+encodeURIComponent(organizationId)+'&order=created_at.desc');
+}
+
+export async function createOrganizationInvitation(organizationId,email){
+ return api('/rest/v1/rpc/create_organization_invitation',{method:'POST',body:JSON.stringify({p_organization_id:organizationId,p_email:email})});
+}
+
+export async function revokeOrganizationInvitation(invitationId){
+ return api('/rest/v1/rpc/revoke_organization_invitation',{method:'POST',body:JSON.stringify({p_invitation_id:invitationId})});
+}
+
+export async function revokeOrganizationMember(organizationId,userId){
+ return api('/rest/v1/rpc/revoke_organization_member',{method:'POST',body:JSON.stringify({p_organization_id:organizationId,p_user_id:userId})});
+}
+
+export async function acceptOrganizationInvitation(token){
+ return api('/rest/v1/rpc/accept_organization_invitation',{method:'POST',body:JSON.stringify({p_token:token})});
+}
+
 export async function claimOrganization(id,name){
  return api('/rest/v1/rpc/claim_organization',{method:'POST',body:JSON.stringify({p_organization_id:id,p_name:name})});
 }

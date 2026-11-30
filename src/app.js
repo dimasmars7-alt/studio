@@ -4,11 +4,12 @@ import {validDate,plannerState} from './planner-model.js?v=20261129-catalog1';
 import {openStore,persist,backupState} from './storage.js?v=20261130-account21';
 import {markLocalSaved} from './storage-status.js';
 import {escape as e,field,timeField,openDialog,toast,safeUrl,button as b,empty} from './ui.js?v=20261127-time4';
-import * as views from './views.js?v=20261130-account21';
+import * as views from './views.js?v=20261130-members1';
 import {content,platforms,selectedPosts} from './content.js?v=20261012-cloud1';
 import {publicationForm,templates,moscowDate} from './planning.js?v=20261127-time2';
-import {cloudInitialize,queueCloudSync,hydrateCloudImages,resolveCloudMediaUrl} from './cloud-sync.js?v=20261019-public1';
+import {cloudInitialize,queueCloudSync,hydrateCloudImages,resolveCloudMediaUrl,cloudStatus} from './cloud-sync.js?v=20261130-members1';
 import {handleCloudAction} from './cloud-ui.js?v=20261019-public1';
+import {openOrganizationAccess,handleOrganizationAccessAction} from './organization-access.js?v=20261130-members1';
 import {removeMilenaDemo} from './milena-project.js?v=20261127-brand36';
 let state,busy=false;
 const ui={section:views.sections.some(x=>x[0]===location.hash.slice(1))?location.hash.slice(1):'home',date:dateKey(),postDate:moscowDate(),calMode:'month',calFilter:'all',orgId:'',projId:'',postTab:'cal',archive:false,taskFilter:'all',query:'',postStatus:'',portCat:'',gearCat:'',postSocial:''};
@@ -24,9 +25,11 @@ function applyAppearance(){
 }
 function render(){
  applyAppearance();
- if(ui.section==='control'&&state.profile.canViewControlCenter===false){ui.section='account';location.hash='account';}
+ const cloud=cloudStatus(),mayViewControl=!cloud.signedIn||(cloud.members||[]).some(member=>member.role==='owner');
+ const visibleState=cloud.signedIn&&!mayViewControl?{...state,profile:{...state.profile,canViewControlCenter:false}}:state;
+ if(ui.section==='control'&&(!mayViewControl||state.profile.canViewControlCenter===false)){ui.section='account';location.hash='account';}
  const renderers={home:views.home,cal:views.calendar,content,tasks:views.tasks,gear:views.gear,portfolio:views.portfolio,account:views.account,control:views.control,settings:views.settings};
- $('#app').innerHTML=views.shell(state,ui,renderers[ui.section](state,ui));
+ $('#app').innerHTML=views.shell(visibleState,ui,renderers[ui.section](visibleState,ui));
  hydrateCloudImages(document,state);
 }
 async function commit(next,message='Сохранено'){
@@ -179,6 +182,8 @@ document.addEventListener('click',async event=>{
  const {action,type,id,section,date,tab,filter,year}=btn.dataset;
  try{
  if(action.startsWith('cloud-')){await handleCloudAction(action,cloudAdapter,btn.dataset);return}
+ if(action==='org-access'){await openOrganizationAccess(btn.dataset.localId,btn.dataset.organizationName);return}
+ if(action.startsWith('org-invite-')){await handleOrganizationAccessAction(action,btn.dataset);return}
  if(action==='emoji'){const input=btn.closest('form')?.querySelector('[name=emoji]');if(input)input.value=btn.dataset.emoji}
  else if(action==='org-logo-remove'){const input=$('#modal [name=logo]'),preview=$('#modal [data-org-logo-preview]'),remove=$('#modal [data-org-logo-remove]'),label=$('#modal [data-org-logo-pick-label]');if(input)input.value='';if(preview)preview.innerHTML='<span>⌂</span>';if(remove)remove.hidden=true;if(label)label.textContent='Загрузить фото'}
  else if(action==='navigate')navigate(section);
