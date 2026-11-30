@@ -9,13 +9,13 @@ import {newShot,shotFields,shotStatus,shotStatuses} from './storyboard.js?v=2026
 import {quickCreate} from './quick-create.js?v=20261129-tableaudit1';
 import {openStore,persist,backupState,onStoreUpdate} from './storage.js?v=20261130-orgflow1';
 import {markLocalSaved} from './storage-status.js';
-import {uid,normalize,removeEntity} from './model.js?v=20261130-orgflow1';
+import {uid,normalize,removeEntity} from './model.js?v=20261130-settings1';
 import {escape as e,field,timeField,openDialog,toast,button as b,safeUrl} from './ui.js?v=20261127-time4';
 import {editor} from './planner-view.js?v=20261129-topic1';
 import {view} from './reference-view.js?v=20261130-projectflow2';
 import {scope,owner,scopeFolders,moveToFolder} from './folder-model.js?v=20261014-planner2';
 import {platforms,plannerState,newTopic,importLegacy,saveTopic,moscowDate,addDays,validDate} from './planner-model.js?v=20261129-catalog1';
-import {cloudInitialize,queueCloudSync,hydrateCloudImages,resolveCloudMediaUrl} from './cloud-sync.js?v=20261101-cloudfix';
+import {cloudInitialize,queueCloudSync,hydrateCloudImages,resolveCloudMediaUrl} from './cloud-sync.js?v=20261130-settings1';
 import {handleCloudAction} from './cloud-ui.js?v=20261019-public1';
 import {removeMilenaDemo} from './milena-project.js?v=20261130-projectflow2';
 import {readProjectPackage,mergeProjectPackage} from './project-package.js?v=20261018-import1';
