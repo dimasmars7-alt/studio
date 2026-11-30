@@ -5,7 +5,7 @@ export const dateKey=(d=new Date())=>[d.getFullYear(),String(d.getMonth()+1).pad
 export function defaults(){return {
  version:2,orgs:[{id:uid(),name:'Тарусов Продакшн',type:'own',description:'Основная организация продакшена.',ownerName:'Дмитрий Тарусов',ownerRole:'Владелец организации',userRole:'Участник'}],projects:[],posts:[],shoots:[],tasks:[],gear:[],portfolio:[],links:[],files:[],finances:[],
  profile:{name:'Дмитрий Тарусов',email:'',phone:'',org:'',role:'',canViewControlCenter:true},
- settings:{theme:'light',accent:'#c86f4a',fontSize:15,navWidth:236,logoSize:'large',density:'comfortable',contrast:'standard'},
+ settings:{theme:'light',accent:'#c86f4a',fontSize:15,navWidth:236,logoSize:'large',density:'comfortable',contrast:'standard',navigation:['home','cal','content','tasks','gear','portfolio','account','control','settings'],hiddenNavigation:[]},
  rubrics:[{id:'r1',name:'Новости',emoji:'📰',color:'#28745b'}],
  socials:[{id:'s1',name:'Instagram',emoji:'📷',color:'#b15c84'}],
  statuses:[{id:'st1',name:'Черновик',color:'#9b9b93'},{id:'st2',name:'Опубликован',color:'#28745b'}],
@@ -65,6 +65,10 @@ export function normalize(raw){
  base.profile.canViewControlCenter=base.profile.canViewControlCenter!==false;
  base.orgs=base.orgs.map(org=>{const next={...org},name=String(next.name||'').trim().toLowerCase();next.type=['own','organization','client'].includes(next.type)?next.type:name==='тарусов продакшн'?'own':name==='бодрый боцман'?'client':'organization';if(name==='тарусов продакшн'){next.ownerName='Дмитрий Тарусов';next.ownerRole='Владелец организации';next.userRole=next.userRole||'Участник';}return next;});
  base.settings={...base.settings,...source.settings};
+ const validNavigation=['home','cal','content','tasks','gear','portfolio','account','control','settings'];
+ base.settings.navigation=Array.isArray(base.settings.navigation)?[...new Set(base.settings.navigation.filter(x=>validNavigation.includes(x)))]:[...validNavigation];
+ for(const key of validNavigation)if(!base.settings.navigation.includes(key))base.settings.navigation.push(key);
+ base.settings.hiddenNavigation=Array.isArray(base.settings.hiddenNavigation)?[...new Set(base.settings.hiddenNavigation.filter(x=>validNavigation.includes(x)&&x!=='settings'))]:[];
  if(!/^#[0-9a-f]{6}$/i.test(base.settings.accent))base.settings.accent='#c86f4a';
  base.settings.fontSize=Math.min(19,Math.max(13,Number(base.settings.fontSize)||15));
  base.settings.navWidth=Math.min(280,Math.max(200,Number(base.settings.navWidth)||236));
@@ -110,3 +114,4 @@ export function repair(s){
  for(const [items,cats] of [['gear','gearCats'],['portfolio','portCats']])next[items].forEach(p=>{if(!next[cats].some(x=>x.id===p.catId))p.catId=''});
  return next;
 }
+

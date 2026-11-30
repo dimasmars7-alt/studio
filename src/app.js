@@ -1,14 +1,14 @@
 import {generalShoots,nextProjectColor,validColor} from './project-colors.js?v=20261012-cloud1';
-import {defaults,uid,dateKey,normalize,removeEntity,diagnose,repair} from './model.js?v=20261130-orgflow1';
+import {defaults,uid,dateKey,normalize,removeEntity,diagnose,repair} from './model.js?v=20261130-settings1';
 import {validDate,plannerState} from './planner-model.js?v=20261129-catalog1';
 import {openStore,persist,backupState,onStoreUpdate} from './storage.js?v=20261130-orgflow1';
 import {markLocalSaved} from './storage-status.js';
 import {escape as e,field,timeField,openDialog,toast,safeUrl,button as b,empty} from './ui.js?v=20261127-time4';
-import * as views from './views.js?v=20261130-access2';
+import * as views from './views.js?v=20261130-settings1';
 import {content,platforms,selectedPosts} from './content.js?v=20261130-orgflow1';
 import {publicationForm,templates,moscowDate} from './planning.js?v=20261127-time2';
-import {cloudInitialize,queueCloudSync,hydrateCloudImages,resolveCloudMediaUrl,cloudStatus} from './cloud-sync.js?v=20261130-access2';
-import {handleCloudAction} from './cloud-ui.js?v=20261019-public1';
+import {cloudInitialize,queueCloudSync,hydrateCloudImages,resolveCloudMediaUrl,cloudStatus} from './cloud-sync.js?v=20261130-settings1';
+import {handleCloudAction} from './cloud-ui.js?v=20261130-settings1';
 import {openOrganizationAccess,handleOrganizationAccessAction} from './organization-access.js?v=20261130-access2';
 import {removeMilenaDemo} from './milena-project.js?v=20261130-projectflow2';
 let state,busy=false;
@@ -200,6 +200,16 @@ document.addEventListener('click',async event=>{
  else if(action==='org-logo-remove'){const input=$('#modal [name=logo]'),preview=$('#modal [data-org-logo-preview]'),remove=$('#modal [data-org-logo-remove]'),label=$('#modal [data-org-logo-pick-label]');if(input)input.value='';if(preview)preview.innerHTML='<span>⌂</span>';if(remove)remove.hidden=true;if(label)label.textContent='Загрузить фото'}
  else if(action==='navigate')navigate(section);
  else if(action==='account-tab'){ui.accountTab=btn.dataset.tab;render();}
+ else if(action==='settings-tab'){ui.settingsTab=btn.dataset.tab;render();}
+ else if(action==='settings-account'){ui.accountTab=btn.dataset.tab||'overview';navigate('account');}
+ else if(action==='settings-nav-toggle'){
+  const next=structuredClone(state),hidden=new Set(next.settings.hiddenNavigation||[]);if(id==='settings')return;if(hidden.has(id))hidden.delete(id);else hidden.add(id);next.settings.hiddenNavigation=[...hidden];
+  if(hidden.has(ui.section)){const target=views.sections.map(x=>x[0]).find(key=>!hidden.has(key)&&key!=='control')||'settings';ui.section=target;location.hash=target;}
+  await commit(next,hidden.has(id)?'Раздел скрыт в меню':'Раздел добавлен в меню');
+ }
+ else if(action==='settings-nav-move'){
+  const next=structuredClone(state),order=[...(next.settings.navigation||views.sections.map(x=>x[0]))],from=order.indexOf(id),to=from+(btn.dataset.direction==='up'?-1:1);if(from<0||to<0||to>=order.length)return;[order[from],order[to]]=[order[to],order[from]];next.settings.navigation=order;await commit(next,'Порядок меню сохранён');
+ }
  else if(action==='account-org-open'){ui.orgId=id;ui.projId=state.projects.find(x=>x.orgId===id&&!x.archived)?.id||'';navigate('content');}
  else if(action==='account-project-create'){ui.orgId=btn.dataset.orgId||'';ui.accountProjectOrgId=ui.orgId;entityForm('projects',null);}
  else if(action==='account-project-open'){const project=state.projects.find(x=>x.id===id&&!x.archived);if(project){ui.orgId=project.orgId;ui.projId=project.id;navigate('content');}}
