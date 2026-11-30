@@ -3,8 +3,8 @@ export const collections=['orgs','projects','posts','shoots','tasks','gear','por
 export const uid=()=>crypto.randomUUID();
 export const dateKey=(d=new Date())=>[d.getFullYear(),String(d.getMonth()+1).padStart(2,'0'),String(d.getDate()).padStart(2,'0')].join('-');
 export function defaults(){return {
- version:2,orgs:[],projects:[],posts:[],shoots:[],tasks:[],gear:[],portfolio:[],links:[],files:[],finances:[],
- profile:{name:'Тарусов',email:'',org:''},
+ version:2,orgs:[{id:uid(),name:'Тарусов Продакшн',type:'own',description:'Основная организация продакшена.',ownerName:'Дмитрий Тарусов',ownerRole:'Владелец организации',userRole:'Участник'}],projects:[],posts:[],shoots:[],tasks:[],gear:[],portfolio:[],links:[],files:[],finances:[],
+ profile:{name:'Дмитрий Тарусов',email:'',phone:'',org:'',role:'',canViewControlCenter:true},
  settings:{theme:'light',accent:'#c86f4a',fontSize:15,navWidth:236,logoSize:'large',density:'comfortable',contrast:'standard'},
  rubrics:[{id:'r1',name:'Новости',emoji:'📰',color:'#28745b'}],
  socials:[{id:'s1',name:'Instagram',emoji:'📷',color:'#b15c84'}],
@@ -51,7 +51,7 @@ export function normalize(raw){
  });
  const ids=base[k].map(x=>x.id);if(new Set(ids).size!==ids.length)throw Error('Повторяющиеся ID: '+k);
  }
- const stringFields=['name','title','text','desc','emoji','color','date','time','place','url','link','type','data','priority','orgId','projId','catId','social','rubric','status'];
+ const stringFields=['name','title','text','desc','emoji','color','date','time','place','url','link','type','data','priority','orgId','projId','catId','social','rubric','status','ownerName','ownerRole','userRole','logo'];
  for(const key of collections)for(const row of base[key]){
  for(const field of stringFields)if(row[field]!==undefined&&typeof row[field]!=='string')throw Error('Некорректное поле '+field+' в разделе '+key);
  const label=({shoots:'title',posts:'title',tasks:'text',finances:'desc'}[key]||'name');
@@ -61,7 +61,9 @@ export function normalize(raw){
  if(key==='projects')row.archived=Boolean(row.archived);
  }
  base.profile={...base.profile,...source.profile};
- for(const key of ['name','email','org'])if(typeof base.profile[key]!=='string')throw Error('Некорректный профиль');
+ for(const key of ['name','email','phone','org','role'])if(typeof base.profile[key]!=='string')throw Error('Некорректный профиль');
+ base.profile.canViewControlCenter=base.profile.canViewControlCenter!==false;
+ base.orgs=base.orgs.map(org=>{const next={...org},name=String(next.name||'').trim().toLowerCase();next.type=['own','organization','client'].includes(next.type)?next.type:name==='тарусов продакшн'?'own':name==='бодрый боцман'?'client':'organization';if(name==='тарусов продакшн'){next.ownerName='Дмитрий Тарусов';next.ownerRole='Владелец организации';next.userRole=next.userRole||'Участник';}return next;});
  base.settings={...base.settings,...source.settings};
  if(!/^#[0-9a-f]{6}$/i.test(base.settings.accent))base.settings.accent='#c86f4a';
  base.settings.fontSize=Math.min(19,Math.max(13,Number(base.settings.fontSize)||15));
@@ -78,12 +80,13 @@ export function normalize(raw){
 export function removeEntity(state,type,id){
  const next=structuredClone(state);
  const purgeProjects=ids=>{
- for(const k of ['posts','links','files'])next[k]=next[k].filter(x=>!ids.includes(x.projId));
+ for(const k of ['posts','shoots','tasks','links','files','portfolio','finances','gear'])next[k]=next[k].filter(x=>!ids.includes(x.projId));
  next.projects=next.projects.filter(x=>!ids.includes(x.id));
  if(next.planner){next.planner.topics=next.planner.topics.filter(x=>!ids.includes(x.projId));next.planner.works=next.planner.works.filter(x=>!ids.includes(x.projId));}
  if(next.planner?.folders)next.planner.folders=next.planner.folders.filter(f=>!(f.scope==='project'&&ids.includes(f.ownerId)));
  };
  if(type==='orgs')purgeProjects(next.projects.filter(x=>x.orgId===id).map(x=>x.id));
+ if(type==='orgs'&&next.planner?.catalog)next.planner.catalog=next.planner.catalog.filter(x=>x.orgId!==id);
  if(type==='orgs'&&next.planner?.folders)next.planner.folders=next.planner.folders.filter(f=>!(f.scope==='org'&&f.ownerId===id));
  if(type==='projects')purgeProjects([id]);
  next[type]=next[type].filter(x=>x.id!==id);
