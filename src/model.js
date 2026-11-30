@@ -4,7 +4,7 @@ export const uid=()=>crypto.randomUUID();
 export const dateKey=(d=new Date())=>[d.getFullYear(),String(d.getMonth()+1).padStart(2,'0'),String(d.getDate()).padStart(2,'0')].join('-');
 export function defaults(){return {
  version:2,orgs:[],projects:[],posts:[],shoots:[],tasks:[],gear:[],portfolio:[],links:[],files:[],finances:[],
- profile:{name:'Тарусов',email:'',org:'',role:''},
+ profile:{name:'Тарусов',email:'',org:'',role:'',canViewControlCenter:true},
  settings:{theme:'light',accent:'#c86f4a',fontSize:15,navWidth:236,logoSize:'large',density:'comfortable',contrast:'standard'},
  rubrics:[{id:'r1',name:'Новости',emoji:'📰',color:'#28745b'}],
  socials:[{id:'s1',name:'Instagram',emoji:'📷',color:'#b15c84'}],
@@ -62,6 +62,7 @@ export function normalize(raw){
  }
  base.profile={...base.profile,...source.profile};
  for(const key of ['name','email','org','role'])if(typeof base.profile[key]!=='string')throw Error('Некорректный профиль');
+ base.profile.canViewControlCenter=base.profile.canViewControlCenter!==false;
  base.orgs=base.orgs.map(org=>{const next={...org};if(String(next.name||'').trim().toLowerCase()==='тарусов продакшн'){next.ownerName='Дмитрий Тарусов';next.ownerRole='Владелец организации';next.userRole=next.userRole||'Участник';}return next;});
  if(!base.orgs.some(org=>String(org.name||'').trim().toLowerCase()==='тарусов продакшн'))base.orgs.unshift({id:uid(),name:'Тарусов Продакшн',description:'Основная организация продакшена.',ownerName:'Дмитрий Тарусов',ownerRole:'Владелец организации',userRole:'Участник'});
  base.settings={...base.settings,...source.settings};
