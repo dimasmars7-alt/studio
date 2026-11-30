@@ -1,10 +1,10 @@
 import {generalShoots,nextProjectColor,validColor} from './project-colors.js?v=20261012-cloud1';
-import {defaults,uid,dateKey,normalize,removeEntity,diagnose,repair} from './model.js?v=20261130-account15';
+import {defaults,uid,dateKey,normalize,removeEntity,diagnose,repair} from './model.js?v=20261130-account16';
 import {validDate,plannerState} from './planner-model.js?v=20261129-catalog1';
-import {openStore,persist,backupState} from './storage.js?v=20261130-account15';
+import {openStore,persist,backupState} from './storage.js?v=20261130-account16';
 import {markLocalSaved} from './storage-status.js';
 import {escape as e,field,timeField,openDialog,toast,safeUrl,button as b,empty} from './ui.js?v=20261127-time4';
-import * as views from './views.js?v=20261130-account15';
+import * as views from './views.js?v=20261130-account16';
 import {content,platforms,selectedPosts} from './content.js?v=20261012-cloud1';
 import {publicationForm,templates,moscowDate} from './planning.js?v=20261127-time2';
 import {cloudInitialize,queueCloudSync,hydrateCloudImages,resolveCloudMediaUrl} from './cloud-sync.js?v=20261019-public1';
@@ -195,7 +195,7 @@ document.addEventListener('click',async event=>{
  else if(action==='toggle-archive'){ui.archive=!ui.archive;ui.projId='';render()}
  else if(action==='archive'){const next=structuredClone(state);next.projects.find(x=>x.id===id).archived=!ui.archive;await commit(next,'Проект перемещён');ui.projId='';render()}
  else if(action==='appearance')appearance();
- else if(action==='profile')openDialog('Профиль студии',field('name','Имя',state.profile.name,'text',null,true)+field('email','Email',state.profile.email,'email')+field('org','Название студии',state.profile.org),async data=>{const next=structuredClone(state);next.profile=data;await commit(next)});
+ else if(action==='profile')openDialog('Личный профиль',field('name','Имя и фамилия',state.profile.name==='Тарусов'?'Дмитрий Тарусов':state.profile.name||'Дмитрий Тарусов','text',null,true)+'<p class="small-note profile-field-note">Это имя будет отображаться в вашем аккаунте.</p>'+field('email','Email',state.profile.email,'email')+'<p class="small-note profile-field-note">Используется для входа и уведомлений. Можно добавить позже.</p>'+field('phone','Телефон · необязательно',state.profile.phone||'','tel'),async data=>{const next=structuredClone(state);next.profile={...state.profile,...data,name:data.name.trim()};await commit(next,'Личный профиль сохранён')});
  else if(action==='org-profile')organizationProfile(id);
  else if(action==='org-catalog')organizationCatalog(id||ui.orgId);
  else if(action==='org-catalog-add')organizationCatalogEdit(btn.dataset.orgId);
