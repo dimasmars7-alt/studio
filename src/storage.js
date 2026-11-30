@@ -10,7 +10,7 @@ export async function openStore(){
  });
  db.onversionchange=()=>db.close();
  const saved=await new Promise((resolve,reject)=>{const r=db.transaction('state').objectStore('state').get('current');r.onsuccess=()=>resolve(r.result);r.onerror=()=>reject(r.error)});
- if(saved){const state=normalize(saved);if(JSON.stringify(state.projects)!==JSON.stringify(saved.projects))await persist(state);return {state,migrated:false};}
+ if(saved){const state=normalize(saved);if(JSON.stringify(state.projects)!==JSON.stringify(saved.projects)||JSON.stringify(state.orgs)!==JSON.stringify(saved.orgs)||JSON.stringify(state.profile)!==JSON.stringify(saved.profile))await persist(state);return {state,migrated:false};}
  const legacy=localStorage.getItem('studio');
  if(legacy){const state=normalize(JSON.parse(legacy));await persist(state);return {state,migrated:true}}
  const state=defaults();await persist(state);return {state,migrated:false};
