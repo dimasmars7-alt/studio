@@ -65,9 +65,39 @@ const ORG_CITIES=['Москва','Санкт-Петербург','Новосиб
 function orgLogoField(logo=''){
  return '<div class="org-logo-field"><div class="org-logo-preview" data-org-logo-preview>'+(logo?'<img src="'+e(logo)+'" alt="Фото организации">':'<span>⌂</span>')+'</div><div class="org-logo-copy"><strong>Фото организации</strong><small>Логотип или фотография для карточки организации.</small><div class="org-logo-actions"><label class="upload-button"><span data-org-logo-pick-label>'+(logo?'Заменить фото':'Загрузить фото')+'</span><input type="file" accept="image/*" data-org-logo-upload></label>'+b('org-logo-remove','Убрать фото','data-org-logo-remove '+(logo?'':'hidden'),'subtle')+'</div></div><input type="hidden" name="logo" value="'+e(logo)+'"></div>';
 }
+const ORG_WORK_TYPES=[
+ 'Съёмка и монтаж под ключ','Фотосъёмка','Видеосъёмка','Монтаж и постобработка',
+ 'Контент для соцсетей','Ведение соцсетей','Съёмка мероприятий','Аэросъёмка'
+];
+function orgWorkTypeField(workType=''){
+ const custom=Boolean(workType)&&!ORG_WORK_TYPES.includes(workType);
+ const options=[['','Выберите вид работ'],...ORG_WORK_TYPES.map(type=>[type,type]),['__other__','Другое…']];
+ return field('workType','Вид работ',custom?'__other__':workType,'text',options)+
+  '<div data-org-work-type-custom '+(custom?'':'hidden')+'>'+
+  field('workTypeCustom','Укажите вид работ',custom?workType:'','text',null,custom)+'</div>';
+}
+function readOrgWorkType(data){
+ if(data.workType==='__other__'){
+  const custom=String(data.workTypeCustom||'').trim();
+  if(!custom||custom==='__other__')throw Error('Укажите вид работ.');
+  data.workType=custom;
+ }
+ delete data.workTypeCustom;
+}
+function toggleOrgWorkType(event){
+ if(!event.target.matches('#modal select[name="workType"]'))return;
+ const custom=event.target.closest('form').querySelector('[data-org-work-type-custom]');
+ const enabled=event.target.value==='__other__';
+ custom.hidden=!enabled;
+ const input=custom.querySelector('input');
+ input.required=enabled;
+ if(enabled)input.focus();
+}
+document.addEventListener('change',toggleOrgWorkType);
+
 function orgDetailsForm(x={},typeValue='organization',showType=true){
  const known=ORG_CITIES.includes(x.city),cityValue=known||!x.city?x.city:'__other__',cityOptions=[['','Выберите город'],...ORG_CITIES.map(city=>[city,city]),['__other__','Другой город…']];
- return '<div class="org-profile-form"><section class="org-profile-section"><h3><span>⌂</span> Об организации</h3>'+orgLogoField(x.logo||'')+field('name','Название организации',x.name||'','text',null,true)+(showType?field('type','Тип пространства',typeValue,'text',[['own','Моя организация'],['organization','Другая организация'],['client','Клиент']]):'')+'</section><section class="org-profile-section"><h3><span>✉</span> Контакт и сотрудничество</h3><div class="form-grid">'+field('ownerName','Контактное лицо',x.ownerName||'')+field('ownerRole','Роль / должность',x.ownerRole||'')+'</div>'+field('description','Как мы работаем вместе',x.description||'')+'<div class="form-grid">'+field('city','Город',cityValue,'text',cityOptions)+field('phone','Телефон',x.phone||'','tel')+'</div><div data-org-city-custom '+(cityValue==='__other__'?'':'hidden')+'>'+field('cityCustom','Укажите город',known?'':x.city||'')+'</div><div class="form-grid">'+field('email','Email',x.email||'','email')+field('website','Сайт',x.website||'','url')+'</div></section></div>';
+ return '<div class="org-profile-form"><section class="org-profile-section"><h3><span>⌂</span> Об организации</h3>'+orgLogoField(x.logo||'')+field('name','Название организации',x.name||'','text',null,true)+(showType?field('type','Тип пространства',typeValue,'text',[['own','Моя организация'],['organization','Другая организация'],['client','Клиент']]):'')+'</section><section class="org-profile-section"><h3><span>✉</span> Контакт и сотрудничество</h3><div class="form-grid">'+field('ownerName','Контактное лицо',x.ownerName||'')+field('ownerRole','Роль / должность',x.ownerRole||'')+'</div>'+orgWorkTypeField(x.workType||'')+field('description','Краткое описание',x.description||'')+'<div class="form-grid">'+field('city','Город',cityValue,'text',cityOptions)+field('phone','Телефон',x.phone||'','tel')+'</div><div data-org-city-custom '+(cityValue==='__other__'?'':'hidden')+'>'+field('cityCustom','Укажите город',known?'':x.city||'')+'</div><div class="form-grid">'+field('email','Email',x.email||'','email')+field('website','Сайт',x.website||'','url')+'</div></section></div>';
 }
 function entityForm(type,id=null,date=null){
  const existing=id?state[type].find(x=>x.id===id):null;
@@ -97,6 +127,7 @@ function entityForm(type,id=null,date=null){
  openDialog(type==='posts'?(id?'Карточка публикации':'Новая публикация'):type==='orgs'&&!id?(ui.newOrgType==='client'?'Добавить: Клиент':'Добавить: Другая организация'):(id?'Изменить: ':'Добавить: ')+titles[type],html,async data=>{
  for(const key of Object.keys(data))if(typeof data[key]==='string'&&!(type==='posts'&&key==='text'))data[key]=data[key].trim();
  if(type==='tasks'&&data.customText)data.text=data.customText;
+ if(type==='orgs')readOrgWorkType(data);
  if(type==='orgs'&&data.city==='__other__'){data.city=(data.cityCustom||'').trim();delete data.cityCustom;}
  if(type==='tasks'&&data.linkRef){const [kind,relatedId]=data.linkRef.split('|');data.linkType=kind;data.linkId=relatedId;}else if(type==='tasks'){data.linkType='';data.linkId='';}
  for(const key of ['url','link'])if(data[key]&&!safeUrl(data[key]))throw Error('Используйте ссылку с http:// или https://');
@@ -129,7 +160,7 @@ function organizationProfile(id){
  const ownForm='<p class="org-profile-hint">Основные данные вашей компании и рабочей среды.</p><section class="org-profile-section"><h3><span>⌂</span> Данные организации</h3>'+orgLogoField(x.logo||'')+field('name','Название',x.name||'','text',null,true)+field('ownerName','Владелец',owner||'')+'<div class="form-grid">'+field('city','Город',cityValue,'text',cityOptions)+field('phone','Телефон',x.phone||'','tel')+'</div><div data-city-custom '+(cityValue==='__other__'?'':'hidden')+'>'+field('cityCustom','Укажите город',cityKnown?'':x.city||'')+'</div></section><section class="org-profile-section"><h3><span>✉</span> Описание и контакты</h3>'+field('description','Описание',x.description||'')+'<div class="form-grid">'+field('email','Email',x.email||'','email')+field('website','Сайт',x.website||'','url')+'</div></section>';
  const otherForm=orgDetailsForm(x,x.type||'organization',true)+'<section class="org-account-catalog"><h3>Каталог работ</h3><p>'+catalog.length+' работ по катерам и яхтам</p>'+b('org-catalog','Открыть каталог')+'</section>';
  const html=isOwn?'<div class="org-profile-form">'+ownForm+'</div>':otherForm;
- openDialog(isOwn?'Моя организация':'Настройки организации',html,async data=>{if(!data.name.trim())throw Error('Введите название организации');if(data.city==='__other__')data.city=(data.cityCustom||'').trim();delete data.cityCustom;if(data.type==='own'&&state.orgs.some(o=>o.id!==id&&o.type==='own'))throw Error('Основная организация уже выбрана. Сначала измените её тип в настройках.');const next=structuredClone(state);next.orgs=next.orgs.map(o=>o.id===id?{...o,...data,name:data.name.trim(),ownerRole:o.ownerRole||'Владелец организации'}:o);await commit(next,'Настройки организации сохранены');});
+ openDialog(isOwn?'Моя организация':'Настройки организации',html,async data=>{if(!data.name.trim())throw Error('Введите название организации');readOrgWorkType(data);if(data.city==='__other__')data.city=(data.cityCustom||'').trim();delete data.cityCustom;if(data.type==='own'&&state.orgs.some(o=>o.id!==id&&o.type==='own'))throw Error('Основная организация уже выбрана. Сначала измените её тип в настройках.');const next=structuredClone(state);next.orgs=next.orgs.map(o=>o.id===id?{...o,...data,name:data.name.trim(),ownerRole:o.ownerRole||'Владелец организации'}:o);await commit(next,'Настройки организации сохранены');});
  const city=$('#modal [name=city]'),custom=$('#modal [data-city-custom], #modal [data-org-city-custom]');city?.addEventListener('change',()=>{if(custom)custom.hidden=city.value!=='__other__';if(city.value==='__other__')$('#modal [name=cityCustom]')?.focus()});
 }
 function organizationCatalog(id){const items=(plannerState(state).catalog||[]).filter(w=>w.orgId===id);openDialog('Каталог работ организации','<p class="small-note">Добавляйте типовые работы по катерам и яхтам. Затем их можно выбрать в проектах и темах.</p>'+(items.length?items.map(w=>'<div class="list-row"><div class="list-main"><strong>'+e(w.name)+'</strong><small>'+e(w.category||'Без категории')+' · '+e(w.description||'Описание не добавлено')+'</small></div>'+b('org-catalog-edit','Изменить','data-id="'+e(w.id)+'" data-org-id="'+e(id)+'"')+'</div>').join(''):'<div class="notice">Каталог пока пуст. Добавьте первую работу организации.</div>')+b('org-catalog-add','＋ Добавить работу','data-org-id="'+e(id)+'"','primary'),null,true);}
