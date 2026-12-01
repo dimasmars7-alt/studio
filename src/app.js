@@ -9,10 +9,11 @@ import {content,platforms,selectedPosts} from './content.js?v=20261130-orgflow1'
 import {publicationForm,templates,moscowDate} from './planning.js?v=20261127-time2';
 import {cloudInitialize,queueCloudSync,hydrateCloudImages,resolveCloudMediaUrl,cloudStatus} from './cloud-sync.js?v=20261130-access2';
 import {handleCloudAction} from './cloud-ui.js?v=20261019-public1';
-import {openOrganizationAccess,handleOrganizationAccessAction} from './organization-access.js?v=20261130-access2';
+import {openOrganizationAccess,handleOrganizationAccessAction,isClientInvitationPreview} from './organization-access.js?v=20261201-invite-preview';
 import {removeMilenaDemo} from './milena-project.js?v=20261127-brand36';
 let state,busy=false;
 const ui={section:views.sections.some(x=>x[0]===location.hash.slice(1))?location.hash.slice(1):'home',date:dateKey(),postDate:moscowDate(),calMode:'month',calFilter:'all',orgId:'',projId:'',postTab:'cal',archive:false,taskFilter:'all',query:'',postStatus:'',portCat:'',gearCat:'',postSocial:''};
+if(ui.section==='account'&&isClientInvitationPreview())ui.accountTab='organizations';
 const $=s=>document.querySelector(s);
 const titles={shoots:'Съёмка',orgs:'Организация',projects:'Проект',posts:'Материал',tasks:'Задача',gear:'Снаряжение',portfolio:'Работа в портфолио',links:'Ссылка',finances:'Финансовая операция',rubrics:'Рубрика',socials:'Соцсеть',statuses:'Статус',gearCats:'Категория снаряжения',portCats:'Категория портфолио'};
 function applyAppearance(){
