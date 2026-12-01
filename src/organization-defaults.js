@@ -26,9 +26,11 @@ function platformFields(selected,label){
 
 export function organizationDefaultsForm(org){
  const channels=[['','Выберите канал'],...contactChannels.map(name=>[name,name])];
+ const chat=safeUrl(org.contactLink||'');
  return '<section class="org-profile-section"><h3><span>✉</span> Связь и согласование</h3>'+
   '<div class="form-grid">'+field('contactChannel','Предпочтительный канал связи',org.contactChannel||'','text',channels)+
   field('contactLink','Ссылка на рабочий чат',org.contactLink||'','url')+'</div>'+
+  (chat?'<p class="small-note"><a href="'+e(chat)+'" target="_blank" rel="noopener noreferrer">Открыть рабочий чат ↗</a></p>':'')+
   '<div class="form-grid">'+field('approvalContact','Кто согласовывает материалы',org.approvalContact||'')+
   approvalDaysField(org.approvalDays??'')+'</div>'+
   platformFields(org.defaultContentPlatforms,'Площадки по умолчанию')+
