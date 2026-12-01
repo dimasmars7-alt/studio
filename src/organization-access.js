@@ -101,25 +101,30 @@ async function openGoogleAccess(dataset){
  }
  const data=organizationData(dataset);
  const labels={open:'Ожидает входа',accepted:'Принято',revoked:'Отозвано',expired:'Срок истёк'};
- const rows=directory.invitations.map(invite=>{
+ const isActive=invite=>['open','accepted'].includes(invite.status);
+ const renderInvitation=invite=>{
   const identity=[invite.google_name,invite.email].filter(Boolean).join(' · ');
   const permissions=accessSummary(Object.fromEntries(invite.permissions.map(key=>[key,true]))).join(', ');
   const actions=data+' data-invite-id="'+e(invite.id)+'" data-permissions="'+e(JSON.stringify(invite.permissions))+'"';
-  const active=['open','accepted'].includes(invite.status);
-  const details=[invite.project||'Проект недоступен',labels[invite.status],invite.with_code?'С кодом':'',permissions];
+  const active=isActive(invite);
+  const details=[invite.project||'Проект недоступен',labels[invite.status],invite.with_code?'С кодом':'',active?permissions:''];
   return '<article class="org-access-invite"><div><strong>'+e(invite.label||'Представитель')+'</strong>'+
    (identity?'<small>'+e(identity)+'</small>':'')+'<small>'+e(details.filter(Boolean).join(' · '))+'</small></div>'+
    (active?b('org-invite-google-update','Изменить права',actions)+b('org-invite-google-revoke','Отозвать',actions):'')+
-   (isClientInvitationPreview()?b('org-invite-google-demo-client','Кабинет клиента',actions):'')+
+   (active&&isClientInvitationPreview()?b('org-invite-google-demo-client','Кабинет клиента',actions):'')+
    '</article>';
- }).join('');
+ };
+ const rows=directory.invitations.filter(isActive).map(renderInvitation).join('');
+ const history=directory.invitations.filter(invite=>!isActive(invite));
  openDialog('Доступ через Google · '+dataset.organizationName,
   (isClientInvitationPreview()?'<p class="small-note">Предпросмотр · вымышленные проекты и аккаунты</p>':'')+
   '<div class="org-access-callout"><p>Ссылка действует 24 часа. Доступ закрепится за первым аккаунтом Google, который примет приглашение. Для чувствительного проекта можно включить код и передать его отдельно.</p></div>'+
-  '<section class="org-access-section"><header><h3>Приглашения</h3>'+
+  '<section class="org-access-section"><header><h3>Активный доступ и приглашения</h3>'+
   (directory.projects.length?b('org-invite-google-new','＋ Создать ссылку',data,'primary'):'')+'</header>'+
   (directory.projects.length?'':'<p class="org-access-empty">Создайте активный проект и синхронизируйте организацию с облаком.</p>')+
-  (rows||'<p class="org-access-empty">Приглашений пока нет.</p>')+'</section>'+
+  (rows||'<p class="org-access-empty">Нет активного доступа и приглашений.</p>')+'</section>'+
+  (history.length?'<details class="org-access-section"><summary>История приглашений ('+history.length+')</summary>'+
+   history.map(renderInvitation).join('')+'</details>':'')+
   (isClientInvitationPreview()?'':b('org-access','К участникам',data)),null,true);
 }
 
