@@ -11,7 +11,22 @@ const accessForm=(value=defaultAccess())=>'<fieldset class="org-access-choices">
 const readAccess=data=>Object.fromEntries(accessItems.map(([key])=>[key,data['access_'+key]===true||data['access_'+key]==='on']));
 const accessSummary=value=>accessItems.filter(([key])=>value?.[key]===true).map(([,label])=>label);
 
+export function isClientInvitationPreview(){
+ return /^\/preview\/planner-009\/(?:index\.html)?$/.test(location.pathname)
+  && new URLSearchParams(location.search).get('invitePreview')==='1';
+}
+
+function showClientInvitationPreview(organizationName){
+ const demo=new URL('./src/client-invitation-preview.html?embedded=1',location.href);
+ openDialog('Доступ · '+organizationName,
+  '<p class="small-note">Предпросмотр приглашений на вымышленном проекте.</p>'+
+  '<iframe title="Предпросмотр приглашений клиента" src="'+e(demo.href)+'" '+
+  'style="display:block;width:100%;height:min(64vh,640px);border:0;margin-top:12px"></iframe>',
+  null,true);
+}
+
 export async function openOrganizationAccess(localId,organizationName){
+ if(isClientInvitationPreview()){showClientInvitationPreview(organizationName);return;}
  const cloud=cloudStatus();
  if(!cloud.signedIn){openDialog('Участники и доступ','<div class="org-access-callout"><strong>Подключите облачный кабинет</strong><p>Личные приглашения и выбор прав доступны после переноса организации в облако.</p></div>'+b('cloud-login','Войти в аккаунт','','primary')+' '+b('cloud-register','Создать аккаунт'),null,true);return;}
  const organizationId=cloudOrganizationIdFor(localId);
