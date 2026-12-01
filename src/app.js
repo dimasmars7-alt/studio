@@ -11,7 +11,7 @@ import {cloudInitialize,queueCloudSync,hydrateCloudImages,resolveCloudMediaUrl,c
 import {handleCloudAction} from './cloud-ui.js?v=20261019-public1';
 import {openOrganizationAccess,handleOrganizationAccessAction,isClientInvitationPreview} from './organization-access.js?v=20261201-invite-native';
 import {removeMilenaDemo} from './milena-project.js?v=20261127-brand36';
-import {organizationDefaultsForm,projectDefaultsForm,readOrganizationDefaults,readProjectDefaults} from './organization-defaults.js?v=20261201-org-defaults';
+import {organizationDefaultsForm,projectDefaultsForm,projectDefaults,readOrganizationDefaults,readProjectDefaults} from './organization-defaults.js?v=20261201-org-defaults';
 let state,busy=false;
 const ui={section:views.sections.some(x=>x[0]===location.hash.slice(1))?location.hash.slice(1):'home',date:dateKey(),postDate:moscowDate(),calMode:'month',calFilter:'all',orgId:'',projId:'',postTab:'cal',archive:false,taskFilter:'all',query:'',postStatus:'',portCat:'',gearCat:'',postSocial:''};
 if(ui.section==='account'&&isClientInvitationPreview())ui.accountTab='organizations';
@@ -105,10 +105,12 @@ function entityForm(type,id=null,date=null){
  if(id&&!existing)throw Error('Запись не найдена');
  if(type==='projects'&&!ui.orgId)throw Error('Сначала выберите организацию');
  if(['posts','links'].includes(type)&&!state.projects.some(x=>x.id===ui.projId))throw Error('Сначала выберите проект');
+ const quickProject=type==='projects'&&!id&&ui.section==='account'&&ui.accountTab==='projects';
+ const projectOrg=type==='projects'?state.orgs.find(org=>org.id===(existing?.orgId||ui.orgId)):null;
  const x=existing||{},f=(name,label,value='',kind='text',options=null,required=false)=>field(name,label,x[name]??value,kind,options,required);
  let html='';
  if(type==='shoots')html=f('title','Название','','text',null,true)+'<div class="form-grid">'+f('date','Дата',date||ui.date,'date',null,true)+timeField('time','Время',x.time||'')+'</div>'+projectPicker(x.projId||ui.projId)+f('place','Место')+f('desc','Описание','','textarea');
- else if(['orgs','projects'].includes(type))html=type==='orgs'?orgDetailsForm(x,id?(x.type||'organization'):(ui.newOrgType||'organization')):f('name','Название проекта','','text',null,true)+f('description','Краткое описание','')+f('emoji','Значок проекта',x.emoji||'📁')+f('color','Цвет проекта',nextProjectColor(state.projects),'color')+f('archived','Статус проекта',x.archived?'true':'false','text',[['false','Активный'],['true','В архиве']]);
+ else if(['orgs','projects'].includes(type))html=type==='orgs'?orgDetailsForm(x,id?(x.type||'organization'):(ui.newOrgType||'organization')):quickProject?'<div class="quick-project-org"><span>Организация</span><strong>'+e(projectOrg?.name||'Не выбрана')+'</strong></div>'+field('name','Название проекта','','text',null,true)+field('description','Краткое описание · необязательно','','textarea')+'<p class="small-note quick-project-note">После создания добавьте работы и составьте план съёмки.</p>':f('name','Название проекта','','text',null,true)+f('description','Краткое описание','')+f('emoji','Значок проекта',x.emoji||'📁')+f('color','Цвет проекта',nextProjectColor(state.projects),'color')+f('archived','Статус проекта',x.archived?'true':'false','text',[['false','Активный'],['true','В архиве']]);
  else if(type==='posts')html=publicationForm(state,ui,x,platforms(state),date);
  else if(type==='tasks'){
   const projectId=x.projId||ui.projId,
@@ -125,12 +127,12 @@ function entityForm(type,id=null,date=null){
  else if(type==='links')html=f('name','Название','','text',null,true)+f('url','URL','','url',null,true);
  else if(type==='finances')html=f('desc','Описание','','text',null,true)+'<div class="form-grid">'+f('type','Тип','income','text',[['income','Доход'],['expense','Расход']])+f('amount','Сумма, ₽','','number',null,true)+'</div>'+f('date','Дата',dateKey(),'date',null,true);
  else html=f('name','Название','','text',null,true)+(type!=='statuses'?f('emoji','Эмодзи','🏷️'):'')+(['rubrics','socials','statuses'].includes(type)?f('color','Цвет','#28745b','color'):'');
- if(type==='projects')html+=projectDefaultsForm(state.orgs.find(org=>org.id===(existing?.orgId||ui.orgId)),x);
- openDialog(type==='posts'?(id?'Карточка публикации':'Новая публикация'):type==='orgs'&&!id?(ui.newOrgType==='client'?'Добавить: Клиент':'Добавить: Другая организация'):(id?'Изменить: ':'Добавить: ')+titles[type],html,async data=>{
+ if(type==='projects'&&!quickProject)html+=projectDefaultsForm(projectOrg,x);
+ openDialog(quickProject?'Новый проект':type==='posts'?(id?'Карточка публикации':'Новая публикация'):type==='orgs'&&!id?(ui.newOrgType==='client'?'Добавить: Клиент':'Добавить: Другая организация'):(id?'Изменить: ':'Добавить: ')+titles[type],html,async data=>{
  for(const key of Object.keys(data))if(typeof data[key]==='string'&&!(type==='posts'&&key==='text'))data[key]=data[key].trim();
  if(type==='tasks'&&data.customText)data.text=data.customText;
  if(type==='orgs'){readOrgWorkType(data);readOrganizationDefaults(data);}
- if(type==='projects')readProjectDefaults(data);
+ if(type==='projects'){if(quickProject)Object.assign(data,{emoji:'📁',color:nextProjectColor(state.projects),archived:'false',...projectDefaults(projectOrg)});else readProjectDefaults(data);}
  if(type==='orgs'&&data.city==='__other__'){data.city=(data.cityCustom||'').trim();delete data.cityCustom;}
  if(type==='tasks'&&data.linkRef){const [kind,relatedId]=data.linkRef.split('|');data.linkType=kind;data.linkId=relatedId;}else if(type==='tasks'){data.linkType='';data.linkId='';}
  for(const key of ['url','link'])if(data[key]&&!safeUrl(data[key]))throw Error('Используйте ссылку с http:// или https://');
@@ -152,8 +154,9 @@ function entityForm(type,id=null,date=null){
  const messages=names[type]?(names[type]+' '+(id?'обновлена':'добавлена')):'Сохранено';
  await commit(next,messages[type]||'Сохранено');
  if(type==='orgs'&&!id){ui.accountTab='organizations';ui.section='account';location.hash='account';render()}
- if(type==='projects'&&!id){ui.projId=record.id;ui.accountProjectOrgId=record.orgId;ui.accountSelectedProjectId=record.id;ui.accountSelectedWorkId='';ui.archive=false;render()}
+ if(type==='projects'&&!id){ui.projId=record.id;ui.accountProjectOrgId=record.orgId;ui.accountSelectedProjectId=record.id;ui.accountSelectedWorkId='';ui.archive=false;render();if(quickProject)setTimeout(()=>$('.account-project-workspace')?.scrollIntoView({behavior:'smooth',block:'start'}),0)}
  });
+ if(quickProject){$('#modal').classList.add('project-quick-create');$('#modal button[type=submit]').textContent='Создать проект и добавить работы';}
  if(type==='orgs'){const city=$('#modal [name=city]'),custom=$('#modal [data-org-city-custom]');city?.addEventListener('change',()=>{if(custom)custom.hidden=city.value!=='__other__';if(city.value==='__other__')$('#modal [name=cityCustom]')?.focus()})}
  if(type==='tasks'){const priority=$('#modal [name=priority]');if(priority)priority.addEventListener('change',()=>{priority.className='priority-select priority-'+priority.value})}
 }
