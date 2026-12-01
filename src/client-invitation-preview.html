@@ -8,6 +8,10 @@
 <style>
 :root{color-scheme:light;--surface:#f7f3eb;--ink:#17201f;--muted:#615e56;--line:#dbd1c4;--accent:#a14d31}
 *{box-sizing:border-box}body{margin:0;background:#111719;color:var(--ink);font:16px/1.5 system-ui,sans-serif}
+html[data-embedded] body{background:var(--surface)}
+html[data-embedded] .wrap{width:100%;padding:0}
+html[data-embedded] .top,html[data-embedded] .hero{display:none}
+html[data-embedded] #feedback{color:var(--ink)!important}
 .wrap{width:min(920px,100%);margin:auto;padding:30px 18px 48px}.top{color:#f5e9d8;display:flex;justify-content:space-between;align-items:center;gap:12px;padding:0 3px 20px;flex-wrap:wrap}
 .brand{font-weight:750;letter-spacing:.13em;font-size:13px}.badge{background:#e8cdb5;color:#663c27;border-radius:20px;padding:5px 12px;font-size:13px}
 .hero{background:linear-gradient(115deg,#f6ebdc,#df9b78);border-radius:24px;padding:clamp(20px,5vw,36px);margin-bottom:16px}
@@ -35,6 +39,7 @@ button:focus-visible,input:focus-visible,select:focus-visible,a:focus-visible{ou
  <p id="feedback" aria-live="polite" style="color:#f5e9d8;margin-top:12px"></p>
 </div>
 <script>
+if(new URLSearchParams(location.search).has('embedded'))document.documentElement.dataset.embedded='';
 const panel=document.querySelector('#panel');
 const feedback=document.querySelector('#feedback');
 const ownerTab=document.querySelector('#owner-tab');
