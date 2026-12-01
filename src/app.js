@@ -4,15 +4,17 @@ import {validDate,plannerState} from './planner-model.js?v=20261129-catalog1';
 import {openStore,persist,backupState,onStoreUpdate} from './storage.js?v=20261130-orgflow1';
 import {markLocalSaved} from './storage-status.js';
 import {escape as e,field,timeField,openDialog,toast,safeUrl,button as b,empty} from './ui.js?v=20261127-time4';
-import * as views from './views.js?v=20261130-settings1';
+import * as views from './views.js?v=20261201-project-layout1';
 import {content,platforms,selectedPosts} from './content.js?v=20261130-orgflow1';
 import {publicationForm,templates,moscowDate} from './planning.js?v=20261127-time2';
 import {cloudInitialize,queueCloudSync,hydrateCloudImages,resolveCloudMediaUrl,cloudStatus} from './cloud-sync.js?v=20261130-settings1';
 import {handleCloudAction} from './cloud-ui.js?v=20261130-settings1';
-import {openOrganizationAccess,handleOrganizationAccessAction} from './organization-access.js?v=20261130-access2';
+import {openOrganizationAccess,handleOrganizationAccessAction,isClientInvitationPreview} from './organization-access.js?v=20261201-invite-native';
 import {removeMilenaDemo} from './milena-project.js?v=20261130-projectflow2';
+import {organizationDefaultsForm,projectDefaultsForm,projectDefaults,readOrganizationDefaults,readProjectDefaults} from './organization-defaults.js?v=20261201-org-defaults';
 let state,busy=false;
 const initialHash=location.hash.slice(1),ui={section:initialHash==='account-organizations'?'account':views.sections.some(x=>x[0]===initialHash)?initialHash:'home',accountTab:initialHash==='account-organizations'?'organizations':'overview',date:dateKey(),postDate:moscowDate(),calMode:'month',calFilter:'all',orgId:'',projId:'',postTab:'cal',archive:false,taskFilter:'all',query:'',postStatus:'',portCat:'',gearCat:'',postSocial:''};
+if(ui.section==='account'&&isClientInvitationPreview())ui.accountTab='organizations';
 const $=s=>document.querySelector(s);
 const titles={shoots:'Съёмка',orgs:'Организация',projects:'Проект',posts:'Материал',tasks:'Задача',gear:'Снаряжение',portfolio:'Работа в портфолио',links:'Ссылка',finances:'Финансовая операция',rubrics:'Рубрика',socials:'Соцсеть',statuses:'Статус',gearCats:'Категория снаряжения',portCats:'Категория портфолио'};
 function applyAppearance(){
@@ -64,19 +66,51 @@ const ORG_CITIES=['Москва','Санкт-Петербург','Новосиб
 function orgLogoField(logo=''){
  return '<div class="org-logo-field"><div class="org-logo-preview" data-org-logo-preview>'+(logo?'<img src="'+e(logo)+'" alt="Фото организации">':'<span>⌂</span>')+'</div><div class="org-logo-copy"><strong>Фото организации</strong><small>Логотип или фотография для карточки организации.</small><div class="org-logo-actions"><label class="upload-button"><span data-org-logo-pick-label>'+(logo?'Заменить фото':'Загрузить фото')+'</span><input type="file" accept="image/*" data-org-logo-upload></label>'+b('org-logo-remove','Убрать фото','data-org-logo-remove '+(logo?'':'hidden'),'subtle')+'</div></div><input type="hidden" name="logo" value="'+e(logo)+'"></div>';
 }
+const ORG_WORK_TYPES=[
+ 'Съёмка и монтаж под ключ','Фотосъёмка','Видеосъёмка','Монтаж и постобработка',
+ 'Контент для соцсетей','Ведение соцсетей','Съёмка мероприятий','Аэросъёмка'
+];
+function orgWorkTypeField(workType=''){
+ const custom=Boolean(workType)&&!ORG_WORK_TYPES.includes(workType);
+ const options=[['','Выберите вид работ'],...ORG_WORK_TYPES.map(type=>[type,type]),['__other__','Другое…']];
+ return field('workType','Вид работ',custom?'__other__':workType,'text',options)+
+  '<div data-org-work-type-custom '+(custom?'':'hidden')+'>'+
+  field('workTypeCustom','Укажите вид работ',custom?workType:'','text',null,custom)+'</div>';
+}
+function readOrgWorkType(data){
+ if(data.workType==='__other__'){
+  const custom=String(data.workTypeCustom||'').trim();
+  if(!custom||custom==='__other__')throw Error('Укажите вид работ.');
+  data.workType=custom;
+ }
+ delete data.workTypeCustom;
+}
+function toggleOrgWorkType(event){
+ if(!event.target.matches('#modal select[name="workType"]'))return;
+ const custom=event.target.closest('form').querySelector('[data-org-work-type-custom]');
+ const enabled=event.target.value==='__other__';
+ custom.hidden=!enabled;
+ const input=custom.querySelector('input');
+ input.required=enabled;
+ if(enabled)input.focus();
+}
+document.addEventListener('change',toggleOrgWorkType);
+
 function orgDetailsForm(x={},typeValue='organization',showType=true){
  const known=ORG_CITIES.includes(x.city),cityValue=known||!x.city?x.city:'__other__',cityOptions=[['','Выберите город'],...ORG_CITIES.map(city=>[city,city]),['__other__','Другой город…']];
- return '<div class="org-profile-form"><section class="org-profile-section"><h3><span>⌂</span> Об организации</h3>'+orgLogoField(x.logo||'')+field('name','Название организации',x.name||'','text',null,true)+(showType?field('type','Тип пространства',typeValue,'text',[['own','Моя организация'],['organization','Другая организация'],['client','Клиент']]):'')+'</section><section class="org-profile-section"><h3><span>✉</span> Контакт и сотрудничество</h3><div class="form-grid">'+field('ownerName','Контактное лицо',x.ownerName||'')+field('ownerRole','Роль / должность',x.ownerRole||'')+'</div>'+field('description','Как мы работаем вместе',x.description||'')+'<div class="form-grid">'+field('city','Город',cityValue,'text',cityOptions)+field('phone','Телефон',x.phone||'','tel')+'</div><div data-org-city-custom '+(cityValue==='__other__'?'':'hidden')+'>'+field('cityCustom','Укажите город',known?'':x.city||'')+'</div><div class="form-grid">'+field('email','Email',x.email||'','email')+field('website','Сайт',x.website||'','url')+'</div></section></div>';
+ return '<div class="org-profile-form"><section class="org-profile-section"><h3><span>⌂</span> Об организации</h3>'+orgLogoField(x.logo||'')+field('name','Название организации',x.name||'','text',null,true)+(showType?field('type','Тип пространства',typeValue,'text',[['own','Моя организация'],['organization','Другая организация'],['client','Клиент']]):'')+'</section><section class="org-profile-section"><h3><span>✉</span> Контакт и сотрудничество</h3><div class="form-grid">'+field('ownerName','Контактное лицо',x.ownerName||'')+field('ownerRole','Роль / должность',x.ownerRole||'')+'</div>'+orgWorkTypeField(x.workType||'')+field('description','Краткое описание',x.description||'')+'<div class="form-grid">'+field('city','Город',cityValue,'text',cityOptions)+field('phone','Телефон',x.phone||'','tel')+'</div><div data-org-city-custom '+(cityValue==='__other__'?'':'hidden')+'>'+field('cityCustom','Укажите город',known?'':x.city||'')+'</div><div class="form-grid">'+field('email','Email',x.email||'','email')+field('website','Сайт',x.website||'','url')+'</div></section>'+organizationDefaultsForm(x)+'</div>';
 }
 function entityForm(type,id=null,date=null){
  const existing=id?state[type].find(x=>x.id===id):null;
  if(id&&!existing)throw Error('Запись не найдена');
  if(type==='projects'&&!ui.orgId)throw Error('Сначала выберите организацию');
  if(['posts','links'].includes(type)&&!state.projects.some(x=>x.id===ui.projId))throw Error('Сначала выберите проект');
+ const quickProject=type==='projects'&&!id&&ui.section==='account'&&ui.accountTab==='projects';
+ const projectOrg=type==='projects'?state.orgs.find(org=>org.id===(existing?.orgId||ui.orgId)):null;
  const x=existing||{},f=(name,label,value='',kind='text',options=null,required=false)=>field(name,label,x[name]??value,kind,options,required);
  let html='';
  if(type==='shoots')html=f('title','Название','','text',null,true)+'<div class="form-grid">'+f('date','Дата',date||ui.date,'date',null,true)+timeField('time','Время',x.time||'')+'</div>'+projectPicker(x.projId||ui.projId)+f('place','Место')+f('desc','Описание','','textarea');
- else if(['orgs','projects'].includes(type))html=type==='orgs'?orgDetailsForm(x,id?(x.type||'organization'):(ui.newOrgType||'organization')):f('name','Название проекта','','text',null,true)+f('description','Краткое описание','')+f('emoji','Значок проекта',x.emoji||'📁')+f('color','Цвет проекта',nextProjectColor(state.projects),'color')+f('archived','Статус проекта',x.archived?'true':'false','text',[['false','Активный'],['true','В архиве']]);
+ else if(['orgs','projects'].includes(type))html=type==='orgs'?orgDetailsForm(x,id?(x.type||'organization'):(ui.newOrgType||'organization')):quickProject?'<div class="quick-project-org"><span>Организация</span><strong>'+e(projectOrg?.name||'Не выбрана')+'</strong></div>'+field('name','Название проекта','','text',null,true)+field('description','Краткое описание · необязательно','','textarea')+'<p class="small-note quick-project-note">После создания добавьте работы и составьте план съёмки.</p>':f('name','Название проекта','','text',null,true)+f('description','Краткое описание','')+f('emoji','Значок проекта',x.emoji||'📁')+f('color','Цвет проекта',nextProjectColor(state.projects),'color')+f('archived','Статус проекта',x.archived?'true':'false','text',[['false','Активный'],['true','В архиве']]);
  else if(type==='posts')html=publicationForm(state,ui,x,platforms(state),date);
  else if(type==='tasks'){
   const projectId=x.projId||ui.projId,
@@ -93,9 +127,12 @@ function entityForm(type,id=null,date=null){
  else if(type==='links')html=f('name','Название','','text',null,true)+f('url','URL','','url',null,true);
  else if(type==='finances')html=f('desc','Описание','','text',null,true)+'<div class="form-grid">'+f('type','Тип','income','text',[['income','Доход'],['expense','Расход']])+f('amount','Сумма, ₽','','number',null,true)+'</div>'+f('date','Дата',dateKey(),'date',null,true);
  else html=f('name','Название','','text',null,true)+(type!=='statuses'?f('emoji','Эмодзи','🏷️'):'')+(['rubrics','socials','statuses'].includes(type)?f('color','Цвет','#28745b','color'):'');
- openDialog(type==='posts'?(id?'Карточка публикации':'Новая публикация'):type==='orgs'&&!id?(ui.newOrgType==='client'?'Добавить: Клиент':'Добавить: Другая организация'):(id?'Изменить: ':'Добавить: ')+titles[type],html,async data=>{
+ if(type==='projects'&&!quickProject)html+=projectDefaultsForm(projectOrg,x);
+ openDialog(quickProject?'Новый проект':type==='posts'?(id?'Карточка публикации':'Новая публикация'):type==='orgs'&&!id?(ui.newOrgType==='client'?'Добавить: Клиент':'Добавить: Другая организация'):(id?'Изменить: ':'Добавить: ')+titles[type],html,async data=>{
  for(const key of Object.keys(data))if(typeof data[key]==='string'&&!(type==='posts'&&key==='text'))data[key]=data[key].trim();
  if(type==='tasks'&&data.customText)data.text=data.customText;
+ if(type==='orgs'){readOrgWorkType(data);readOrganizationDefaults(data);}
+ if(type==='projects'){if(quickProject)Object.assign(data,{emoji:'📁',color:nextProjectColor(state.projects),archived:'false',...projectDefaults(projectOrg)});else readProjectDefaults(data);}
  if(type==='orgs'&&data.city==='__other__'){data.city=(data.cityCustom||'').trim();delete data.cityCustom;}
  if(type==='tasks'&&data.linkRef){const [kind,relatedId]=data.linkRef.split('|');data.linkType=kind;data.linkId=relatedId;}else if(type==='tasks'){data.linkType='';data.linkId='';}
  for(const key of ['url','link'])if(data[key]&&!safeUrl(data[key]))throw Error('Используйте ссылку с http:// или https://');
@@ -117,8 +154,9 @@ function entityForm(type,id=null,date=null){
  const messages=names[type]?(names[type]+' '+(id?'обновлена':'добавлена')):'Сохранено';
  await commit(next,messages[type]||'Сохранено');
  if(type==='orgs'&&!id){ui.accountTab='organizations';ui.section='account';location.hash='account';render()}
- if(type==='projects'&&!id){ui.projId=record.id;ui.archive=false;render()}
+ if(type==='projects'&&!id){ui.projId=record.id;ui.accountProjectOrgId=record.orgId;ui.accountSelectedProjectId=record.id;ui.accountSelectedWorkId='';ui.archive=false;render();if(quickProject)setTimeout(()=>$('.account-project-workspace')?.scrollIntoView({behavior:'smooth',block:'start'}),0)}
  });
+ if(quickProject){$('#modal').classList.add('project-quick-create');$('#modal button[type=submit]').textContent='Создать проект и добавить работы';}
  if(type==='orgs'){const city=$('#modal [name=city]'),custom=$('#modal [data-org-city-custom]');city?.addEventListener('change',()=>{if(custom)custom.hidden=city.value!=='__other__';if(city.value==='__other__')$('#modal [name=cityCustom]')?.focus()})}
  if(type==='tasks'){const priority=$('#modal [name=priority]');if(priority)priority.addEventListener('change',()=>{priority.className='priority-select priority-'+priority.value})}
 }
@@ -127,12 +165,41 @@ function organizationProfile(id){
  const catalog=(plannerState(state).catalog||[]).filter(w=>w.orgId===id),owner=x.ownerName||(String(x.name||'').trim().toLowerCase()==='тарусов продакшн'?'Дмитрий Тарусов':''),isOwn=x.type==='own',cityKnown=ORG_CITIES.includes(x.city),cityValue=cityKnown||!x.city?x.city:'__other__',cityOptions=[['','Выберите город'],...ORG_CITIES.map(city=>[city,city]),['__other__','Другой город…']];
  const ownForm='<p class="org-profile-hint">Основные данные вашей компании и рабочей среды.</p><section class="org-profile-section"><h3><span>⌂</span> Данные организации</h3>'+orgLogoField(x.logo||'')+field('name','Название',x.name||'','text',null,true)+field('ownerName','Владелец',owner||'')+'<div class="form-grid">'+field('city','Город',cityValue,'text',cityOptions)+field('phone','Телефон',x.phone||'','tel')+'</div><div data-city-custom '+(cityValue==='__other__'?'':'hidden')+'>'+field('cityCustom','Укажите город',cityKnown?'':x.city||'')+'</div></section><section class="org-profile-section"><h3><span>✉</span> Описание и контакты</h3>'+field('description','Описание',x.description||'')+'<div class="form-grid">'+field('email','Email',x.email||'','email')+field('website','Сайт',x.website||'','url')+'</div></section>';
  const otherForm=orgDetailsForm(x,x.type||'organization',true)+'<section class="org-account-catalog"><h3>Каталог работ</h3><p>'+catalog.length+' работ по катерам и яхтам</p>'+b('org-catalog','Открыть каталог')+'</section>';
- const html=isOwn?'<div class="org-profile-form">'+ownForm+'</div>':otherForm;
- openDialog(isOwn?'Моя организация':'Настройки организации',html,async data=>{if(!data.name.trim())throw Error('Введите название организации');if(data.city==='__other__')data.city=(data.cityCustom||'').trim();delete data.cityCustom;if(data.type==='own'&&state.orgs.some(o=>o.id!==id&&o.type==='own'))throw Error('Основная организация уже выбрана. Сначала измените её тип в настройках.');const next=structuredClone(state);next.orgs=next.orgs.map(o=>o.id===id?{...o,...data,name:data.name.trim(),ownerRole:o.ownerRole||'Владелец организации'}:o);await commit(next,'Настройки организации сохранены');});
+ const html=isOwn?'<div class="org-profile-form">'+ownForm+organizationDefaultsForm(x)+'</div>':otherForm;
+ openDialog(isOwn?'Моя организация':'Настройки организации',html,async data=>{if(!data.name.trim())throw Error('Введите название организации');readOrgWorkType(data);readOrganizationDefaults(data);if(data.city==='__other__')data.city=(data.cityCustom||'').trim();delete data.cityCustom;if(data.type==='own'&&state.orgs.some(o=>o.id!==id&&o.type==='own'))throw Error('Основная организация уже выбрана. Сначала измените её тип в настройках.');const next=structuredClone(state);next.orgs=next.orgs.map(o=>o.id===id?{...o,...data,name:data.name.trim(),ownerRole:o.ownerRole||'Владелец организации'}:o);await commit(next,'Настройки организации сохранены');});
  const city=$('#modal [name=city]'),custom=$('#modal [data-city-custom], #modal [data-org-city-custom]');city?.addEventListener('change',()=>{if(custom)custom.hidden=city.value!=='__other__';if(city.value==='__other__')$('#modal [name=cityCustom]')?.focus()});
 }
 function organizationCatalog(id){const items=(plannerState(state).catalog||[]).filter(w=>w.orgId===id);openDialog('Каталог работ организации','<p class="small-note">Добавляйте типовые работы по катерам и яхтам. Затем их можно выбрать в проектах и темах.</p>'+(items.length?items.map(w=>'<div class="list-row"><div class="list-main"><strong>'+e(w.name)+'</strong><small>'+e(w.category||'Без категории')+' · '+e(w.description||'Описание не добавлено')+'</small></div>'+b('org-catalog-edit','Изменить','data-id="'+e(w.id)+'" data-org-id="'+e(id)+'"')+'</div>').join(''):'<div class="notice">Каталог пока пуст. Добавьте первую работу организации.</div>')+b('org-catalog-add','＋ Добавить работу','data-org-id="'+e(id)+'"','primary'),null,true);}
 function organizationCatalogEdit(orgId,id=''){const items=(plannerState(state).catalog||[]),x=items.find(w=>w.id===id)||{},categories=['Корпус и палуба','Двигатель и механика','Электрика и навигация','Салон и мебель','Покраска и внешний вид','Оснащение','Другое'];const html=field('name','Название работы',x.name||'','text',null,true)+field('description','Что входит в работу',x.description||'','textarea')+field('category','Категория',x.category||categories[0],'text',categories.map(v=>[v,v]));openDialog(id?'Изменить работу':'Добавить работу',html,async data=>{if(!data.name.trim())throw Error('Введите название работы');const next=structuredClone(state);next.planner=plannerState(next);const record={...x,...data,id:id||uid(),orgId};next.planner.catalog=id?next.planner.catalog.map(w=>w.id===id?record:w):[...next.planner.catalog,record];await commit(next,'Каталог работ обновлён');organizationCatalog(orgId);});}
+function accountProjectWorkForm(projectId,id=''){
+ const project=state.projects.find(p=>p.id===projectId&&!p.archived&&state.orgs.some(org=>org.id===p.orgId)&&(!ui.accountProjectOrgId||p.orgId===ui.accountProjectOrgId));
+ if(!project)throw Error('Сначала выберите проект организации');
+ const work=id?plannerState(state).works.find(w=>w.id===id&&w.projId===projectId):null;
+ if(id&&!work)throw Error('Работа не найдена в этом проекте');
+ const statuses=['Запланировано','В работе','Выполнено','Отложено'];
+ openDialog(work?'Изменить работу':'Добавить работу в проект',field('name','Название работы',work?.name||'','text',null,true)+field('description','Что делает организация',work?.description||'','textarea')+field('status','Статус работы',work?.status||statuses[0],'text',statuses.map(value=>[value,value]))+field('startDate','Плановая дата',work?.startDate||'','date'),async data=>{
+  data.name=data.name.trim();data.description=data.description.trim();
+  if(!data.name)throw Error('Введите название работы');
+  if(!statuses.includes(data.status)||!validDate(data.startDate))throw Error('Проверьте статус и дату работы');
+  if(!state.projects.some(p=>p.id===projectId&&!p.archived&&p.orgId===project.orgId))throw Error('Проект недоступен');
+  const next=structuredClone(state);next.planner=plannerState(next);
+  const record={...work,...data,id:work?.id||uid(),projId:projectId};
+  if(work)next.planner.works=next.planner.works.map(item=>item.id===work.id?record:item);
+  else next.planner.works.push(record);
+  ui.accountSelectedProjectId=projectId;ui.accountSelectedWorkId=record.id;
+  await commit(next,work?'Работа обновлена':'Работа добавлена в проект');
+ });
+}
+async function saveAccountWorkPlan(id){
+ const work=plannerState(state).works.find(w=>w.id===id&&w.projId===ui.accountSelectedProjectId);
+ if(!work||!state.projects.some(p=>p.id===work.projId&&(!ui.accountProjectOrgId||p.orgId===ui.accountProjectOrgId)&&!p.archived))throw Error('Работа недоступна');
+ const panel=$('.account-work-plan-panel'),date=panel?.querySelector('[data-work-plan-date]')?.value||'',operator=panel?.querySelector('[data-work-plan-operator]')?.value.trim()||'';
+ if(!validDate(date))throw Error('Проверьте дату съёмки');
+ const phases=Object.fromEntries(['before','process','result'].map(key=>[key,Boolean(panel?.querySelector('[data-work-phase="'+key+'"]')?.checked)]));
+ const next=structuredClone(state);next.planner=plannerState(next);
+ next.planner.works.find(item=>item.id===id).shootPlan={...phases,date,operator};
+ await commit(next,'План съёмки сохранён');
+}
 function confirmDialog(title,text,callback){
  openDialog(title,'<p>'+e(text)+'</p>',callback);
  $('#modal button[type=submit]').textContent='Подтвердить';
@@ -192,7 +259,7 @@ document.addEventListener('click',async event=>{
  const btn=event.target.closest('[data-action]');if(!btn||!state)return;
  const {action,type,id,section,date,tab,filter,year}=btn.dataset;
  try{
- if(ui.allowedSections&&['add','edit','delete','archive','toggle-archive','profile','org-profile','org-catalog-add','org-catalog-edit','appearance','reset','repair'].includes(action)){toast('Изменения в организации выполняет её владелец');return}
+ if(ui.allowedSections&&['add','edit','delete','archive','toggle-archive','profile','org-profile','org-catalog-add','org-catalog-edit','account-project-create','account-work-create','account-work-edit','account-work-plan-save','appearance','reset','repair'].includes(action)){toast('Изменения в организации выполняет её владелец');return}
  if(action.startsWith('cloud-')){await handleCloudAction(action,cloudAdapter,btn.dataset);return}
  if(action==='org-access'){await openOrganizationAccess(btn.dataset.localId,btn.dataset.organizationName);return}
  if(action.startsWith('org-invite-')||action.startsWith('org-member-')){await handleOrganizationAccessAction(action,btn.dataset);return}
@@ -212,7 +279,11 @@ document.addEventListener('click',async event=>{
  }
  else if(action==='account-org-open'){ui.orgId=id;ui.projId=state.projects.find(x=>x.orgId===id&&!x.archived)?.id||'';navigate('content');}
  else if(action==='account-project-create'){ui.orgId=btn.dataset.orgId||'';ui.accountProjectOrgId=ui.orgId;entityForm('projects',null);}
- else if(action==='account-project-open'){const project=state.projects.find(x=>x.id===id&&!x.archived);if(project){ui.orgId=project.orgId;ui.projId=project.id;navigate('content');}}
+ else if(action==='account-project-open'){const project=state.projects.find(x=>x.id===id&&!x.archived);if(project){ui.orgId=project.orgId;ui.projId=project.id;location.href='./planner.html?project='+encodeURIComponent(project.id);}}
+ else if(action==='account-work-create')accountProjectWorkForm(btn.dataset.projectId);
+ else if(action==='account-work-edit')accountProjectWorkForm(ui.accountSelectedProjectId,id);
+ else if(action==='account-work-select'){ui.accountSelectedWorkId=id;render()}
+ else if(action==='account-work-plan-save')await saveAccountWorkPlan(id);
  else if(action==='menu'){$('#sidebar').classList.toggle('open');btn.setAttribute('aria-expanded',String($('#sidebar').classList.contains('open')));}
  else if(action==='menu-close'){$('#sidebar').classList.remove('open');$('[data-action=menu]')?.setAttribute('aria-expanded','false');}
  else if(action==='planner-shoot')location.href='./planner.html?topic='+encodeURIComponent(id)+'&tab=scenes';
@@ -263,7 +334,7 @@ document.addEventListener('change',async event=>{
  try{
  if(ui.allowedSections&&target.dataset.toggleTask){target.checked=!target.checked;toast('Изменения в организации выполняет её владелец');return}
  if(target.matches('[data-org-logo-upload]')){const file=target.files?.[0];if(!file)return;if(!file.type.startsWith('image/'))throw Error('Выберите файл изображения');if(file.size>15*1024*1024)throw Error('Размер изображения не должен превышать 15 МБ');const bitmap=await createImageBitmap(file),scale=Math.min(1,640/Math.max(bitmap.width,bitmap.height)),canvas=document.createElement('canvas');canvas.width=Math.max(1,Math.round(bitmap.width*scale));canvas.height=Math.max(1,Math.round(bitmap.height*scale));canvas.getContext('2d').drawImage(bitmap,0,0,canvas.width,canvas.height);bitmap.close?.();let image=canvas.toDataURL('image/webp',.84);if(!image.startsWith('data:image/webp'))image=canvas.toDataURL('image/png');const hidden=$('#modal [name=logo]'),preview=$('#modal [data-org-logo-preview]'),remove=$('#modal [data-org-logo-remove]'),label=$('#modal [data-org-logo-pick-label]');if(hidden)hidden.value=image;if(preview)preview.innerHTML='<img src="'+e(image)+'" alt="Предпросмотр фото организации">';if(remove)remove.hidden=false;if(label)label.textContent='Заменить фото';target.value='';}
- if(target.dataset.control){const key=target.dataset.control;ui[key]=target.value;if(key==='orgId'){ui.projId='';ui.archive=false}render()}
+ if(target.dataset.control){const key=target.dataset.control;ui[key]=target.value;if(key==='orgId'){ui.projId='';ui.archive=false}if(key==='accountProjectOrgId'){ui.accountSelectedProjectId='';ui.accountSelectedWorkId=''}if(key==='accountSelectedProjectId'){ui.accountSelectedWorkId='';ui.accountProjectOrgId=state.projects.find(p=>p.id===target.value)?.orgId||ui.accountProjectOrgId}render()}
  if(target.dataset.toggleTask){const next=structuredClone(state),task=next.tasks.find(x=>x.id===target.dataset.toggleTask);if(task){task.done=target.checked;await commit(next,task.done?'Задача выполнена':'Задача возвращена в работу')}}
  if(target.id==='import-data'){
  const file=target.files[0];if(!file)return;

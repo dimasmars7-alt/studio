@@ -180,3 +180,29 @@ export async function getPublicCatalog(shareToken){
  if(!catalog||!Array.isArray(catalog.projects))throw Error('Публичная ссылка не найдена или отключена');
  return catalog;
 }
+
+export async function listGoogleInvitations(organizationId){
+ return api('/rest/v1/rpc/google_list_invitations',{
+  method:'POST',cache:'no-store',body:JSON.stringify({p_org:organizationId})
+ });
+}
+
+export async function createGoogleInvitation(organizationId,projectId,label,permissions,withCode){
+ return api('/rest/v1/rpc/google_create_invitation',{
+  method:'POST',cache:'no-store',body:JSON.stringify({
+   p_org:organizationId,p_project:projectId,p_label:label,p_permissions:permissions,p_with_code:withCode
+  })
+ });
+}
+
+export async function revokeGoogleInvitation(organizationId,id){
+ return api('/rest/v1/rpc/google_revoke_invitation',{
+  method:'POST',cache:'no-store',body:JSON.stringify({p_org:organizationId,p_id:id})
+ });
+}
+
+export async function updateGoogleInvitation(organizationId,id,permissions){
+ return api('/rest/v1/rpc/google_update_invitation',{
+  method:'POST',cache:'no-store',body:JSON.stringify({p_org:organizationId,p_id:id,p_permissions:permissions})
+ });
+}
