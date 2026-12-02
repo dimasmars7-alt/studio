@@ -124,10 +124,10 @@ export async function listClientInvitations(organizationId){
  });
 }
 
-export async function createClientInvitation(organizationId,projectId,label,permissions,withCode,accessDays=30){
+export async function createClientInvitation(organizationId,projectId,label,permissions,withCode,accessDays=30,scope='project'){
  return api('/rest/v1/rpc/client_create_invitation',{
   method:'POST',cache:'no-store',body:JSON.stringify({
-   p_org:organizationId,p_project:projectId,p_label:label,p_permissions:permissions,p_with_code:withCode,p_access_days:accessDays
+   p_org:organizationId,p_project:projectId,p_label:label,p_permissions:permissions,p_with_code:withCode,p_access_days:accessDays,p_scope:scope
   })
  });
 }
