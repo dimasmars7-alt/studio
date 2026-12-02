@@ -18,9 +18,11 @@ export function isClientInvitationPreview(){
   && new URLSearchParams(location.search).get('invitePreview')==='1';
 }
 
+let accessDemo=false;
+const isAccessDemo=()=>isClientInvitationPreview()||accessDemo;
 const previewDirectories=new Map();
 function invitationDirectory(orgId){
- if(!isClientInvitationPreview())return listGoogleInvitations(orgId);
+ if(!isAccessDemo())return listGoogleInvitations(orgId);
  if(!previewDirectories.has(orgId)){
   previewDirectories.set(orgId,{invitations:[],projects:[
    {id:'campaign',name:'Весенняя кампания'},{id:'catalog',name:'Съёмка каталога'}
@@ -60,11 +62,11 @@ function showDemoClient(dataset,invite,signedIn=false){
 }
 
 export async function openOrganizationAccess(localId,organizationName){
- if(isClientInvitationPreview()){await openGoogleAccess({orgId:localId,localId,organizationName});return;}
+ if(isAccessDemo()){await openGoogleAccess({orgId:localId,localId,organizationName});return;}
  const cloud=cloudStatus();
- if(!cloud.signedIn){openDialog('Участники и доступ','<div class="org-access-callout"><strong>Подключите облачный кабинет</strong><p>Личные приглашения и выбор прав доступны после переноса организации в облако.</p></div>'+b('cloud-login','Войти в аккаунт','','primary')+' '+b('cloud-register','Создать аккаунт'),null,true);return;}
+ if(!cloud.signedIn){openDialog('Участники и доступ','<div class="org-access-callout"><strong>Подключите облачный кабинет</strong><p>Личные приглашения и выбор прав доступны после переноса организации в облако.</p></div>'+b('cloud-login','Войти в аккаунт','','primary')+' '+b('cloud-register','Создать аккаунт')+' '+b('org-invite-demo-open','Посмотреть процесс приглашения',organizationData({orgId:localId,localId,organizationName})),null,true);return;}
  const organizationId=cloudOrganizationIdFor(localId);
- if(!organizationId){openDialog('Участники и доступ','<div class="org-access-callout"><strong>Сначала перенесите организацию в облако</strong><p>«'+e(organizationName)+'» пока сохранена только на этом устройстве. После переноса можно будет приглашать представителей и выбирать доступные им разделы.</p></div>'+b('cloud-transfer','Перенести данные в облако','','primary'),null,true);return;}
+ if(!organizationId){openDialog('Участники и доступ','<div class="org-access-callout"><strong>Сначала перенесите организацию в облако</strong><p>«'+e(organizationName)+'» пока сохранена только на этом устройстве. После переноса можно будет приглашать представителей и выбирать доступные им разделы.</p></div>'+b('cloud-transfer','Перенести данные в облако','','primary')+' '+b('org-invite-demo-open','Посмотреть процесс приглашения',organizationData({orgId:localId,localId,organizationName})),null,true);return;}
  try{
   const [members,invites]=await Promise.all([listOrganizationMembers(organizationId),listOrganizationInvitations(organizationId)]);
   const self=members.find(member=>member.user_id===cloud.user?.id);
@@ -111,13 +113,13 @@ async function openGoogleAccess(dataset){
   return '<article class="org-access-invite"><div><strong>'+e(invite.label||'Представитель')+'</strong>'+
    (identity?'<small>'+e(identity)+'</small>':'')+'<small>'+e(details.filter(Boolean).join(' · '))+'</small></div>'+
    (active?b('org-invite-google-update','Изменить права',actions)+b('org-invite-google-revoke','Отозвать',actions):'')+
-   (active&&isClientInvitationPreview()?b('org-invite-google-demo-client','Кабинет клиента',actions):'')+
+   (active&&isAccessDemo()?b('org-invite-google-demo-client','Кабинет клиента',actions):'')+
    '</article>';
  };
  const rows=directory.invitations.filter(isActive).map(renderInvitation).join('');
  const history=directory.invitations.filter(invite=>!isActive(invite));
  openDialog('Доступ через Google · '+dataset.organizationName,
-  (isClientInvitationPreview()?'<p class="small-note">Предпросмотр · вымышленные проекты и аккаунты</p>':'')+
+  (isAccessDemo()?'<p class="small-note">Демонстрация · вымышленные проекты и аккаунты. Ссылку клиенту отправить нельзя.</p>':'')+
   '<div class="org-access-callout"><p>Ссылка действует 24 часа. Доступ закрепится за первым аккаунтом Google, который примет приглашение. Для чувствительного проекта можно включить код и передать его отдельно.</p></div>'+
   '<section class="org-access-section"><header><h3>Активный доступ и приглашения</h3>'+
   (directory.projects.length?b('org-invite-google-new','＋ Создать ссылку',data,'primary'):'')+'</header>'+
@@ -125,7 +127,7 @@ async function openGoogleAccess(dataset){
   (rows||'<p class="org-access-empty">Нет активного доступа и приглашений.</p>')+'</section>'+
   (history.length?'<details class="org-access-section"><summary>История приглашений ('+history.length+')</summary>'+
    history.map(renderInvitation).join('')+'</details>':'')+
-  (isClientInvitationPreview()?'':b('org-access','К участникам',data)),null,true);
+  (accessDemo?b('org-invite-demo-close','Выйти из демонстрации',data):b('org-access','К участникам',data)),null,true);
 }
 
 function permissionModal(title,jobTitle,access,onSave){
@@ -134,8 +136,10 @@ function permissionModal(title,jobTitle,access,onSave){
 }
 
 export async function handleOrganizationAccessAction(action,dataset={}){
+ if(action==='org-invite-demo-open'){accessDemo=true;await openGoogleAccess(dataset);return true;}
+ if(action==='org-invite-demo-close'){accessDemo=false;await openOrganizationAccess(dataset.localId,dataset.organizationName);return true;}
  if(action==='org-invite-google-open'){await openGoogleAccess(dataset);return true;}
- if(action==='org-invite-google-demo-client'&&isClientInvitationPreview()){
+ if(action==='org-invite-google-demo-client'&&isAccessDemo()){
   const directory=invitationDirectory(dataset.orgId);
   const invite=directory.invitations.find(item=>item.id===dataset.inviteId);
   if(invite)showDemoClient(dataset,invite);
@@ -152,7 +156,7 @@ export async function handleOrganizationAccessAction(action,dataset={}){
     const permissions=Object.entries(readAccess(form)).filter(([,enabled])=>enabled).map(([key])=>key);
     if(!permissions.length)throw Error('Включите хотя бы один раздел.');
     const withCode=form.withCode==='on';
-    const demoMode=isClientInvitationPreview();
+    const demoMode=isAccessDemo();
     let demoEntry;
     let created;
     if(demoMode){
@@ -199,7 +203,7 @@ export async function handleOrganizationAccessAction(action,dataset={}){
   openDialog('Изменить права клиента',accessForm(safeAccess(access)),async form=>{
    const permissions=Object.entries(readAccess(form)).filter(([,enabled])=>enabled).map(([key])=>key);
    if(!permissions.length)throw Error('Выберите раздел или отзовите доступ.');
-   if(isClientInvitationPreview()){
+   if(isAccessDemo()){
     const invite=invitationDirectory(dataset.orgId).invitations.find(item=>item.id===dataset.inviteId);
     if(invite)invite.permissions=permissions;
    }else await updateGoogleInvitation(dataset.orgId,dataset.inviteId,permissions);
@@ -212,7 +216,7 @@ export async function handleOrganizationAccessAction(action,dataset={}){
  if(action==='org-invite-google-revoke'){
   openDialog('Отозвать доступ','<p>Ссылка и выданный по ней доступ перестанут действовать.</p>',
    async()=>{
-    if(isClientInvitationPreview()){
+    if(isAccessDemo()){
      const invite=invitationDirectory(dataset.orgId).invitations.find(item=>item.id===dataset.inviteId);
      if(invite)invite.status='revoked';
     }else await revokeGoogleInvitation(dataset.orgId,dataset.inviteId);
