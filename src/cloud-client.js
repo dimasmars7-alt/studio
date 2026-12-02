@@ -61,6 +61,26 @@ export async function signUp(email,password,displayName=''){
  return {state:authState(),confirmationRequired:!result?.access_token,user:result?.user||null};
 }
 
+export async function requestPasswordRecovery(email,redirectTo=location.origin+location.pathname){
+ const redirect=String(redirectTo||'');
+ const result=await authRequest('recover?redirect_to='+encodeURIComponent(redirect),{method:'POST',body:JSON.stringify({email:String(email||'').trim()})});
+ return result;
+}
+
+export function consumePasswordRecovery(){
+ const hash=new URLSearchParams(location.hash.slice(1));
+ if(hash.get('type')!=='recovery'||!hash.get('access_token')||!hash.get('refresh_token'))return false;
+ saveSession({access_token:hash.get('access_token'),refresh_token:hash.get('refresh_token'),token_type:hash.get('token_type')||'bearer',expires_in:Number(hash.get('expires_in'))||3600});
+ history.replaceState(null,'',location.pathname+location.search+'#account');
+ return true;
+}
+
+export async function updatePassword(password){
+ if(!session?.access_token)throw Error('Сначала откройте ссылку из письма восстановления');
+ if(String(password||'').length<8)throw Error('Пароль должен содержать не менее 8 символов');
+ return parse(await fetch(cloudConfig.supabaseUrl+'/auth/v1/user',{method:'PUT',headers:{apikey:cloudConfig.publishableKey,'Content-Type':'application/json',Authorization:'Bearer '+session.access_token},body:JSON.stringify({password:String(password)})}));
+}
+
 export async function getProfile(){
  if(!session?.user?.id)throw Error('Сначала войдите в аккаунт');
  const rows=await api('/rest/v1/profiles?select=id,display_name,avatar_path&id=eq.'+encodeURIComponent(session.user.id));
