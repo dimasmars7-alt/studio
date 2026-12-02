@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="ru">
+<head>
+ <meta charset="utf-8">
+ <meta name="viewport" content="width=device-width, initial-scale=1">
+ <meta name="referrer" content="no-referrer">
+ <title>Администрирование · TARUSOV Planner</title>
+ <link rel="stylesheet" href="./src/styles.css?v=20261012-cloud1">
+ <link rel="stylesheet" href="./src/organization-access.css?v=20261130-access2">
+ <style>
+  #admin-root { width:min(100%,880px); }
+  #admin-root .invite-switch { flex-wrap:wrap; }
+  #admin-root .invite-secondary { padding-inline:14px; }
+  #admin-root .org-access-member:first-child { border-top:0; }
+ </style>
+</head>
+<body class="invite-page">
+ <main id="admin-root" class="invite-card">
+  <h1>Администрирование планера</h1>
+  <p>Проверяем права аккаунта…</p>
+ </main>
+ <script type="module" src="./src/platform-admin.js"></script>
+</body>
+</html>
+

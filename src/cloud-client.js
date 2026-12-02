@@ -103,6 +103,40 @@ export async function listOrganizations(){
  return api('/rest/v1/organization_members?select=organization_id,role,status,job_title,access,organizations(id,name)&status=eq.active&order=created_at.asc');
 }
 
+export async function loadPlatformAdminDirectory(view, offset, organizationId){
+ return api('/rest/v1/rpc/platform_admin_directory',{
+  method:'POST',
+  cache:'no-store',
+  body:JSON.stringify({p_view:view,p_offset:offset,p_organization_id:organizationId})
+ });
+}
+
+export async function listClientInvitations(organizationId){
+ return api('/rest/v1/rpc/client_list_invitations',{
+  method:'POST',cache:'no-store',body:JSON.stringify({p_org:organizationId})
+ });
+}
+
+export async function createClientInvitation(organizationId,projectId,label,permissions,withCode,accessDays=30){
+ return api('/rest/v1/rpc/client_create_invitation',{
+  method:'POST',cache:'no-store',body:JSON.stringify({
+   p_org:organizationId,p_project:projectId,p_label:label,p_permissions:permissions,p_with_code:withCode,p_access_days:accessDays
+  })
+ });
+}
+
+export async function revokeClientInvitation(organizationId,id){
+ return api('/rest/v1/rpc/client_revoke_invitation',{
+  method:'POST',cache:'no-store',body:JSON.stringify({p_org:organizationId,p_id:id})
+ });
+}
+
+export async function updateClientInvitation(organizationId,id,permissions){
+ return api('/rest/v1/rpc/client_update_invitation',{
+  method:'POST',cache:'no-store',body:JSON.stringify({p_org:organizationId,p_id:id,p_permissions:permissions})
+ });
+}
+
 export async function listOrganizationMembers(organizationId){
  return api('/rest/v1/organization_members?select=user_id,email,job_title,access,role,status,created_at&organization_id=eq.'+encodeURIComponent(organizationId)+'&status=eq.active&order=created_at.asc');
 }
@@ -181,28 +215,3 @@ export async function getPublicCatalog(shareToken){
  return catalog;
 }
 
-export async function listGoogleInvitations(organizationId){
- return api('/rest/v1/rpc/google_list_invitations',{
-  method:'POST',cache:'no-store',body:JSON.stringify({p_org:organizationId})
- });
-}
-
-export async function createGoogleInvitation(organizationId,projectId,label,permissions,withCode){
- return api('/rest/v1/rpc/google_create_invitation',{
-  method:'POST',cache:'no-store',body:JSON.stringify({
-   p_org:organizationId,p_project:projectId,p_label:label,p_permissions:permissions,p_with_code:withCode
-  })
- });
-}
-
-export async function revokeGoogleInvitation(organizationId,id){
- return api('/rest/v1/rpc/google_revoke_invitation',{
-  method:'POST',cache:'no-store',body:JSON.stringify({p_org:organizationId,p_id:id})
- });
-}
-
-export async function updateGoogleInvitation(organizationId,id,permissions){
- return api('/rest/v1/rpc/google_update_invitation',{
-  method:'POST',cache:'no-store',body:JSON.stringify({p_org:organizationId,p_id:id,p_permissions:permissions})
- });
-}

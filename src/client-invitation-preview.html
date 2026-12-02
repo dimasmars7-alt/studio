@@ -9,7 +9,8 @@
 :root{color-scheme:light;--surface:#f7f3eb;--ink:#17201f;--muted:#615e56;--line:#dbd1c4;--accent:#a14d31}
 *{box-sizing:border-box}body{margin:0;background:#111719;color:var(--ink);font:16px/1.5 system-ui,sans-serif}
 html[data-embedded] body{background:var(--surface)}
-html[data-embedded] .wrap{width:100%;padding:0}
+html[data-embedded]{overflow:hidden}
+html[data-embedded] .wrap{display:flow-root;width:100%;padding:0}
 html[data-embedded] .top,html[data-embedded] .hero{display:none}
 html[data-embedded] #feedback{color:var(--ink)!important}
 .wrap{width:min(920px,100%);margin:auto;padding:30px 18px 48px}.top{color:#f5e9d8;display:flex;justify-content:space-between;align-items:center;gap:12px;padding:0 3px 20px;flex-wrap:wrap}
@@ -33,7 +34,7 @@ button:focus-visible,input:focus-visible,select:focus-visible,a:focus-visible{ou
 <body>
 <div class="wrap">
  <header class="top"><span class="brand">TARUSOV PLANNER</span><span class="badge">Предпросмотр · вымышленные данные</span></header>
- <section class="hero"><p class="crumb">Аккаунт → Организации → Доступ</p><h1>Приглашение клиента</h1><p>Проверьте путь владельца и клиента. Google и рабочая база в этом макете не подключены.</p></section>
+<section class="hero"><p class="crumb">Аккаунт → Организации → Доступ</p><h1>Приглашение клиента</h1><p>Проверьте одноразовую ссылку, права доступа и кабинет клиента. Данные в этом макете вымышленные.</p></section>
  <nav class="tabs" aria-label="Режим просмотра"><button id="owner-tab" type="button">Владелец</button><button id="client-tab" type="button">Клиент</button></nav>
  <main id="panel"></main>
  <p id="feedback" aria-live="polite" style="color:#f5e9d8;margin-top:12px"></p>
@@ -50,12 +51,12 @@ const anchor=()=>new URLSearchParams(location.hash.slice(1)).get('demo');
 const e=value=>String(value??'').replace(/[&<>"']/g,char=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[char]));
 let storageAvailable=true;
 let entry=(()=>{try{const saved=localStorage.getItem(entryKey);return saved?JSON.parse(saved):null}catch{storageAvailable=false;return null}})();
-let mode=anchor()?'client':'owner', account='', error='', edit=false;
+let mode=anchor()?'client':'owner', error='', edit=false;
 const save=()=>{try{localStorage.setItem(entryKey,JSON.stringify(entry))}catch{storageAvailable=false}};
 const link=()=>{const url=new URL(location.href);url.hash='demo='+entry.id;return url.href};
-const random=()=>{const bytes=crypto.getRandomValues(new Uint8Array(12));return Array.from(bytes,b=>b.toString(16).padStart(2,'0')).join('')};
+const random=()=>{const bytes=crypto.getRandomValues(new Uint8Array(32));return Array.from(bytes,b=>b.toString(16).padStart(2,'0')).join('')};
 const checkboxes=selected=>sections.map((name,index)=>'<label class="check"><input type="checkbox" name="permission" value="'+index+'"'+(selected.includes(name)?' checked':'')+'> '+name+'</label>').join('');
-const expired=()=>entry&&entry.status==='open'&&Date.now()>=entry.expiresAt;
+const expired=()=>entry&&((entry.status==='open'&&Date.now()>=entry.expiresAt)||(entry.status==='accepted'&&Date.now()>=entry.accessExpiresAt));
 const stateText=()=>expired()?'Срок истёк':({open:'Ожидает входа',accepted:'Принято',revoked:'Отозвано'}[entry?.status]||'');
 function render(){
  ownerTab.setAttribute('aria-pressed',mode==='owner');
@@ -65,7 +66,8 @@ function render(){
 }
 function renderOwner(){
  const result=entry?'<section class="card result"><h2>Приглашение</h2><p>'+e(entry.project)+' · <strong>'+e(stateText())+'</strong></p><p>'+entry.permissions.map(e).join(' · ')+'</p>'+
-  (entry.account?'<p>Аккаунт: '+e(entry.account)+'</p>':'')+
+  (entry.status==='accepted'?'<p>Ссылка использована. Доступ до '+e(new Date(entry.accessExpiresAt).toLocaleDateString('ru-RU',{day:'numeric',month:'long',year:'numeric'}))+'</p>':'')+
+  (entry.status==='open'?'<p>После принятия доступ будет действовать '+e(String(entry.accessDays||30))+' дн.</p>':'')+
   (entry.status==='open'&&!expired()?'<div class="fields"><label class="field"><span>Одноразовая ссылка</span><input id="demo-url" readonly value="'+e(link())+'"></label>'+
    '<div class="actions"><button type="button" class="primary" data-action="copy-link">Копировать ссылку</button><button type="button" data-action="client">Открыть как клиент</button></div>'+
    (entry.code?'<label class="field"><span>Код для отдельной отправки</span><input id="demo-code" class="mono" readonly value="'+e(entry.code)+'"></label><div class="actions"><button type="button" data-action="copy-code">Копировать код</button></div>':'')+'</div>':'')+
@@ -74,21 +76,21 @@ function renderOwner(){
  panel.innerHTML='<section class="card"><h2>Настройки доступа</h2><p>Организация «Северная студия»</p>'+
   '<form id="create-invite"><label class="field"><span>Проект</span><select name="project" required><option value="">Выберите проект</option><option>Весенняя кампания</option><option>Съёмка каталога</option></select></label>'+
   '<fieldset><legend>Разделы для клиента</legend><div class="checks">'+checkboxes([])+'</div></fieldset>'+
-  '<label class="check"><input type="checkbox" name="code"> Требовать код приглашения</label>'+
+  '<label class="field"><span>Срок кабинета после принятия</span><select name="accessDays"><option value="1">1 день</option><option value="7">7 дней</option><option value="30" selected>30 дней</option><option value="90">90 дней</option><option value="365">1 год</option></select></label>'+
+  '<label class="check"><input type="checkbox" name="code"> Требовать код приглашения</label><p class="note">Без входа по email система не подтверждает имя клиента. Передавайте ссылку лично; для важных проектов отправьте код отдельно.</p>'+
   '<div><button class="primary" type="submit">Создать ссылку на 24 часа</button></div></form></section>'+result;
 }
 function renderClient(){
  if(!entry||(anchor()&&anchor()!==entry.id)){panel.innerHTML='<section class="card"><h2>Приглашение недоступно</h2><p>Создайте демо-ссылку на вкладке «Владелец» и откройте её в том же браузере.</p></section>';return}
  let body='';
  if(entry.status==='revoked'||expired())body='<h2>Доступ закрыт</h2><p>Приглашение отозвано или срок ссылки истёк.</p>';
- else if(!account)body='<h2>Вход в кабинет</h2><p>Выберите вымышленный аккаунт. В рабочем сценарии здесь откроется выбор аккаунта Google.</p><form id="demo-login"><label class="field"><span>Аккаунт Google</span><select name="account"><option>anna@example.com</option><option>ivan@example.com</option></select></label><div><button class="primary" type="submit">Войти через Google · демо</button></div></form>';
- else if(entry.status==='accepted'&&entry.account===account)body='<p class="status">Приглашение принято</p><h2>'+e(entry.project)+'</h2><p>Северная студия · '+e(account)+'</p><div class="fields"><h3>Доступные разделы</h3><div class="checks">'+entry.permissions.map(name=>'<div class="check">'+e(name)+'</div>').join('')+'</div></div><div class="line"><button type="button" data-action="switch">Сменить аккаунт</button></div>';
- else if(entry.status==='accepted')body='<h2>Ссылка уже использована</h2><p>Доступ закреплён за другим аккаунтом.</p><div class="line"><button type="button" data-action="switch">Сменить аккаунт</button></div>';
- else body='<h2>Введите код приглашения</h2><p>Владелец передаёт код отдельно от ссылки.</p><form id="verify-code"><label class="field"><span>Код</span><input name="code" autocomplete="off" placeholder="Например, A1B2-C3D4-E5F6" required></label><div><button class="primary" type="submit">Открыть кабинет</button></div></form>';
+ else if(entry.status==='accepted')body='<p class="status">Одноразовая ссылка принята</p><h2>'+e(entry.project)+'</h2><p>Северная студия · кабинет открыт в этом браузере</p><p>Доступ до '+e(new Date(entry.accessExpiresAt).toLocaleDateString('ru-RU',{day:'numeric',month:'long',year:'numeric'}))+'</p><div class="fields"><h3>Доступные разделы</h3><div class="checks">'+entry.permissions.map(name=>'<div class="check">'+e(name)+'</div>').join('')+'</div></div>';
+ else if(!entry.code)body='<h2>Кабинет клиента</h2><p>Ссылка будет использована один раз. После открытия доступ закрепится за этим браузером.</p><div class="line"><button type="button" class="primary" data-action="accept">Открыть кабинет</button></div>';
+ else body='<h2>Введите код приглашения</h2><p>Владелец передаёт код отдельно от ссылки.</p><form id="verify-code"><label class="field"><span>Код из 16 символов</span><input name="code" autocomplete="one-time-code" placeholder="Например, A1B2-C3D4-E5F6-G7H8" required></label><div><button class="primary" type="submit">Открыть кабинет</button></div></form>';
  panel.innerHTML='<section class="card">'+body+(error?'<p class="error" role="alert">'+e(error)+'</p>':'')+'</section>';
 }
-function setMode(next){mode=next;account='';error='';edit=false;feedback.textContent='';render()}
-function accept(){entry.status='accepted';entry.account=account;save()}
+function setMode(next){mode=next;error='';edit=false;feedback.textContent='';render()}
+function accept(){entry.status='accepted';entry.claimedAt=Date.now();entry.accessExpiresAt=Date.now()+Number(entry.accessDays||30)*86400000;save()}
 ownerTab.addEventListener('click',()=>setMode('owner'));
 clientTab.addEventListener('click',()=>setMode('client'));
 panel.addEventListener('submit',event=>{
@@ -98,17 +100,13 @@ panel.addEventListener('submit',event=>{
  feedback.textContent='';
  if(event.target.id==='create-invite'){
   if(!selected.length){feedback.textContent='Отметьте хотя бы один раздел.';return}
-  const project=form.get('project'), code=form.has('code')?random().slice(0,12).toUpperCase().match(/.{4}/g).join('-'):'';
-  entry={id:random(),project,permissions:selected,code,status:'open',expiresAt:Date.now()+86400000};
+  const project=form.get('project'), code=form.has('code')?random().slice(0,16).toUpperCase().match(/.{4}/g).join('-'):'';
+  entry={id:random(),project,permissions:selected,code,status:'open',expiresAt:Date.now()+86400000,accessDays:Number(form.get('accessDays')||30)};
   save();edit=false;render();
   feedback.textContent=storageAvailable?'Демо-ссылка готова.':'Демо-ссылка готова. Пройдите её кнопкой «Открыть как клиент».';
  }else if(event.target.id==='edit-access'){
   if(!selected.length){feedback.textContent='Выберите раздел или отзовите доступ.';return}
   entry.permissions=selected;save();edit=false;render();feedback.textContent='Права сохранены.';
- }else if(event.target.id==='demo-login'){
-  account=form.get('account');error='';
-  if(entry.status==='open'&&!entry.code&&!expired())accept();
-  render();
  }else if(event.target.id==='verify-code'){
   const normalize=value=>String(value).replace(/[\s-]/g,'').toUpperCase();
   if(expired()||entry.status!=='open'){render();return}
@@ -119,6 +117,7 @@ panel.addEventListener('submit',event=>{
 panel.addEventListener('click',async event=>{
  const action=event.target.closest('[data-action]')?.dataset.action;
  if(action==='client'||action==='switch'){setMode('client');return}
+ if(action==='accept'&&entry.status==='open'&&!expired()){accept();render();return}
  if(action==='revoke'){entry.status='revoked';save();edit=false;render();feedback.textContent='Доступ отозван.';return}
  if(action==='edit'){edit=!edit;render();return}
  if(action==='copy-link'||action==='copy-code'){
@@ -134,3 +133,4 @@ render();
 </script>
 </body>
 </html>
+

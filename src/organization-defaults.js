@@ -71,3 +71,4 @@ export function readOrganizationDefaults(data){
  readApprovalDays(data);
  data.defaultContentPlatforms=readPlatforms(data);
 }
+

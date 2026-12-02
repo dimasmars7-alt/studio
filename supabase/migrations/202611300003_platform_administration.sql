@@ -80,3 +80,4 @@ revoke all on function public.platform_admin_directory(text, integer, uuid) from
 grant execute on function public.platform_admin_directory(text, integer, uuid) to authenticated;
 
 commit;
+
