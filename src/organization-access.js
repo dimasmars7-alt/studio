@@ -1,6 +1,6 @@
 import {escape as e,field,openDialog,toast,button as b,empty} from './ui.js?v=20261127-time4';
 import {cloudStatus,cloudOrganizationIdFor} from './cloud-sync.js?v=20261130-settings1';
-import {listOrganizationMembers,listOrganizationInvitations,createOrganizationInvitation,revokeOrganizationInvitation,revokeOrganizationMember,updateOrganizationMemberAccess,listClientInvitations,createClientInvitation,revokeClientInvitation,updateClientInvitation} from './cloud-client.js?v=20261202-session1';
+import {listOrganizationMembers,listOrganizationInvitations,createOrganizationInvitation,revokeOrganizationInvitation,revokeOrganizationMember,updateOrganizationMemberAccess,listClientInvitations,createClientInvitation,revokeClientInvitation,updateClientInvitation} from './cloud-client.js?v=20261202-scope1';
 
 const accessItems=[['projects','Проекты','Карточка выбранного проекта'],['shoots','Съёмки и расписание','Даты и ход съёмок проекта'],['content','Контент-план','Темы, сценарии и материалы проекта'],['publications','Публикации','Тексты и даты публикаций проекта'],['comments','Комментарии и согласование','Статус согласования и замечания по материалам']];
 const defaultAccess=()=>Object.fromEntries(accessItems.map(([key])=>[key,true]));
@@ -117,7 +117,7 @@ async function openClientAccess(dataset){
   const permissions=accessSummary(Object.fromEntries(invite.permissions.map(key=>[key,true]))).join(', ');
   const actions=data+' data-invite-id="'+e(invite.id)+'" data-permissions="'+e(JSON.stringify(invite.permissions))+'"';
   const active=isActive(invite);
-  const details=[invite.project||'Проект недоступен',labels[invite.status],invite.with_code?'С кодом':'',invite.status==='accepted'&&invite.access_expires_at?'Доступ до '+formatDate(invite.access_expires_at):invite.status==='open'?'Доступ '+durationLabel(invite.access_days||30):'',active?permissions:''];
+  const details=[invite.scope==='organization'?'Вся организация':invite.project||'Проект недоступен',labels[invite.status],invite.with_code?'С кодом':'',invite.status==='accepted'&&invite.access_expires_at?'Доступ до '+formatDate(invite.access_expires_at):invite.status==='open'?'Доступ '+durationLabel(invite.access_days||30):'',active?permissions:''];
   return '<article class="org-access-invite"><div><strong>'+e(invite.label||'Представитель')+'</strong>'+
    '<small>'+e(details.filter(Boolean).join(' · '))+'</small></div>'+
    (active?b('org-invite-client-update','Изменить права',actions)+b('org-invite-client-revoke','Отозвать',actions):'')+
@@ -157,7 +157,7 @@ export async function handleOrganizationAccessAction(action,dataset={}){
   const projectOptions=[['','Выберите проект'],...projects.map(project=>[project.id,project.name])];
   openDialog('Создать ссылку клиенту',
    field('label','Подпись доступа — имя клиента или компании','','text',null,true)+
-   field('project','Проект','','text',projectOptions,true)+accessForm(safeAccess({}))+
+   field('scope','Область доступа','project','text',[['project','Один проект'],['organization','Вся организация']],true)+'<p class="small-note" data-client-scope-note>Клиент увидит выбранный проект.</p><div data-client-project-field>'+field('project','Проект','','text',projectOptions,true)+'</div>'+accessForm(safeAccess({}))+
    field('accessDays','Срок доступа после принятия ссылки','30','text',[
     ['1','1 день'],['7','7 дней'],['30','30 дней'],['90','90 дней'],['365','1 год']
    ],true)+
@@ -166,18 +166,18 @@ export async function handleOrganizationAccessAction(action,dataset={}){
     if(!permissions.length)throw Error('Включите хотя бы один раздел.');
     const accessDays=Number(form.accessDays||30);
     if(![1,7,30,90,365].includes(accessDays))throw Error('Выберите срок доступа.');
-    const withCode=form.withCode==='on';
+    const withCode=form.withCode==='on',scope=form.scope==='organization'?'organization':'project';
     const demoMode=isClientInvitationPreview();
     let demoEntry;
     let created;
     if(demoMode){
      const project=projects.find(item=>item.id===form.project);
-     if(!project)throw Error('Выберите проект.');
+     if(scope==='project'&&!project)throw Error('Выберите проект.');
      created={token:crypto.randomUUID().replaceAll('-','')+crypto.randomUUID().replaceAll('-',''),code:withCode?'A1B2C3D4E5F6A7B8':null};
-     demoEntry={id:created.token,label:form.label,project:project.name,permissions,with_code:withCode,access_days:accessDays,status:'open'};
+     demoEntry={id:created.token,label:form.label,project:scope==='organization'?'Вся организация':project.name,scope,permissions,with_code:withCode,access_days:accessDays,status:'open'};
      invitationDirectory(dataset.orgId).invitations.unshift(demoEntry);
     }else{
-     created=await createClientInvitation(dataset.orgId,form.project,form.label,permissions,withCode,accessDays);
+     created=await createClientInvitation(dataset.orgId,scope==='project'?form.project:null,form.label,permissions,withCode,accessDays,scope);
     }
     const url=new URL('./client-access.html',location.href);
     url.hash='invite='+encodeURIComponent(created.token);
@@ -206,6 +206,9 @@ export async function handleOrganizationAccessAction(action,dataset={}){
     },0);
    });
   document.querySelector('#modal [type=submit]').textContent='Создать ссылку';
+  const scopeSelect=document.querySelector('#modal [name=scope]'),projectField=document.querySelector('#modal [data-client-project-field]'),scopeNote=document.querySelector('#modal [data-client-scope-note]');
+  const updateScope=()=>{const organization=scopeSelect?.value==='organization';if(projectField){projectField.hidden=organization;const projectSelect=projectField.querySelector('select');if(projectSelect){projectSelect.required=!organization;if(organization)projectSelect.value='';}}if(scopeNote)scopeNote.textContent=organization?'Клиент увидит все текущие активные проекты организации и проекты, добавленные позже.':'Клиент увидит только выбранный проект.';};
+  scopeSelect?.addEventListener('change',updateScope);updateScope();
   bindAccessToggleFeedback();
   return true;
  }
