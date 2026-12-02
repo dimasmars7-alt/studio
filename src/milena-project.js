@@ -27,13 +27,26 @@ export function ensureMilenaProject(input){
 
 export function removeMilenaDemo(input){
  const state=structuredClone(input),demo=state.projects.filter(p=>p.name?.trim().toLowerCase()==='милена 7950'&&p.description==='Тюнинг и восстановление катера. Прибыл 14 октября 2026 года.'&&p.version==='2.0');
- if(!demo.length)return {state,changed:false};
+ let changed=false;
  const ids=new Set(demo.map(p=>p.id));
- state.projects=state.projects.filter(p=>!ids.has(p.id));
- state.tasks=(state.tasks||[]).filter(x=>!ids.has(x.projId));
- state.shoots=(state.shoots||[]).filter(x=>!ids.has(x.projId));
- state.posts=(state.posts||[]).filter(x=>!ids.has(x.projId));
- state.planner.works=state.planner.works.filter(x=>!ids.has(x.projId));
- state.planner.topics=state.planner.topics.filter(x=>!ids.has(x.projId));
- return {state,changed:true};
+ if(ids.size){
+  state.projects=state.projects.filter(p=>!ids.has(p.id));
+  state.tasks=(state.tasks||[]).filter(x=>!ids.has(x.projId));
+  state.shoots=(state.shoots||[]).filter(x=>!ids.has(x.projId));
+  state.posts=(state.posts||[]).filter(x=>!ids.has(x.projId));
+  state.planner=state.planner||{};
+  state.planner.works=(state.planner.works||[]).filter(x=>!ids.has(x.projId));
+  state.planner.topics=(state.planner.topics||[]).filter(x=>!ids.has(x.projId));
+  changed=true;
+ }
+ // An earlier planner startup seeded this demo organization on every load.
+ // Remove only the untouched seed record, never an organization with user data.
+ const referencedIds=new Set([
+  ...state.projects.map(x=>x.orgId),...(state.tasks||[]).map(x=>x.orgId),...(state.shoots||[]).map(x=>x.orgId),
+  ...(state.posts||[]).map(x=>x.orgId),...(state.files||[]).map(x=>x.orgId),...(state.finances||[]).map(x=>x.orgId),
+  ...((state.planner?.catalog)||[]).map(x=>x.orgId),...((state.planner?.folders)||[]).filter(x=>x.scope==='org').map(x=>x.ownerId)
+ ]);
+ const orphanIds=new Set(state.orgs.filter(o=>o.name?.trim().toLowerCase()==='бодрый боцман'&&Object.keys(o).every(k=>['id','name','type'].includes(k))&&!referencedIds.has(o.id)).map(o=>o.id));
+ if(orphanIds.size){state.orgs=state.orgs.filter(o=>!orphanIds.has(o.id));changed=true;}
+ return {state,changed};
 }

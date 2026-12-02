@@ -3,6 +3,12 @@ import {cloudConfig,cloudConfigured} from './cloud-config.js';
 const sessionKey='tarusov-planner-cloud-session';
 let session=readSession();
 
+if(typeof addEventListener==='function')addEventListener('storage',event=>{
+ if(event.key!==sessionKey&&event.key!==null)return;
+ session=readSession();
+ dispatchEvent(new CustomEvent('planner-cloud-auth',{detail:authState()}));
+});
+
 function readSession(){
  try{
   const value=JSON.parse(localStorage.getItem(sessionKey)||'null');
@@ -77,7 +83,7 @@ export async function refreshSession(){
  try{
   const result=await authRequest('token?grant_type=refresh_token',{method:'POST',body:JSON.stringify({refresh_token:session.refresh_token})});
   saveSession(result);return result;
- }catch(error){saveSession(null);throw error;}
+ }catch(error){if([400,401].includes(error.status))saveSession(null);throw error;}
 }
 
 export async function signOut(){
@@ -95,12 +101,47 @@ async function api(path,options={},retry=true){
   ...options,
   headers:{apikey:cloudConfig.publishableKey,Authorization:'Bearer '+session.access_token,...(binary?{}:{'Content-Type':'application/json'}),...(options.headers||{})}
  });
+ if(response.status===504&&retry&&(options.method||'GET').toUpperCase()==='GET'){await new Promise(resolve=>setTimeout(resolve,750));return api(path,options,false);}
  if(response.status===401&&retry&&session?.refresh_token){await refreshSession();return api(path,options,false);}
  return parse(response);
 }
 
 export async function listOrganizations(){
  return api('/rest/v1/organization_members?select=organization_id,role,status,job_title,access,organizations(id,name)&status=eq.active&order=created_at.asc');
+}
+
+export async function loadPlatformAdminDirectory(view, offset, organizationId){
+ return api('/rest/v1/rpc/platform_admin_directory',{
+  method:'POST',
+  cache:'no-store',
+  body:JSON.stringify({p_view:view,p_offset:offset,p_organization_id:organizationId})
+ });
+}
+
+export async function listClientInvitations(organizationId){
+ return api('/rest/v1/rpc/client_list_invitations',{
+  method:'POST',cache:'no-store',body:JSON.stringify({p_org:organizationId})
+ });
+}
+
+export async function createClientInvitation(organizationId,projectId,label,permissions,withCode,accessDays=30,scope='project'){
+ return api('/rest/v1/rpc/client_create_invitation',{
+  method:'POST',cache:'no-store',body:JSON.stringify({
+   p_org:organizationId,p_project:projectId,p_label:label,p_permissions:permissions,p_with_code:withCode,p_access_days:accessDays,p_scope:scope
+  })
+ });
+}
+
+export async function revokeClientInvitation(organizationId,id){
+ return api('/rest/v1/rpc/client_revoke_invitation',{
+  method:'POST',cache:'no-store',body:JSON.stringify({p_org:organizationId,p_id:id})
+ });
+}
+
+export async function updateClientInvitation(organizationId,id,permissions){
+ return api('/rest/v1/rpc/client_update_invitation',{
+  method:'POST',cache:'no-store',body:JSON.stringify({p_org:organizationId,p_id:id,p_permissions:permissions})
+ });
 }
 
 export async function listOrganizationMembers(organizationId){

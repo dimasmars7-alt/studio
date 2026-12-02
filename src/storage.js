@@ -1,4 +1,5 @@
-import {defaults,normalize} from './model.js?v=20261012-cloud1';
+import {defaults,normalize} from './model.js?v=20261130-settings1';
+const updates=typeof BroadcastChannel==='function'?new BroadcastChannel('studio-workspace-updates'):null;
 let db;
 export async function openStore(){
  db=await new Promise((resolve,reject)=>{
@@ -18,9 +19,10 @@ export async function openStore(){
 export function persist(state){
  return new Promise((resolve,reject)=>{
  const tx=db.transaction('state','readwrite');tx.objectStore('state').put(state,'current');
- tx.oncomplete=()=>resolve();tx.onerror=()=>reject(tx.error);tx.onabort=()=>reject(tx.error||Error('Не удалось сохранить данные'));
+ tx.oncomplete=()=>{updates?.postMessage({type:'state-updated'});resolve()};tx.onerror=()=>reject(tx.error);tx.onabort=()=>reject(tx.error||Error('Не удалось сохранить данные'));
  });
 }
+export function onStoreUpdate(callback){if(!updates)return()=>{};const listener=event=>{if(event.data?.type==='state-updated')callback()};updates.addEventListener('message',listener);return()=>updates.removeEventListener('message',listener)}
 
 export function backupState(state,reason='Перед изменением'){
  return new Promise((resolve,reject)=>{

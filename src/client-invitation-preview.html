@@ -1,0 +1,135 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<title>Приглашение клиента · TARUSOV Planner</title>
+<style>
+:root{color-scheme:light;--surface:#f7f3eb;--ink:#17201f;--muted:#615e56;--line:#dbd1c4;--accent:#a14d31}
+*{box-sizing:border-box}body{margin:0;background:#111719;color:var(--ink);font:16px/1.5 system-ui,sans-serif}
+html[data-embedded] body{background:var(--surface)}
+html[data-embedded]{overflow:hidden}
+html[data-embedded] .wrap{display:flow-root;width:100%;padding:0}
+html[data-embedded] .top,html[data-embedded] .hero{display:none}
+html[data-embedded] #feedback{color:var(--ink)!important}
+.wrap{width:min(920px,100%);margin:auto;padding:30px 18px 48px}.top{color:#f5e9d8;display:flex;justify-content:space-between;align-items:center;gap:12px;padding:0 3px 20px;flex-wrap:wrap}
+.brand{font-weight:750;letter-spacing:.13em;font-size:13px}.badge{background:#e8cdb5;color:#663c27;border-radius:20px;padding:5px 12px;font-size:13px}
+.hero{background:linear-gradient(115deg,#f6ebdc,#df9b78);border-radius:24px;padding:clamp(20px,5vw,36px);margin-bottom:16px}
+h1,h2,h3,p{margin:0}h1{font-size:clamp(29px,6vw,48px);line-height:1.13;letter-spacing:-.04em}h2{font-size:24px;line-height:1.2}h3{font-size:17px}
+.hero p,.card p{margin-top:8px;color:var(--muted)}.crumb{font-size:13px;margin:0 0 8px!important}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:20px;padding:clamp(18px,4vw,27px);margin-top:14px}
+.tabs,.actions{display:flex;gap:8px;flex-wrap:wrap}button,input,select{font:inherit}button{border:1px solid var(--line);border-radius:10px;padding:9px 14px;background:#fffaf2;color:var(--ink);cursor:pointer}button:disabled{opacity:.55;cursor:default}
+button.primary,button[aria-pressed=true]{color:white;background:var(--accent);border-color:var(--accent)}a{color:var(--accent)}
+form,.fields{display:grid;gap:15px;margin-top:17px}label.field{display:grid;gap:6px}label.field>span,legend{font-weight:650}
+select,input:not([type=checkbox]){min-width:0;width:100%;border:1px solid var(--line);border-radius:9px;background:#fffdf9;color:var(--ink);padding:10px 12px}
+fieldset{border:0;padding:0;margin:0}.checks{display:grid;grid-template-columns:repeat(auto-fit,minmax(205px,1fr));gap:7px;margin-top:7px}
+.check{display:flex;align-items:center;gap:9px;padding:9px 10px;border:1px solid var(--line);border-radius:9px;background:#fffdf9}
+input[type=checkbox]{accent-color:var(--accent);width:18px;height:18px}.note{font-size:14px}.result{border-left:4px solid var(--accent)}
+.line{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;border-top:1px solid var(--line);padding-top:12px;margin-top:12px}
+.status{color:#345a42!important}.error{color:#8e2d27!important}.mono{font-family:ui-monospace,monospace;letter-spacing:.06em}
+button:focus-visible,input:focus-visible,select:focus-visible,a:focus-visible{outline:2px solid #784121;outline-offset:3px}
+</style>
+</head>
+<body>
+<div class="wrap">
+ <header class="top"><span class="brand">TARUSOV PLANNER</span><span class="badge">Предпросмотр · вымышленные данные</span></header>
+<section class="hero"><p class="crumb">Аккаунт → Организации → Доступ</p><h1>Приглашение клиента</h1><p>Проверьте одноразовую ссылку, права доступа и кабинет клиента. Данные в этом макете вымышленные.</p></section>
+ <nav class="tabs" aria-label="Режим просмотра"><button id="owner-tab" type="button">Владелец</button><button id="client-tab" type="button">Клиент</button></nav>
+ <main id="panel"></main>
+ <p id="feedback" aria-live="polite" style="color:#f5e9d8;margin-top:12px"></p>
+</div>
+<script>
+if(new URLSearchParams(location.search).has('embedded'))document.documentElement.dataset.embedded='';
+const panel=document.querySelector('#panel');
+const feedback=document.querySelector('#feedback');
+const ownerTab=document.querySelector('#owner-tab');
+const clientTab=document.querySelector('#client-tab');
+const sections=['Проекты','Съёмки и расписание','Контент-план','Публикации','Комментарии и согласование'];
+const entryKey='tarusov-demo-invitation';
+const anchor=()=>new URLSearchParams(location.hash.slice(1)).get('demo');
+const e=value=>String(value??'').replace(/[&<>"']/g,char=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[char]));
+let storageAvailable=true;
+let entry=(()=>{try{const saved=localStorage.getItem(entryKey);return saved?JSON.parse(saved):null}catch{storageAvailable=false;return null}})();
+let mode=anchor()?'client':'owner', error='', edit=false;
+const save=()=>{try{localStorage.setItem(entryKey,JSON.stringify(entry))}catch{storageAvailable=false}};
+const link=()=>{const url=new URL(location.href);url.hash='demo='+entry.id;return url.href};
+const random=()=>{const bytes=crypto.getRandomValues(new Uint8Array(32));return Array.from(bytes,b=>b.toString(16).padStart(2,'0')).join('')};
+const checkboxes=selected=>sections.map((name,index)=>'<label class="check"><input type="checkbox" name="permission" value="'+index+'"'+(selected.includes(name)?' checked':'')+'> '+name+'</label>').join('');
+const expired=()=>entry&&((entry.status==='open'&&Date.now()>=entry.expiresAt)||(entry.status==='accepted'&&Date.now()>=entry.accessExpiresAt));
+const stateText=()=>expired()?'Срок истёк':({open:'Ожидает входа',accepted:'Принято',revoked:'Отозвано'}[entry?.status]||'');
+function render(){
+ ownerTab.setAttribute('aria-pressed',mode==='owner');
+ clientTab.setAttribute('aria-pressed',mode==='client');
+ if(mode==='owner'){renderOwner();return}
+ renderClient();
+}
+function renderOwner(){
+ const result=entry?'<section class="card result"><h2>Приглашение</h2><p>'+e(entry.project)+' · <strong>'+e(stateText())+'</strong></p><p>'+entry.permissions.map(e).join(' · ')+'</p>'+
+  (entry.status==='accepted'?'<p>Ссылка использована. Доступ до '+e(new Date(entry.accessExpiresAt).toLocaleDateString('ru-RU',{day:'numeric',month:'long',year:'numeric'}))+'</p>':'')+
+  (entry.status==='open'?'<p>После принятия доступ будет действовать '+e(String(entry.accessDays||30))+' дн.</p>':'')+
+  (entry.status==='open'&&!expired()?'<div class="fields"><label class="field"><span>Одноразовая ссылка</span><input id="demo-url" readonly value="'+e(link())+'"></label>'+
+   '<div class="actions"><button type="button" class="primary" data-action="copy-link">Копировать ссылку</button><button type="button" data-action="client">Открыть как клиент</button></div>'+
+   (entry.code?'<label class="field"><span>Код для отдельной отправки</span><input id="demo-code" class="mono" readonly value="'+e(entry.code)+'"></label><div class="actions"><button type="button" data-action="copy-code">Копировать код</button></div>':'')+'</div>':'')+
+  (entry.status!=='revoked'&&!expired()?'<div class="line"><button type="button" data-action="edit">Изменить права</button><button type="button" data-action="revoke">Отозвать доступ</button></div>':'')+
+  (edit?'<form id="edit-access"><fieldset><legend>Доступные разделы</legend><div class="checks">'+checkboxes(entry.permissions)+'</div></fieldset><div><button class="primary">Сохранить права</button></div></form>':'')+'</section>':'';
+ panel.innerHTML='<section class="card"><h2>Настройки доступа</h2><p>Организация «Северная студия»</p>'+
+  '<form id="create-invite"><label class="field"><span>Проект</span><select name="project" required><option value="">Выберите проект</option><option>Весенняя кампания</option><option>Съёмка каталога</option></select></label>'+
+  '<fieldset><legend>Разделы для клиента</legend><div class="checks">'+checkboxes([])+'</div></fieldset>'+
+  '<label class="field"><span>Срок кабинета после принятия</span><select name="accessDays"><option value="1">1 день</option><option value="7">7 дней</option><option value="30" selected>30 дней</option><option value="90">90 дней</option><option value="365">1 год</option></select></label>'+
+  '<label class="check"><input type="checkbox" name="code"> Требовать код приглашения</label><p class="note">Без входа по email система не подтверждает имя клиента. Передавайте ссылку лично; для важных проектов отправьте код отдельно.</p>'+
+  '<div><button class="primary" type="submit">Создать ссылку на 24 часа</button></div></form></section>'+result;
+}
+function renderClient(){
+ if(!entry||(anchor()&&anchor()!==entry.id)){panel.innerHTML='<section class="card"><h2>Приглашение недоступно</h2><p>Создайте демо-ссылку на вкладке «Владелец» и откройте её в том же браузере.</p></section>';return}
+ let body='';
+ if(entry.status==='revoked'||expired())body='<h2>Доступ закрыт</h2><p>Приглашение отозвано или срок ссылки истёк.</p>';
+ else if(entry.status==='accepted')body='<p class="status">Одноразовая ссылка принята</p><h2>'+e(entry.project)+'</h2><p>Северная студия · кабинет открыт в этом браузере</p><p>Доступ до '+e(new Date(entry.accessExpiresAt).toLocaleDateString('ru-RU',{day:'numeric',month:'long',year:'numeric'}))+'</p><div class="fields"><h3>Доступные разделы</h3><div class="checks">'+entry.permissions.map(name=>'<div class="check">'+e(name)+'</div>').join('')+'</div></div>';
+ else if(!entry.code)body='<h2>Кабинет клиента</h2><p>Ссылка будет использована один раз. После открытия доступ закрепится за этим браузером.</p><div class="line"><button type="button" class="primary" data-action="accept">Открыть кабинет</button></div>';
+ else body='<h2>Введите код приглашения</h2><p>Владелец передаёт код отдельно от ссылки.</p><form id="verify-code"><label class="field"><span>Код из 16 символов</span><input name="code" autocomplete="one-time-code" placeholder="Например, A1B2-C3D4-E5F6-G7H8" required></label><div><button class="primary" type="submit">Открыть кабинет</button></div></form>';
+ panel.innerHTML='<section class="card">'+body+(error?'<p class="error" role="alert">'+e(error)+'</p>':'')+'</section>';
+}
+function setMode(next){mode=next;error='';edit=false;feedback.textContent='';render()}
+function accept(){entry.status='accepted';entry.claimedAt=Date.now();entry.accessExpiresAt=Date.now()+Number(entry.accessDays||30)*86400000;save()}
+ownerTab.addEventListener('click',()=>setMode('owner'));
+clientTab.addEventListener('click',()=>setMode('client'));
+panel.addEventListener('submit',event=>{
+ event.preventDefault();
+ const form=new FormData(event.target);
+ const selected=form.getAll('permission').map(index=>sections[Number(index)]).filter(Boolean);
+ feedback.textContent='';
+ if(event.target.id==='create-invite'){
+  if(!selected.length){feedback.textContent='Отметьте хотя бы один раздел.';return}
+  const project=form.get('project'), code=form.has('code')?random().slice(0,16).toUpperCase().match(/.{4}/g).join('-'):'';
+  entry={id:random(),project,permissions:selected,code,status:'open',expiresAt:Date.now()+86400000,accessDays:Number(form.get('accessDays')||30)};
+  save();edit=false;render();
+  feedback.textContent=storageAvailable?'Демо-ссылка готова.':'Демо-ссылка готова. Пройдите её кнопкой «Открыть как клиент».';
+ }else if(event.target.id==='edit-access'){
+  if(!selected.length){feedback.textContent='Выберите раздел или отзовите доступ.';return}
+  entry.permissions=selected;save();edit=false;render();feedback.textContent='Права сохранены.';
+ }else if(event.target.id==='verify-code'){
+  const normalize=value=>String(value).replace(/[\s-]/g,'').toUpperCase();
+  if(expired()||entry.status!=='open'){render();return}
+  if(normalize(form.get('code'))===normalize(entry.code)){accept();error=''}else error='Код не подошёл. Сверьте его с кодом владельца.';
+  render();
+ }
+});
+panel.addEventListener('click',async event=>{
+ const action=event.target.closest('[data-action]')?.dataset.action;
+ if(action==='client'||action==='switch'){setMode('client');return}
+ if(action==='accept'&&entry.status==='open'&&!expired()){accept();render();return}
+ if(action==='revoke'){entry.status='revoked';save();edit=false;render();feedback.textContent='Доступ отозван.';return}
+ if(action==='edit'){edit=!edit;render();return}
+ if(action==='copy-link'||action==='copy-code'){
+  const input=document.querySelector(action==='copy-link'?'#demo-url':'#demo-code');
+  try{await navigator.clipboard.writeText(input.value);feedback.textContent='Скопировано.'}catch{input.focus();input.select();feedback.textContent='Значение выделено. Нажмите Ctrl+C.'}
+ }
+});
+addEventListener('storage',event=>{
+ if(event.key!==entryKey)return;
+ try{entry=event.newValue?JSON.parse(event.newValue):null;edit=false;render()}catch{}
+});
+render();
+</script>
+</body>
+</html>
