@@ -186,7 +186,7 @@ export async function handleOrganizationAccessAction(action,dataset={}){
      openDialog('Личная ссылка готова',
       (demoMode?'<p class="small-note">Это демонстрация. В опубликованной версии ссылка открывает клиентский кабинет.</p><p>Доступ после принятия: '+durationLabel(accessDays)+'. Ссылка действует 24 часа.</p>'+
        b('org-invite-client-demo-client','Посмотреть как клиент',organizationData(dataset)+' data-invite-id="'+e(demoEntry.id)+'"','primary'):
-       field('inviteLink','Ссылка для представителя',url.href)+
+       field('inviteLink','Ссылка клиента — без регистрации',url.href)+
        '<p class="small-note">Ссылка действует 24 часа и используется один раз. После принятия доступ сохранится на '+durationLabel(accessDays)+'.</p>'+
        '<button type="button" class="primary" id="copy-client-invite">Копировать ссылку</button>')+
       (code?field('inviteCode','Код приглашения',code)+'<p class="small-note">Скопируйте код сейчас и передайте его отдельно от ссылки. Позже код нельзя будет посмотреть.</p>'+
@@ -286,7 +286,7 @@ function openInviteCreated(invite,link){
  const mailto='mailto:'+encodeURIComponent(invite.email).replace('%40','@')+'?subject='+encodeURIComponent(subject)+'&body='+encodeURIComponent(message);
  openDialog('Приглашение готово',
   '<div class="org-access-callout"><strong>Получатель: '+e(invite.email)+'</strong><p>Доступ: '+e(accessSummary(invite.access).join(', '))+'. Ссылка действует 7 дней.</p></div>'+
-  field('inviteLink','Личная ссылка',link)+
+  field('inviteLink','Ссылка сотрудника — нужен аккаунт',link)+
   '<p class="small-note">Откройте готовое письмо в своей почте и отправьте его. Для мессенджера можно скопировать текст приглашения или только ссылку.</p>'+
   '<div class="cloud-actions">'+
   '<a class="file-label" href="'+e(mailto)+'">Открыть готовое письмо</a>'+
