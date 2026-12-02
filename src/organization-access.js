@@ -67,8 +67,8 @@ export async function openOrganizationAccess(localId,organizationName){
  const cloud=cloudStatus();
  if(!cloud.signedIn){
   openDialog('Доступ к организации · '+organizationName,
-   '<div class="org-access-callout"><strong>Войдите как владелец</strong><p>Используйте свой email. Когда организация будет в облаке, здесь появится кнопка «Пригласить клиента». Клиент откроет кабинет по одноразовой ссылке без регистрации.</p></div>'+
-   b('cloud-login','Войти в свой аккаунт','','primary')+' '+b('cloud-register','Создать аккаунт владельца'),null,true);
+   '<div class="org-access-callout"><strong>Подключите облако</strong><p>Организация пока сохранена только на этом устройстве. Сначала войдите или создайте облачный аккаунт владельца, затем перенесите организацию в облако. После переноса здесь можно будет создавать ссылки клиентам. Клиенту для входа Google-аккаунт не понадобится.</p></div>'+
+   b('cloud-login','Войти в облачный аккаунт','','primary')+' '+b('cloud-register','Создать аккаунт владельца'),null,true);
   return;
  }
  const organizationId=cloudOrganizationIdFor(localId);
