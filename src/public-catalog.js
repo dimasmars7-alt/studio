@@ -1,4 +1,4 @@
-import {getPublicCatalog} from './cloud-client.js?v=20261019-public1';
+import {getPublicCatalog} from './cloud-client.js?v=20261202-session1';
 
 const root=document.querySelector('#catalog');
 const token=new URLSearchParams(location.search).get('catalog')||'';
