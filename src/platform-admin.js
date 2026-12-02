@@ -1,4 +1,4 @@
-import {authState,loadPlatformAdminDirectory} from './cloud-client.js?v=20261130-access2';
+import {authState,loadPlatformAdminDirectory} from './cloud-client.js?v=20261202-access-directory1';
 import {escape as escapeHtml} from './ui.js?v=20261127-time4';
 
 const root = document.querySelector('#admin-root');
@@ -125,3 +125,4 @@ addEventListener('storage',event=>{
 });
 addEventListener('pageshow',event=>{if(event.persisted)location.reload()});
 show();
+

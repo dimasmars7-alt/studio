@@ -1,4 +1,4 @@
-import {getPublicCatalog} from './cloud-client.js?v=20261202-session1';
+import {getPublicCatalog} from './cloud-client.js?v=20261202-access-directory1';
 
 const root=document.querySelector('#catalog');
 const token=new URLSearchParams(location.search).get('catalog')||'';
@@ -51,3 +51,4 @@ try{
  box.append(element('p','',error.message==='Failed to fetch'?'Облако сейчас недоступно. Попробуйте открыть ссылку позже.':error.message));
  root.append(box);
 }
+

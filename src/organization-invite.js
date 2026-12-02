@@ -1,4 +1,4 @@
-import {authState,signIn,signUp,signOut,acceptOrganizationInvitation} from './cloud-client.js?v=20261130-access2';
+import {authState,signIn,signUp,signOut,acceptOrganizationInvitation} from './cloud-client.js?v=20261202-access-directory1';
 import {escape as e} from './ui.js?v=20261127-time4';
 
 const root=document.querySelector('#invite-root');
@@ -50,3 +50,4 @@ async function finishInvitation(){
 }
 
 render();
+
