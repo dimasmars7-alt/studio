@@ -8,6 +8,8 @@ const root=document.querySelector('#client-access');
 const labels={projects:'Проект',shoots:'Съёмки и расписание',content:'Контент-план',publications:'Публикации',comments:'Комментарии и согласование'};
 let sessions=[];
 let busy=false;
+let activeSection='overview';
+let activeProject='';
 
 async function post(path,body){
  const response=await fetch(cloudConfig.supabaseUrl+path,{
@@ -52,28 +54,31 @@ function list(items,fields){
 }
 
 function render(message='',rows=[],needsCode=false){
- const cards=rows.map(row=>{
-  const permissions=(row.permissions||[]).map(key=>labels[key]).filter(Boolean).join(', ');
-  const data=row.data||{},sections=[];
-  if(row.permissions?.includes('projects')&&data.project){
+ const allowed=[...new Set(rows.flatMap(row=>row.permissions||[]))];
+ const projects=rows.map(row=>({id:row.data?.project?.id||row.project,name:row.data?.project?.name||row.project}));
+ if(!projects.some(project=>project.id===activeProject))activeProject=projects[0]?.id||'';
+ const selected=rows.find(row=>(row.data?.project?.id||row.project)===activeProject)||rows[0];
+ const nav=[['overview','Обзор','⌂'],...(allowed.includes('projects')?[['projects','Проект','▧']]:[]),...(allowed.includes('shoots')?[['shoots','Съёмки и расписание','◷']]:[]),...(allowed.includes('content')?[['content','Контент-план','▤']]:[]),...(allowed.includes('publications')?[['publications','Публикации','▣']]:[]),...(allowed.includes('comments')?[['comments','Комментарии и согласование','✓']]:[])];
+ if(!nav.some(([key])=>key===activeSection))activeSection='overview';
+ let body='';
+ if(selected){
+  const data=selected.data||{},sections=[];
+  if(selected.permissions?.includes('projects')&&data.project){
    const project=data.project;
-   sections.push('<section class="client-data-section"><h3>Проект</h3><div class="client-project-summary">'+
+   sections.push(['projects','<section class="client-data-section"><h3>Проект</h3><div class="client-project-summary">'+
     (project.description?'<p>'+escapeHtml(project.description)+'</p>':'')+
-    '<small>'+escapeHtml([project.stage,project.startDate&&('Начало: '+project.startDate),project.endDate&&('Плановое завершение: '+project.endDate)].filter(Boolean).join(' · ')||'Рабочее пространство проекта')+'</small></div></section>');
+    '<small>'+escapeHtml([project.stage,project.startDate&&('Начало: '+project.startDate),project.endDate&&('Плановое завершение: '+project.endDate)].filter(Boolean).join(' · ')||'Рабочее пространство проекта')+'</small></div></section>']);
   }
-  if(row.permissions?.includes('shoots'))sections.push('<section class="client-data-section"><h3>Съёмки и расписание</h3>'+list(data.shoots,{title:x=>x.title,date:x=>[x.date,x.time].filter(Boolean).join(' · '),status:x=>x.status,note:x=>[x.place,x.desc].filter(Boolean).join(' · ')})+list(data.tasks,{title:x=>x.text,date:x=>[x.date,x.time].filter(Boolean).join(' · '),status:x=>x.done?'Выполнена':'Задача',note:()=>''})+'</section>');
-  if(row.permissions?.includes('content'))sections.push('<section class="client-data-section"><h3>Контент-план</h3>'+list(data.topics,{title:x=>x.title,date:x=>x.day,status:()=>'',note:x=>x.script})+'<h4>Работы проекта</h4>'+list(data.works,{title:x=>x.name,date:x=>x.startDate,status:x=>x.status,note:x=>x.description})+'</section>');
-  if(row.permissions?.includes('publications'))sections.push('<section class="client-data-section"><h3>Публикации</h3>'+list(data.posts,{title:x=>x.title,date:x=>x.date,status:x=>x.status,note:x=>x.text||x.desc})+list((data.publicationVariants||[]).flatMap(group=>(group.variants||[]).map(item=>({...item,topic:group.topic}))),{title:x=>x.topic+' · '+(x.platform||x.format||'Публикация'),date:x=>x.date,status:x=>x.ready,note:x=>x.text})+'</section>');
-  if(row.permissions?.includes('comments'))sections.push('<section class="client-data-section"><h3>Комментарии и согласование</h3>'+list(data.approvals,{title:x=>x.topic,date:()=>'',status:x=>x.status,note:x=>x.note})+'</section>');
-  return '<section class="org-access-section"><h2>'+escapeHtml(row.project)+'</h2><p>'+escapeHtml(row.organization)+'</p><p>Кабинет доступен до '+escapeHtml(new Date(row.expires_at).toLocaleDateString('ru-RU',{day:'numeric',month:'long',year:'numeric'}))+'</p>'+ 
-   (permissions?'<p>'+escapeHtml(permissions)+'</p>':'')+sections.join('')+'</section>';
- }).join('');
- root.innerHTML='<span class="eyebrow">TARUSOV PLANNER</span><h1>Кабинет клиента</h1>'+
-  (message?'<p role="status" class="invite-message">'+escapeHtml(message)+'</p>':'')+cards+
-  (needsCode?'<form id="invitation-code"><label>Код из приглашения<input name="code" required maxlength="30" autocomplete="one-time-code" spellcheck="false"></label><button type="submit" class="primary">Открыть доступ</button></form>':'')+
-  (sessions.length?'<div class="cloud-actions"><button type="button" class="primary" data-client-action="refresh">Обновить кабинет</button> <button type="button" class="invite-secondary" data-client-action="logout">Выйти на этом устройстве</button></div>':'');
+  if(selected.permissions?.includes('shoots'))sections.push(['shoots','<section class="client-data-section"><h3>Съёмки и расписание</h3>'+list(data.shoots,{title:x=>x.title,date:x=>[x.date,x.time].filter(Boolean).join(' · '),status:x=>x.status,note:x=>[x.place,x.desc].filter(Boolean).join(' · ')})+list(data.tasks,{title:x=>x.text,date:x=>[x.date,x.time].filter(Boolean).join(' · '),status:x=>x.done?'Выполнена':'Задача',note:()=>''})+'</section>']);
+  if(selected.permissions?.includes('content'))sections.push(['content','<section class="client-data-section"><h3>Контент-план</h3>'+list(data.topics,{title:x=>x.title,date:x=>x.day,status:()=>'',note:x=>x.script})+'<h4>Работы проекта</h4>'+list(data.works,{title:x=>x.name,date:x=>x.startDate,status:x=>x.status,note:x=>x.description})+'</section>']);
+  if(selected.permissions?.includes('publications'))sections.push(['publications','<section class="client-data-section"><h3>Публикации</h3>'+list(data.posts,{title:x=>x.title,date:x=>x.date,status:x=>x.status,note:x=>x.text||x.desc})+list((data.publicationVariants||[]).flatMap(group=>(group.variants||[]).map(item=>({...item,topic:group.topic}))),{title:x=>x.topic+' · '+(x.platform||x.format||'Публикация'),date:x=>x.date,status:x=>x.ready,note:x=>x.text})+'</section>']);
+  if(selected.permissions?.includes('comments'))sections.push(['comments','<section class="client-data-section"><h3>Комментарии и согласование</h3>'+list(data.approvals,{title:x=>x.topic,date:()=>'',status:x=>x.status,note:x=>x.note})+'</section>']);
+  const names={overview:'Обзор проекта',projects:'Проект',shoots:'Съёмки и расписание',content:'Контент-план',publications:'Публикации',comments:'Комментарии и согласование'};
+  const visible=activeSection==='overview'?sections.map(([,html])=>html):sections.filter(([key])=>key===activeSection).map(([,html])=>html);
+  body='<header class="client-workspace-head"><div><span class="eyebrow">'+escapeHtml(selected.organization)+'</span><h1>'+escapeHtml(names[activeSection])+'</h1><p>'+escapeHtml(selected.project)+' · доступ до '+escapeHtml(new Date(selected.expires_at).toLocaleDateString('ru-RU',{day:'numeric',month:'long',year:'numeric'}))+'</p></div><label class="client-project-switch"><span>Проект</span><select data-client-project>'+projects.map(project=>'<option value="'+escapeHtml(project.id)+'" '+(project.id===activeProject?'selected':'')+'>'+escapeHtml(project.name)+'</option>').join('')+'</select></label></header><section class="client-workspace-content">'+(visible.length?visible.join(''):'<p class="client-empty">В этом разделе пока нет данных.</p>')+'</section>';
+ }
+ root.innerHTML=selected?'<div class="client-layout"><aside class="client-sidebar"><div class="client-brand"><span class="client-brand-mark">TP</span><span><strong>TARUSOV</strong><small>Кабинет клиента</small></span></div><div class="client-sidebar-org"><small>ОРГАНИЗАЦИЯ</small><strong>'+escapeHtml(selected.organization)+'</strong><span>'+projects.length+' '+(projects.length===1?'проект':projects.length<5?'проекта':'проектов')+'</span></div><nav class="client-nav" aria-label="Разделы кабинета">'+nav.map(([key,label,icon])=>'<button type="button" data-client-section="'+key+'" class="'+(activeSection===key?'active':'')+'"><span>'+icon+'</span>'+escapeHtml(label)+'</button>').join('')+'</nav><div class="client-sidebar-actions"><button type="button" data-client-action="refresh">Обновить</button><button type="button" data-client-action="logout">Выйти из кабинета</button></div></aside><main class="client-main">'+(message?'<p role="status" class="invite-message">'+escapeHtml(message)+'</p>':'')+body+'</main></div>':'<main class="invite-card"><span class="eyebrow">TARUSOV PLANNER</span><h1>Кабинет клиента</h1>'+(message?'<p role="status" class="invite-message">'+escapeHtml(message)+'</p>':'')+'<p class="client-empty">'+(sessions.length?'Не удалось загрузить доступные проекты.':'Откройте личную ссылку-приглашение, чтобы войти в кабинет.')+'</p></main>'+(needsCode?'<form id="invitation-code"><label>Код из приглашения<input name="code" required maxlength="30" autocomplete="one-time-code" spellcheck="false"></label><button type="submit" class="primary">Открыть доступ</button></form>':'');
 }
-
 async function loadAccess(message=''){
  sessions=readSessions();
  const rows=sessions.length?await post('/rest/v1/rpc/client_portal_data',{p_sessions:sessions}):[];
@@ -109,6 +114,8 @@ async function initialize(){
 }
 
 root.addEventListener('click',async event=>{
+ const section=event.target.closest('[data-client-section]')?.dataset.clientSection;
+ if(section){activeSection=section;const rows=await post('/rest/v1/rpc/client_portal_data',{p_sessions:readSessions()});render('',rows||[]);return;}
  const action=event.target.closest('[data-client-action]')?.dataset.clientAction;
  if(!action||busy)return;
  busy=true;
@@ -121,6 +128,7 @@ root.addEventListener('click',async event=>{
   }
  }catch(error){render(error.message)}finally{busy=false}
 });
+root.addEventListener('change',event=>{if(!event.target.matches('[data-client-project]'))return;activeProject=event.target.value;activeSection='overview';loadAccess().catch(error=>render(error.message));});
 root.addEventListener('submit',async event=>{
  if(event.target.id!=='invitation-code')return;
  event.preventDefault();if(busy)return;busy=true;
