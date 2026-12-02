@@ -75,7 +75,7 @@ export async function pushCloudState(input){
    if(remote&&known===undefined)throw Error('В облаке уже есть данные этой организации. Сначала восстановите их, чтобы не затереть изменения.');
    const envelope=organizationSnapshot(next,org.id);await uploadSnapshotFiles(next,envelope,cloudId);
    const saved=savedRow(await saveSnapshot(cloudId,envelope,remote?Number(known):0));
-   versions[cloudId]=Number(saved?.version||remote?.version||1);rememberOrganization(org.id,cloudId);
+   versions[cloudId]=Number(saved?.version||remote?.version||1);rememberOrganization(org.id,cloudId);writeObject(versionKey,versions);
   }
   writeObject(versionKey,versions);runtime.members=await listOrganizations();const lastSync=new Date().toISOString();try{localStorage.setItem(lastSyncKey,lastSync)}catch{}update({phase:'ready',message:'Данные синхронизированы',lastSync});markCloudSaved();return normalize(next);
  }catch(error){const conflict=error.code==='40001';update({phase:'error',message:conflict?'Конфликт версий: сначала восстановите свежие данные из облака':error.message});markSyncError(error,conflict);throw error}
