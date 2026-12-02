@@ -368,7 +368,7 @@ async function init(){
  const result=await openStore();const cleaned=removeMilenaDemo(result.state);state=cleaned.state;if(cleaned.changed)await persist(state);
  if(state.orgs.length){ui.orgId=state.orgs[0].id;ui.projId=state.projects.find(x=>x.orgId===ui.orgId&&!x.archived)?.id||''}
  render();if(result.migrated)toast('Данные предыдущей версии перенесены');cloudInitialize().then(()=>render()).catch(()=>render());
- if('serviceWorker' in navigator)navigator.serviceWorker.register('./sw.js').catch(()=>toast('Офлайн-кеш недоступен. Приложение продолжает работать онлайн.'));
+ if('serviceWorker' in navigator)navigator.serviceWorker.register('./sw.js?v=20261202-session1',{updateViaCache:'none'}).catch(()=>toast('Офлайн-кеш недоступен. Приложение продолжает работать онлайн.'));
  }catch(err){$('#app').innerHTML='<div class="boot"><h1>Не удалось открыть хранилище</h1><p>'+e(err.message)+'</p><p>Откройте приложение через локальный сервер в обычном окне браузера.</p><button onclick="location.reload()">Повторить</button></div>'}
 }
 init();

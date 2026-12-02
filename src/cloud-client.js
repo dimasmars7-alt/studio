@@ -3,6 +3,12 @@ import {cloudConfig,cloudConfigured} from './cloud-config.js';
 const sessionKey='tarusov-planner-cloud-session';
 let session=readSession();
 
+if(typeof addEventListener==='function')addEventListener('storage',event=>{
+ if(event.key!==sessionKey&&event.key!==null)return;
+ session=readSession();
+ dispatchEvent(new CustomEvent('planner-cloud-auth',{detail:authState()}));
+});
+
 function readSession(){
  try{
   const value=JSON.parse(localStorage.getItem(sessionKey)||'null');
@@ -77,7 +83,7 @@ export async function refreshSession(){
  try{
   const result=await authRequest('token?grant_type=refresh_token',{method:'POST',body:JSON.stringify({refresh_token:session.refresh_token})});
   saveSession(result);return result;
- }catch(error){saveSession(null);throw error;}
+ }catch(error){if([400,401].includes(error.status))saveSession(null);throw error;}
 }
 
 export async function signOut(){
@@ -95,6 +101,7 @@ async function api(path,options={},retry=true){
   ...options,
   headers:{apikey:cloudConfig.publishableKey,Authorization:'Bearer '+session.access_token,...(binary?{}:{'Content-Type':'application/json'}),...(options.headers||{})}
  });
+ if(response.status===504&&retry&&(options.method||'GET').toUpperCase()==='GET'){await new Promise(resolve=>setTimeout(resolve,750));return api(path,options,false);}
  if(response.status===401&&retry&&session?.refresh_token){await refreshSession();return api(path,options,false);}
  return parse(response);
 }
