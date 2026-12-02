@@ -6,6 +6,8 @@ on:
     paths:
       - '.github/workflows/reg-ru.yml'
       - 'index.html'
+      - 'invite.html'
+      - 'admin.html'
       - 'client-access.html'
       - 'planner.html'
       - 'public.html'
@@ -97,7 +99,7 @@ jobs:
           set -euo pipefail
           test "$GITHUB_REF" = refs/heads/main || { echo 'Публикация разрешена только из main'; exit 1; }
           mkdir -p "$RUNNER_TEMP/site"
-          for file in .htaccess index.html client-access.html planner.html public.html manifest.json sw.js icon-192.png icon-512.png; do
+          for file in .htaccess index.html invite.html admin.html client-access.html planner.html public.html manifest.json sw.js icon-192.png icon-512.png; do
             test -f "$file"
             cp "$file" "$RUNNER_TEMP/site/"
           done
@@ -134,4 +136,5 @@ jobs:
         if: always()
         shell: bash
         run: rm -f "$HOME/.ssh/reg_studio_key"
+
 
