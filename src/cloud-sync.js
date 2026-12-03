@@ -113,8 +113,12 @@ export async function restoreCloudState(input){
   const rows=await listOrganizations(),versions=readObject(versionKey),map=readObject(mapKey);let next=structuredClone(input),restored=0;
   for(const row of rows||[]){
    const cloudId=row.organization_id;
-   const entities=await loadContentEntities(cloudId);
-   const hasEntities=Object.values(entities).some(items=>Array.isArray(items)&&items.length);
+   // New relational tables may be unavailable for an older workspace or while
+   // PostgREST is refreshing its schema cache. In that case the legacy snapshot
+   // is still a valid restore source and must not be hidden by the failed probe.
+   let entities=null;
+   try{entities=await loadContentEntities(cloudId)}catch{entities=null}
+   const hasEntities=entities&&Object.values(entities).some(items=>Array.isArray(items)&&items.length);
    if(hasEntities){
     let localOrg=next.orgs.find(item=>map[item.id]===cloudId)||next.orgs.find(item=>item.name===row.organizations?.name);
     if(!localOrg){localOrg={id:crypto.randomUUID(),name:row.organizations?.name||'Организация',type:'organization'};next.orgs.push(localOrg);}
@@ -150,4 +154,5 @@ export async function resolveCloudMediaUrl(file){
 export function hydrateCloudImages(root,state){
  root.querySelectorAll('[data-cloud-file]').forEach(node=>{const file=state.files.find(item=>item.id===node.dataset.cloudFile);if(!file||node.dataset.cloudLoading)return;node.dataset.cloudLoading='1';resolveCloudMediaUrl(file).then(url=>{node.src=url;node.hidden=false}).catch(()=>{node.hidden=true})});
 }
+
 
