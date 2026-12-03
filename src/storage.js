@@ -33,3 +33,21 @@ export function backupState(state,reason='Перед изменением'){
   tx.oncomplete=()=>resolve(backupKey);tx.onerror=()=>reject(tx.error);tx.onabort=()=>reject(tx.error||Error('Не удалось создать резервную копию'));
  });
 }
+
+export function listBackups(limit=40){
+ return new Promise((resolve,reject)=>{
+  if(!db||!db.objectStoreNames.contains('backups'))return resolve([]);
+  const request=db.transaction('backups').objectStore('backups').getAll();
+  request.onsuccess=()=>resolve((request.result||[]).sort((a,b)=>String(b.createdAt).localeCompare(String(a.createdAt))).slice(0,Math.max(1,limit)));
+  request.onerror=()=>reject(request.error);
+ });
+}
+
+export function restoreBackup(key){
+ return new Promise((resolve,reject)=>{
+  if(!db||!db.objectStoreNames.contains('backups'))return reject(Error('Резервные копии недоступны'));
+  const request=db.transaction('backups').objectStore('backups').get(key);
+  request.onsuccess=()=>request.result?.state?resolve(normalize(request.result.state)):reject(Error('Копия не найдена'));
+  request.onerror=()=>reject(request.error);
+ });
+}

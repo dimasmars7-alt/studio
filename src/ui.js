@@ -22,7 +22,7 @@ export function timeField(name='time',label='Время',value=''){
  const option=([v,t])=>'<option value="'+escape(v)+'" '+(String(value)===String(v)?'selected':'')+'>'+escape(t)+'</option>';
  return '<label class="field">'+escape(label)+'<select name="'+escape(name)+'"><option value="" '+(!value?'selected':'')+'>Время не задано</option><optgroup label="Быстрый выбор">'+quick.map(option).join('')+'</optgroup><optgroup label="Точное время">'+exact.map(option).join('')+'</optgroup></select></label>';
 }
-document.addEventListener('click',event=>{
+if(typeof document!=='undefined')document.addEventListener('click',event=>{
  const trigger=event.target.closest('[data-date-picker-trigger]');
  if(trigger){event.preventDefault();const input=trigger.closest('.date-input-wrap')?.querySelector('input[type=date]');try{input?.showPicker?.()}catch{input?.focus()}return;}
  const label=event.target.closest('label.field');

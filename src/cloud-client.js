@@ -133,6 +133,16 @@ export async function cloudEntityRequest(path,options={}){
  return api(path,{cache:'no-store',...options});
 }
 
+export async function recordActivity(rows){
+ const items=Array.isArray(rows)?rows.filter(Boolean):[];
+ if(!items.length)return [];
+ return api('/rest/v1/activity_log',{method:'POST',headers:{Prefer:'return=representation'},body:JSON.stringify(items)});
+}
+
+export async function listActivity(organizationId,limit=60){
+ return api('/rest/v1/activity_log?select=id,organization_id,actor_id,entity_type,entity_id,action,details,created_at&organization_id=eq.'+encodeURIComponent(organizationId)+'&order=created_at.desc&limit='+Math.max(1,Math.min(200,Number(limit)||60)));
+}
+
 export async function listOrganizations(){
  return api('/rest/v1/organization_members?select=organization_id,role,status,job_title,access,organizations(id,name)&status=eq.active&order=created_at.asc');
 }

@@ -1,6 +1,6 @@
 import {cloudConfigured} from './cloud-config.js';
 import * as cloudClient from './cloud-client.js?v=20261203-password1';
-import {authState,signIn,signUp,signOut,refreshSession,listOrganizations,claimOrganization,loadSnapshot,saveSnapshot,uploadMedia,createSignedMediaUrl,updateProfile,publishOrganizationCatalog,unpublishOrganizationCatalog,requestPasswordRecovery,consumePasswordRecovery,updatePassword} from './cloud-client.js?v=20261203-password1';
+import {authState,signIn,signUp,signOut,refreshSession,listOrganizations,claimOrganization,loadSnapshot,saveSnapshot,uploadMedia,createSignedMediaUrl,updateProfile,publishOrganizationCatalog,unpublishOrganizationCatalog,requestPasswordRecovery,consumePasswordRecovery,updatePassword,recordActivity,listActivity} from './cloud-client.js?v=20261203-password1';
 import {organizationSnapshot,mergeOrganizationSnapshot} from './cloud-state.js';
 import {pushContentEntities,loadContentEntities,mergeLoadedContentEntities} from './cloud-entities.js';
 import {normalize} from './model.js?v=20261012-cloud1';
@@ -24,6 +24,26 @@ export function cloudOrganizationIdFor(localId){return readObject(mapKey)[localI
 export function cloudAccessForLocalOrganization(localId){const id=cloudOrganizationIdFor(localId);return runtime.members.find(member=>member.organization_id===id)?.access||null}
 function filePath(cloudId,file){const clean=String(file.name||'file').replace(/[\\/\u0000-\u001f]/g,'_').slice(-160);return [cloudId,file.projId,file.id,clean].join('/')}
 function dataBlob(value,type){const match=String(value||'').match(/^data:([^;,]+)(?:;[^;,]+)*;base64,(.*)$/s);if(!match)throw Error('Файл не удалось подготовить для облака');const raw=atob(match[2]),bytes=new Uint8Array(raw.length);for(let i=0;i<raw.length;i++)bytes[i]=raw.charCodeAt(i);return new Blob([bytes],{type:type||match[1]||'application/octet-stream'})}
+
+function auditRows(before,after,localOrganizationId,cloudOrganizationId,reason='Изменение контент-плана'){
+ const oldTopics=(before?.planner?.topics||[]).filter(item=>before.projects?.some(project=>project.id===item.projId&&project.orgId===localOrganizationId));
+ const newTopics=(after?.planner?.topics||[]).filter(item=>after.projects?.some(project=>project.id===item.projId&&project.orgId===localOrganizationId));
+ const oldBy=new Map(oldTopics.map(item=>[item.id,item])),newBy=new Map(newTopics.map(item=>[item.id,item])),result=[];
+ const add=(entityType,entityId,action,details={})=>result.push({organization_id:cloudOrganizationId,entity_type:entityType,entity_id:entityId||null,action,details});
+ for(const topic of newTopics){
+  const previous=oldBy.get(topic.id);
+  if(!previous){add('topic',topic.id,'Создал тему',{title:topic.title||''});continue;}
+  if(previous.script!==topic.script)add('topic',topic.id,'Изменил сценарий',{title:topic.title||''});
+  if(previous.approval!==topic.approval||previous.approvalNote!==topic.approvalNote)add('topic',topic.id,'Изменил согласование',{title:topic.title||'',status:topic.approval||''});
+  const oldScenes=new Map((previous.scenes||[]).map(item=>[item.id,item]));
+  for(const scene of topic.scenes||[]){const old=oldScenes.get(scene.id);if(!old)continue;if(old.date!==scene.date)add('scene',scene.id,'Перенёс дату кадра',{title:scene.title||'',from:old.date||'',to:scene.date||''});if(old.status!==scene.status){const action=scene.status==='Снято'?'Отметил кадр снятым':scene.status==='Переснять'?'Назначил пересъём':'Изменил статус кадра';add('scene',scene.id,action,{title:scene.title||'',from:old.status||'',to:scene.status||''});}}
+  const oldVariants=new Map((previous.variants||[]).map(item=>[item.id,item]));
+  for(const variant of topic.variants||[]){const old=oldVariants.get(variant.id);if(!old)continue;if(old.date!==variant.date||old.time!==variant.time)add('publication_variant',variant.id,'Перенёс публикацию',{title:topic.title||'',from:old.date||'',to:variant.date||'',time:variant.time||''});if(old.ready!==variant.ready||old.approval!==variant.approval){const action=variant.ready==='Опубликовано'?'Опубликовал вариант':'Изменил статус публикации';add('publication_variant',variant.id,action,{platform:variant.platform||'',status:variant.ready||'',approval:variant.approval||''});}if(old.text!==variant.text)add('publication_variant',variant.id,'Изменил текст публикации',{platform:variant.platform||''});}
+ }
+ for(const topic of oldTopics)if(!newBy.has(topic.id))add('topic',topic.id,'Удалил тему',{title:topic.title||''});
+ if(!result.length&&reason)add('workspace',null,reason,{});
+ return result;
+}
 
 export function cloudStatus(){const auth=authState();return {...auth,...runtime,storage:getStorageStatus(),configured:cloudConfigured(),mappedCount:Object.keys(readObject(mapKey)).length}}
 async function loadAccount(){runtime.members=await listOrganizations();try{runtime.profile=typeof cloudClient.getProfile==='function'?await cloudClient.getProfile():null}catch{runtime.profile=null}}
@@ -71,7 +91,7 @@ export async function pushCloudState(input){
  if(!input.orgs.length)throw Error('Сначала добавьте организацию');
  update({phase:'working',message:'Сохраняем данные в облако…'});
  markSyncing();
- const next=structuredClone(input),versions=readObject(versionKey);
+ const next=structuredClone(input.state||input),before=input.state?input.previous:null,auditReason=input.state?input.reason:'Синхронизировал данные',versions=readObject(versionKey);
  try{
   for(const org of next.orgs){
    const cloudId=cloudOrganizationId(org.id);await claimOrganization(cloudId,org.name);
@@ -87,6 +107,7 @@ export async function pushCloudState(input){
     versions[cloudId]=Number(saved?.version||remote?.version||1);
    }catch(error){if(![409,412].includes(error.status)&&error.code!=='40001')throw error;}
    rememberOrganization(org.id,cloudId);writeObject(versionKey,versions);
+   const entries=auditRows(before,next,org.id,cloudId,auditReason);if(entries.length)try{await recordActivity(entries)}catch(error){if(![401,403].includes(error.status))throw error;}
   }
   writeObject(versionKey,versions);runtime.members=await listOrganizations();const lastSync=new Date().toISOString();try{localStorage.setItem(lastSyncKey,lastSync)}catch{}update({phase:'ready',message:'Данные синхронизированы',lastSync});markCloudSaved();return normalize(next);
  }catch(error){const conflict=error.code==='40001';if(conflict){try{localStorage.setItem(conflictPauseKey,'1')}catch{}clearTimeout(timer)}update({phase:'error',message:conflict?'Конфликт версий: автосинхронизация приостановлена. Восстановите свежие данные из облака':error.message});markSyncError(error,conflict);throw error}
@@ -115,9 +136,15 @@ export async function restoreCloudState(input){
  }catch(error){update({phase:'error',message:error.message});markSyncError(error,error.code==='40001');throw error}
 }
 
-export function queueCloudSync(state,onUpdated){
+export function queueCloudSync(state,onUpdated,metadata={}){
  if(!authState().signedIn||!Object.keys(readObject(mapKey)).length)return;
- clearTimeout(timer);try{if(localStorage.getItem(conflictPauseKey)==='1')return}catch{}const snapshot=structuredClone(state);timer=setTimeout(()=>{try{if(localStorage.getItem(conflictPauseKey)==='1')return}catch{}pushCloudState(snapshot).then(onUpdated).catch(()=>{})},900);
+ clearTimeout(timer);try{if(localStorage.getItem(conflictPauseKey)==='1')return}catch{}const snapshot={state:structuredClone(state),previous:metadata.previous?structuredClone(metadata.previous):null,reason:metadata.reason||'Изменил контент-план'};timer=setTimeout(()=>{try{if(localStorage.getItem(conflictPauseKey)==='1')return}catch{}pushCloudState(snapshot).then(onUpdated).catch(()=>{})},900);
+}
+
+export async function loadOrganizationActivity(organizationId,limit=60){
+ if(!authState().signedIn||!organizationId)return [];
+ const cloudId=cloudOrganizationIdFor(organizationId);if(!cloudId)return [];
+ try{return await listActivity(cloudId,limit)}catch(error){if([401,403,404].includes(error.status))return [];throw error;}
 }
 
 export async function resolveCloudMediaUrl(file){

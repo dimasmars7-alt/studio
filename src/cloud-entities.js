@@ -1,11 +1,11 @@
 import {cloudEntityRequest} from './cloud-client.js?v=20261203-password1';
-import {plannerState} from './planner-model.js?v=20261203-canonical1';
 import {validatePlannerState} from './planner-integrity.js?v=20261203-integrity1';
 
 const uuid=/^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 const tables=['projects','project_works','topics','scenes','publication_variants','preparation_items','media_assets'];
 const deleteOrder=[...tables].reverse();
 const rows=(value,key)=>Array.isArray(value?.[key])?value[key]:[];
+const plannerState=state=>state?.planner&&typeof state.planner==='object'?state.planner:{topics:[],works:[]};
 const idOf=(value,label)=>{const id=String(value||'');if(!uuid.test(id))throw Error('Облачная синхронизация: некорректный ID '+label);return id;};
 const dateOrNull=value=>value?String(value):null;
 

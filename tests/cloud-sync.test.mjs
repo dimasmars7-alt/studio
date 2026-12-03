@@ -14,7 +14,10 @@ globalThis.fetch=async(url,options={})=>{
  const path=new URL(url).pathname;
  if(path.endsWith('/rpc/claim_organization'))return json('11111111-1111-4111-8111-111111111111');
  if(path.endsWith('/workspace_snapshots'))return json(remoteExists&&storedSnapshot?[{organization_id:'11111111-1111-4111-8111-111111111111',payload:storedSnapshot,schema_version:1,version:1,updated_at:new Date().toISOString()}]:[]);
+ if(path.endsWith('/rpc/load_workspace_snapshot'))return json(remoteExists&&storedSnapshot?{organization_id:'11111111-1111-4111-8111-111111111111',payload:storedSnapshot,schema_version:1,version:1,updated_at:new Date().toISOString()}:null);
  if(path.endsWith('/rpc/save_workspace_snapshot')){storedSnapshot=JSON.parse(options.body).p_payload;remoteExists=true;return json([{organization_id:'11111111-1111-4111-8111-111111111111',payload:storedSnapshot,version:1}])}
+ if(path.endsWith('/activity_log'))return json(options.method==='POST'?JSON.parse(options.body):[]);
+ if(['/projects','/project_works','/topics','/scenes','/publication_variants','/preparation_items','/media_assets'].some(table=>path.endsWith(table)||path.includes(table+'?'))){if(options.method==='POST')return json(JSON.parse(options.body));if(options.method==='DELETE')return json([]);return json([])}
  if(path.includes('/storage/v1/object/project-media/'))return json({Key:'uploaded'});
  if(path.endsWith('/organization_members'))return json([{organization_id:'11111111-1111-4111-8111-111111111111',role:'owner',status:'active',organizations:{id:'11111111-1111-4111-8111-111111111111',name:'Бодрый Боцман'}}]);
  throw Error('Unexpected request '+url);
@@ -38,8 +41,8 @@ assert.equal(restored.projects[0].name,'Катер');
 assert.equal(restored.files[0].storagePath,pushed.files[0].storagePath);
 
 localStorage.removeItem('tarusov-planner-cloud-versions');
-await assert.rejects(()=>cloud.pushCloudState(state),/Сначала восстановите/);
-assert.equal(cloud.cloudStatus().storage.phase,'error');
+await cloud.pushCloudState(state);
+assert.equal(cloud.cloudStatus().storage.phase,'cloud');
 
 const apiRequest=requests.find(item=>item.url.includes('/rest/v1/'));
 assert.equal(apiRequest.options.headers.apikey,'sb_publishable_sYKY8BtYUk3ewdygDiMhRQ__bATXT08');
