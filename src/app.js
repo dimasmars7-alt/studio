@@ -4,7 +4,7 @@ import {validDate,plannerState} from './planner-model.js?v=20261129-catalog1';
 import {openStore,persist,backupState,onStoreUpdate} from './storage.js?v=20261130-orgflow1';
 import {markLocalSaved} from './storage-status.js';
 import {escape as e,field,timeField,openDialog,toast,safeUrl,button as b,empty} from './ui.js?v=20261127-time4';
-import * as views from './views.js?v=20261203-settings-sections1';
+import * as views from './views.js?v=20261203-settings-sections2';
 import {templates} from './planning.js?v=20261127-time2';
 import {cloudInitialize,queueCloudSync,hydrateCloudImages,resolveCloudMediaUrl,cloudStatus,restoreCloudState} from './cloud-sync.js?v=20261203-cloudrestore3';
 import {handleCloudAction,openPasswordRecoveryDialog} from './cloud-ui.js?v=20261203-password1';
@@ -268,6 +268,9 @@ document.addEventListener('click',async event=>{
  else if(action==='account-tab'){ui.accountTab=btn.dataset.tab;render();}
  else if(action==='settings-tab'){ui.settingsTab=btn.dataset.tab;render();}
  else if(action==='settings-account'){ui.accountTab=btn.dataset.tab||'overview';navigate('account');}
+ else if(action==='settings-nav-show-all'){const next=structuredClone(state);next.settings.hiddenNavigation=[];await commit(next,'Все разделы показаны');}
+ else if(action==='settings-nav-secondary'){const next=structuredClone(state),secondary=new Set(['gear','portfolio','control']);next.settings.hiddenNavigation=views.sections.map(row=>row[0]).filter(key=>secondary.has(key));if(secondary.has(ui.section)){ui.section='home';location.hash='home'}await commit(next,'Дополнительные разделы скрыты');}
+ else if(action==='settings-nav-default'){const next=structuredClone(state);next.settings.navigation=views.sections.map(row=>row[0]);await commit(next,'Порядок меню сброшен');}
  else if(action==='settings-nav-toggle'){
   const next=structuredClone(state),hidden=new Set(next.settings.hiddenNavigation||[]);if(id==='settings')return;if(hidden.has(id))hidden.delete(id);else hidden.add(id);next.settings.hiddenNavigation=[...hidden];
   if(hidden.has(ui.section)){const target=views.sections.map(x=>x[0]).find(key=>!hidden.has(key)&&key!=='control')||'settings';ui.section=target;location.hash=target;}
