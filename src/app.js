@@ -4,7 +4,7 @@ import {validDate,plannerState} from './planner-model.js?v=20261129-catalog1';
 import {openStore,persist,backupState,onStoreUpdate} from './storage.js?v=20261130-orgflow1';
 import {markLocalSaved} from './storage-status.js';
 import {escape as e,field,timeField,openDialog,toast,safeUrl,button as b,empty} from './ui.js?v=20261127-time4';
-import * as views from './views.js?v=20261204-directories1';
+import * as views from './views.js?v=20261204-rubric-presets1';
 import {templates} from './planning.js?v=20261127-time2';
 import {cloudInitialize,queueCloudSync,hydrateCloudImages,resolveCloudMediaUrl,cloudStatus,restoreCloudState} from './cloud-sync.js?v=20261203-cloudrestore3';
 import {handleCloudAction,openPasswordRecoveryDialog} from './cloud-ui.js?v=20261203-password1';
@@ -126,7 +126,7 @@ function entityForm(type,id=null,date=null){
  else if(type==='portfolio')html=f('name','Название работы','','text',null,true)+f('catId','Категория','','text',choices('portCats'))+f('link','Ссылка на работу','','url');
  else if(type==='links')html=f('name','Название','','text',null,true)+f('url','URL','','url',null,true);
  else if(type==='finances')html=f('desc','Описание','','text',null,true)+'<div class="form-grid">'+f('type','Тип','income','text',[['income','Доход'],['expense','Расход']])+f('amount','Сумма, ₽','','number',null,true)+'</div>'+f('date','Дата',dateKey(),'date',null,true);
- else html=f('name','Название','','text',null,true)+(type!=='statuses'?f('emoji','Эмодзи','🏷️'):'')+(['rubrics','socials','statuses'].includes(type)?f('color','Цвет','#28745b','color'):'');
+ else {const rubricPresets=[['Новости','📰'],['Бэкстейдж','🎬'],['Кейсы','💼'],['Съёмки','📷'],['Полезное','💡'],['Личные','🌿'],['Портфолио','🎨'],['Анонсы','✨']];html=f('name','Название','','text',null,true)+(type!=='statuses'?f('emoji','Эмодзи','🏷️'):'')+(['rubrics','socials','statuses'].includes(type)?f('color','Цвет','#28745b','color'):'')+(type==='rubrics'?'<div class="rubric-preset-picker"><span class="field-label">Готовая рубрика</span><small>Нажмите на вариант — название и эмодзи подставятся автоматически.</small><div class="rubric-preset-list">'+rubricPresets.map(([name,emoji])=>b('rubric-preset',emoji+' '+name,'data-name="'+e(name)+'" data-emoji="'+e(emoji)+'"','rubric-preset-button')).join('')+'</div></div>':'');}
  if(type==='projects'&&!quickProject)html+=projectDefaultsForm(projectOrg,x);
  openDialog(quickProject?'Новый проект':type==='orgs'&&!id?(ui.newOrgType==='client'?'Добавить: Клиент':'Добавить: Другая организация'):(id?'Изменить: ':'Добавить: ')+titles[type],html,async data=>{
  for(const key of Object.keys(data))if(typeof data[key]==='string')data[key]=data[key].trim();
@@ -263,6 +263,7 @@ document.addEventListener('click',async event=>{
  if(action==='org-access'){await openOrganizationAccess(btn.dataset.localId,btn.dataset.organizationName);return}
  if(action.startsWith('org-invite-')||action.startsWith('org-member-')){await handleOrganizationAccessAction(action,btn.dataset);return}
  if(action==='emoji'){const input=btn.closest('form')?.querySelector('[name=emoji]');if(input)input.value=btn.dataset.emoji}
+ else if(action==='rubric-preset'){const form=btn.closest('form'),name=form?.querySelector('[name=name]'),emoji=form?.querySelector('[name=emoji]');if(name)name.value=btn.dataset.name||'';if(emoji)emoji.value=btn.dataset.emoji||'';form?.querySelectorAll('[data-action=rubric-preset]').forEach(item=>item.classList.toggle('is-selected',item===btn));}
  else if(action==='org-logo-remove'){const input=$('#modal [name=logo]'),preview=$('#modal [data-org-logo-preview]'),remove=$('#modal [data-org-logo-remove]'),label=$('#modal [data-org-logo-pick-label]');if(input)input.value='';if(preview)preview.innerHTML='<span>⌂</span>';if(remove)remove.hidden=true;if(label)label.textContent='Загрузить фото'}
  else if(action==='navigate')navigate(section);
  else if(action==='account-tab'){ui.accountTab=btn.dataset.tab;render();}
