@@ -11,6 +11,6 @@ if(location.protocol==='file:'){
 }else{
  navigator.serviceWorker?.register('./sw.js?v=20261202-cloud-storage1',{updateViaCache:'none'}).catch(()=>{});
  window.addEventListener('error',event=>showFailure(event.error||event.message));window.addEventListener('unhandledrejection',event=>showFailure(event.reason));
- import('./planner-app.js?v=20261202-cloud-storage1').catch(showFailure);
+ import('./planner-app.js?v=20261203-publications1').catch(showFailure);
 }
 

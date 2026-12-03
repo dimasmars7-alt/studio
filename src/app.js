@@ -6,7 +6,7 @@ import {markLocalSaved} from './storage-status.js';
 import {escape as e,field,timeField,openDialog,toast,safeUrl,button as b,empty} from './ui.js?v=20261127-time4';
 import * as views from './views.js?v=20261203-password1';
 import {content,platforms,selectedPosts} from './content.js?v=20261130-orgflow1';
-import {publicationForm,templates,moscowDate} from './planning.js?v=20261127-time2';
+import {templates,moscowDate} from './planning.js?v=20261127-time2';
 import {cloudInitialize,queueCloudSync,hydrateCloudImages,resolveCloudMediaUrl,cloudStatus} from './cloud-sync.js?v=20261203-password1';
 import {handleCloudAction,openPasswordRecoveryDialog} from './cloud-ui.js?v=20261203-password1';
 import {openOrganizationAccess,handleOrganizationAccessAction,isClientInvitationPreview} from './organization-access.js?v=20261203-password1';
@@ -102,6 +102,7 @@ function orgDetailsForm(x={},typeValue='organization',showType=true){
  return '<div class="org-profile-form"><section class="org-profile-section"><h3><span>⌂</span> Об организации</h3>'+orgLogoField(x.logo||'')+field('name','Название организации',x.name||'','text',null,true)+(showType?field('type','Тип пространства',typeValue,'text',[['own','Моя организация'],['organization','Другая организация'],['client','Клиент']]):'')+'</section><section class="org-profile-section"><h3><span>✉</span> Контакт и сотрудничество</h3><div class="form-grid">'+field('ownerName','Контактное лицо',x.ownerName||'')+field('ownerRole','Роль / должность',x.ownerRole||'')+'</div>'+orgWorkTypeField(x.workType||'')+field('description','Краткое описание',x.description||'')+'<div class="form-grid">'+field('city','Город',cityValue,'text',cityOptions)+field('phone','Телефон',x.phone||'','tel')+'</div><div data-org-city-custom '+(cityValue==='__other__'?'':'hidden')+'>'+field('cityCustom','Укажите город',known?'':x.city||'')+'</div><div class="form-grid">'+field('email','Email',x.email||'','email')+field('website','Сайт',x.website||'','url')+'</div></section>'+organizationDefaultsForm(x)+'</div>';
 }
 function entityForm(type,id=null,date=null){
+ if(type==='posts'){const topic=plannerState(state).topics.find(t=>t.projId===ui.projId&&(!id||t.variants.some(v=>v.legacyPostId===id)));location.href='./planner.html?project='+encodeURIComponent(ui.projId)+(topic?'&topic='+encodeURIComponent(topic.id):'');return;}
  const existing=id?state[type].find(x=>x.id===id):null;
  if(id&&!existing)throw Error('Запись не найдена');
  if(type==='projects'&&!ui.orgId)throw Error('Сначала выберите организацию');
@@ -112,7 +113,6 @@ function entityForm(type,id=null,date=null){
  let html='';
  if(type==='shoots')html=f('title','Название','','text',null,true)+'<div class="form-grid">'+f('date','Дата',date||ui.date,'date',null,true)+timeField('time','Время',x.time||'')+'</div>'+projectPicker(x.projId||ui.projId)+f('place','Место')+f('desc','Описание','','textarea');
  else if(['orgs','projects'].includes(type))html=type==='orgs'?orgDetailsForm(x,id?(x.type||'organization'):(ui.newOrgType||'organization')):quickProject?'<div class="quick-project-org"><span>Организация</span><strong>'+e(projectOrg?.name||'Не выбрана')+'</strong></div>'+field('name','Название проекта','','text',null,true)+field('description','Краткое описание · необязательно','','textarea')+'<p class="small-note quick-project-note">После создания добавьте работы и составьте план съёмки.</p>':f('name','Название проекта','','text',null,true)+f('description','Краткое описание','')+f('emoji','Значок проекта',x.emoji||'📁')+f('color','Цвет проекта',nextProjectColor(state.projects),'color')+f('archived','Статус проекта',x.archived?'true':'false','text',[['false','Активный'],['true','В архиве']]);
- else if(type==='posts')html=publicationForm(state,ui,x,platforms(state),date);
  else if(type==='tasks'){
   const projectId=x.projId||ui.projId,
    projectTopics=plannerState(state).topics.filter(t=>t.projId===projectId),

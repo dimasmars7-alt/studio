@@ -65,6 +65,7 @@ function variantsSection(s,u,t){
 
 export function topicEditorV2(s,u){
  const t=u.draft,tab=['topic','script','scenes','variants'].includes(u.editorTab)?u.editorTab:'topic';
- const body=tab==='topic'?topicSection(s,u,t):tab==='script'?scriptSection(s,u,t):tab==='scenes'?scenesSection(s,u,t):variantsSection(s,u,t);
+ const selectedVariant=t.variants.find(x=>x.id===u.selectedVariantId)||t.variants[0],variantBody=selectedVariant?variantsSection(s,u,t).replace('Готовность','Статус публикации').replace('<details><summary>Дополнительные настройки площадки</summary>',field('variant-approvalNote-'+selectedVariant.id,'Комментарий согласования',selectedVariant.approvalNote||'','textarea')+'<details><summary>Дополнительные настройки площадки</summary>'):variantsSection(s,u,t);
+ const body=tab==='topic'?topicSection(s,u,t):tab==='script'?scriptSection(s,u,t):tab==='scenes'?scenesSection(s,u,t):variantBody;
  return '<form id="topic-form" class="topic-editor spacious-editor tev-editor">'+header(s,u,t,tab)+'<div class="editor-body"><section id="section-'+tab+'" role="tabpanel" aria-labelledby="material-tab-'+tab+'" class="tev-panel">'+body+'</section></div><footer class="tev-footer"><span class="save-note" role="status">'+(u.dirty?'Есть несохранённые изменения':'Изменения сохраняются кнопкой')+'</span>'+b('editor-close','К плану')+'<button type="submit" class="primary">Сохранить тему</button></footer></form>';
 }
