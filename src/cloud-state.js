@@ -1,8 +1,11 @@
+import {validatePlannerState} from './planner-integrity.js?v=20261203-integrity1';
+
 const projectCollections=['posts','shoots','links','files','tasks','portfolio','finances'];
 
 export function organizationSnapshot(state,organizationId){
  const org=state.orgs.find(item=>item.id===organizationId);
  if(!org)throw Error('Организация не найдена');
+ validatePlannerState(state,{organizationId});
  const projectIds=new Set(state.projects.filter(item=>item.orgId===organizationId).map(item=>item.id));
  const snapshot=structuredClone(state);
  snapshot.orgs=[structuredClone(org)];
@@ -21,6 +24,7 @@ export function organizationSnapshot(state,organizationId){
 export function mergeOrganizationSnapshot(local,envelope){
  if(envelope?.format!=='tarusov-planner-organization'||!envelope.organizationId||!envelope.state)throw Error('Некорректный облачный снимок');
  const remote=structuredClone(envelope.state),organizationId=envelope.organizationId;
+ validatePlannerState(remote,{organizationId});
  const currentProjectIds=new Set(local.projects.filter(item=>item.orgId===organizationId).map(item=>item.id));
  const next=structuredClone(local);
  next.orgs=[...next.orgs.filter(item=>item.id!==organizationId),...remote.orgs];

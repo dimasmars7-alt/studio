@@ -1,6 +1,6 @@
 import {escape as e,field,openDialog,toast,button as b,empty} from './ui.js?v=20261127-time4';
-import {cloudStatus,cloudOrganizationIdFor} from './cloud-sync.js?v=20261130-settings1';
-import {listOrganizationMembers,listOrganizationInvitations,createOrganizationInvitation,revokeOrganizationInvitation,revokeOrganizationMember,updateOrganizationMemberAccess,listClientInvitations,createClientInvitation,revokeClientInvitation,updateClientInvitation} from './cloud-client.js?v=20261202-client-scope1';
+import {cloudStatus,cloudOrganizationIdFor} from './cloud-sync.js?v=20261203-password1';
+import {loadOrganizationAccessDirectory,createOrganizationInvitation,revokeOrganizationInvitation,revokeOrganizationMember,updateOrganizationMemberAccess,listClientInvitations,createClientInvitation,revokeClientInvitation,updateClientInvitation} from './cloud-client.js?v=20261203-password1';
 
 const accessItems=[['projects','Проекты','Карточка выбранного проекта'],['shoots','Съёмки и расписание','Даты и ход съёмок проекта'],['content','Контент-план','Темы, сценарии и материалы проекта'],['publications','Публикации','Тексты и даты публикаций проекта'],['comments','Комментарии и согласование','Статус согласования и замечания по материалам']];
 const defaultAccess=()=>Object.fromEntries(accessItems.map(([key])=>[key,true]));
@@ -74,7 +74,9 @@ export async function openOrganizationAccess(localId,organizationName){
  const organizationId=cloudOrganizationIdFor(localId);
  if(!organizationId){openDialog('Участники и доступ','<div class="org-access-callout"><strong>Сначала перенесите организацию в облако</strong><p>«'+e(organizationName)+'» пока сохранена только на этом устройстве. После переноса можно будет приглашать представителей и выбирать доступные им разделы.</p></div>'+b('cloud-transfer','Перенести данные в облако','','primary'),null,true);return;}
  try{
-  const [members,invites]=await Promise.all([listOrganizationMembers(organizationId),listOrganizationInvitations(organizationId)]);
+  const directory=await loadOrganizationAccessDirectory(organizationId);
+  const members=directory?.members||[];
+  const invites=directory?.invitations||[];
   const self=members.find(member=>member.user_id===cloud.user?.id);
   if(self?.role!=='owner'){openDialog('Участники и доступ','<div class="org-access-callout"><strong>Настраивает владелец организации</strong><p>Ваш доступ определён владельцем организации.</p></div>',null,true);return;}
   showAccessDialog(localId,organizationName,organizationId,members,invites);

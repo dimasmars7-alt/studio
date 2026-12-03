@@ -61,6 +61,26 @@ export async function signUp(email,password,displayName=''){
  return {state:authState(),confirmationRequired:!result?.access_token,user:result?.user||null};
 }
 
+export async function requestPasswordRecovery(email,redirectTo=location.origin+location.pathname){
+ const redirect=String(redirectTo||'');
+ const result=await authRequest('recover?redirect_to='+encodeURIComponent(redirect),{method:'POST',body:JSON.stringify({email:String(email||'').trim()})});
+ return result;
+}
+
+export function consumePasswordRecovery(){
+ const hash=new URLSearchParams(location.hash.slice(1));
+ if(hash.get('type')!=='recovery'||!hash.get('access_token')||!hash.get('refresh_token'))return false;
+ saveSession({access_token:hash.get('access_token'),refresh_token:hash.get('refresh_token'),token_type:hash.get('token_type')||'bearer',expires_in:Number(hash.get('expires_in'))||3600});
+ history.replaceState(null,'',location.pathname+location.search+'#account');
+ return true;
+}
+
+export async function updatePassword(password){
+ if(!session?.access_token)throw Error('Сначала откройте ссылку из письма восстановления');
+ if(String(password||'').length<8)throw Error('Пароль должен содержать не менее 8 символов');
+ return parse(await fetch(cloudConfig.supabaseUrl+'/auth/v1/user',{method:'PUT',headers:{apikey:cloudConfig.publishableKey,'Content-Type':'application/json',Authorization:'Bearer '+session.access_token},body:JSON.stringify({password:String(password)})}));
+}
+
 export async function getProfile(){
  if(!session?.user?.id)throw Error('Сначала войдите в аккаунт');
  const rows=await api('/rest/v1/profiles?select=id,display_name,avatar_path&id=eq.'+encodeURIComponent(session.user.id));
@@ -101,7 +121,8 @@ async function api(path,options={},retry=true){
   ...options,
   headers:{apikey:cloudConfig.publishableKey,Authorization:'Bearer '+session.access_token,...(binary?{}:{'Content-Type':'application/json'}),...(options.headers||{})}
  });
- if(response.status===504&&retry&&(options.method||'GET').toUpperCase()==='GET'){await new Promise(resolve=>setTimeout(resolve,750));return api(path,options,false);}
+ // A 504 is usually a saturated upstream connection. Repeating GETs here
+ // doubles pressure on the same pool while the original request is still timing out.
  if(response.status===401&&retry&&session?.refresh_token){await refreshSession();return api(path,options,false);}
  return parse(response);
 }
@@ -144,12 +165,10 @@ export async function updateClientInvitation(organizationId,id,permissions){
  });
 }
 
-export async function listOrganizationMembers(organizationId){
- return api('/rest/v1/organization_members?select=user_id,email,job_title,access,role,status,created_at&organization_id=eq.'+encodeURIComponent(organizationId)+'&status=eq.active&order=created_at.asc');
-}
-
-export async function listOrganizationInvitations(organizationId){
- return api('/rest/v1/organization_invitations?select=id,email,job_title,access,role,status,expires_at,created_at&organization_id=eq.'+encodeURIComponent(organizationId)+'&order=created_at.desc');
+export async function loadOrganizationAccessDirectory(organizationId){
+ return api('/rest/v1/rpc/organization_access_directory',{
+  method:'POST',cache:'no-store',body:JSON.stringify({p_organization_id:organizationId})
+ });
 }
 
 export async function createOrganizationInvitation(organizationId,email,jobTitle,access){

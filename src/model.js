@@ -94,7 +94,8 @@ export function removeEntity(state,type,id){
  if(type==='orgs'&&next.planner?.folders)next.planner.folders=next.planner.folders.filter(f=>!(f.scope==='org'&&f.ownerId===id));
  if(type==='projects')purgeProjects([id]);
  next[type]=next[type].filter(x=>x.id!==id);
- if(type==='posts'&&next.planner)next.planner.topics.forEach(t=>{t.variants=t.variants.filter(v=>v.legacyPostId!==id)});
+ // Legacy posts are migration input only. Removing one must not mutate the
+ // canonical topic variant that was imported from it.
  const ref={rubrics:['posts','rubric'],socials:['posts','social'],statuses:['posts','status'],gearCats:['gear','catId'],portCats:['portfolio','catId']}[type];
  if(ref)next[ref[0]].forEach(x=>{if(x[ref[1]]===id)x[ref[1]]=''});
  return next;

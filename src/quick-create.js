@@ -64,7 +64,7 @@ export function quickCreate(state,u,kind,day,onSave){
   if(kind!=='topic'&&!existing){if(!data.newTitle?.trim())throw Error('Введите название темы');topic.title=data.newTitle.trim();topic.folderIds=u.folderId?[u.folderId]:[];}
   if(kind==='shoot'){if(!data.sceneTitle?.trim())throw Error('Укажите, что нужно снять');topic.scenes.push({id:uid(),title:data.sceneTitle.trim(),shots:data.shots||'',date:data.date||'',deadline:'',filmed:false,beforeWork:false,workIds:[]});}
   if(kind==='post'){if(!platforms[data.platform]?.includes(data.format))throw Error('Выберите площадку и формат');topic.variants.push({id:uid(),platform:data.platform,format:data.format,date:data.date||'',time:data.time||'',text:data.text||'',ready:'Черновик',link:''});}
-  await onSave(saveTopic(state,topic),kind);
+  await onSave(saveTopic(state,topic,{orgId:state.projects.find(x=>x.id===u.projId)?.orgId||'',projId:u.projId}),kind);
  });
  const dialog=document.querySelector('#modal');dialog.classList.toggle('topic-wizard-dialog',kind==='topic');dialog.querySelector('[type=submit]').textContent=kind==='topic'?'Создать тему':kind==='shoot'?'Добавить съёмку':'Добавить публикацию';
  if(kind==='topic'){

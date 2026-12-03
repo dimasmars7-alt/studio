@@ -1,4 +1,5 @@
 import {uid,normalize} from './model.js?v=20261012-cloud1';
+import {validatePlannerState} from './planner-integrity.js?v=20261203-integrity1';
 
 const key=value=>String(value||'').toLocaleLowerCase('ru-RU').replace(/ё/g,'е').replace(/[^\p{L}\p{N}]+/gu,'');
 const sameWork=(existing,incoming)=>{
@@ -13,6 +14,11 @@ export function readProjectPackage(raw){
  for(const group of data.projects){
   if(!group?.project?.name?.trim()||!Array.isArray(group.works)||!Array.isArray(group.topics)||!Array.isArray(group.links||[]))throw Error('В пакете есть неполный проект');
   if(group.works.some(work=>!work.id||!work.name?.trim())||group.topics.some(topic=>!topic.id||!topic.title?.trim()||!Array.isArray(topic.scenes)||!Array.isArray(topic.variants)||!Array.isArray(topic.preparation)||!Array.isArray(topic.workIds)))throw Error('Некорректные работы или темы проекта');
+  const workIds=new Set(group.works.map(work=>work.id));
+  for(const topic of group.topics){
+   if(topic.workIds.some(id=>!workIds.has(id)))throw Error('Тема содержит работу из другого проекта');
+   for(const scene of topic.scenes)if((scene.workIds||[]).some(id=>!workIds.has(id)))throw Error('Кадр содержит работу из другого проекта');
+  }
  }
  return data;
 }
@@ -65,5 +71,5 @@ export function mergeProjectPackage(input,raw){
    state.links.push({...fields(sourceLink,['name','url']),id:uid(),projId:project.id});
   }
  }
- return {state:normalize(state),summary};
+ const next=normalize(state);validatePlannerState(next,{organizationId:org.id});return {state:next,summary};
 }

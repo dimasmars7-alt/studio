@@ -22,7 +22,7 @@ assert.equal(topic.contentGoal,data.contentGoal);
 assert.equal(topic.teamNote,data.teamNote);
 const saved=saveTopic(state,topic);
 assert.equal(saved.planner.topics.length,1);
-assert.equal(saved.posts.length,2);
+assert.equal(saved.posts.length,0);
 assert.equal(saved.planner.topics[0].priority,'Важный');
 assert.match(topicTable(saved,saved.planner.topics,'',ui),/data-action="quick-create"[^>]*data-kind="topic"/);
 assert.throws(()=>topicFromWizard(state,ui,{...data,newTitle:' '}),/Введите название темы/);

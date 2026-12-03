@@ -1,15 +1,10 @@
 import {shotStatus} from './storyboard.js?v=20261012-cloud1';
 import {plannerState,saveTopic,validDate} from './planner-model.js?v=20261012-cloud1';
 
-export function linkedShoots(s,t){
- const ids=new Set([t.legacyShootId,...t.scenes.map(x=>x.shootId)].filter(Boolean));
- const represented=new Set(t.scenes.filter(x=>x.date).map(x=>x.shootId).filter(Boolean));
- return s.shoots.filter(x=>ids.has(x.id)&&!represented.has(x.id)&&(!x.projId||x.projId===t.projId));
-}
-export function ungroupedShoots(s,projId){
- const ids=new Set(plannerState(s).topics.flatMap(t=>[t.legacyShootId,...t.scenes.map(x=>x.shootId)]).filter(Boolean));
- return s.shoots.filter(x=>x.projId===projId&&!ids.has(x.id));
-}
+// Old calendar shoots remain available to the migration layer, but are not
+// part of the canonical content-plan table.
+export function linkedShoots(){return []}
+export function ungroupedShoots(){return []}
 export function nextAction(t){
  if(t.taskStatus==='На паузе')return {label:'На паузе',tab:'topic',note:'Продолжим после решения по проекту',paused:true};
  const pending=t.scenes.filter(x=>shotStatus(x)!=='Снято'),prep=t.preparation.filter(x=>!x.done),unpublished=t.variants.filter(v=>v.ready!=='Опубликовано');
@@ -31,18 +26,11 @@ export function nextAction(t){
 }
 export function changeTableDate(s,projId,edit,value){
  if(!validDate(value))throw Error('Укажите корректную дату');
- if(edit.group==='shoots'){
-  const x=s.shoots.find(x=>x.id===edit.id);
-  const t=edit.topic?plannerState(s).topics.find(t=>t.id===edit.topic&&t.projId===projId):null;
-  if(edit.field!=='date'||!x||!(t?linkedShoots(s,t).some(v=>v.id===x.id):ungroupedShoots(s,projId).some(v=>v.id===x.id)))throw Error('Съёмка не найдена в этом проекте');
-  if((x.date||'')!==edit.original)throw Error('Дата уже изменилась. Откройте её заново');
-  const next=structuredClone(s);next.shoots.find(v=>v.id===x.id).date=value;return next;
- }
  const allowed={scenes:['date','deadline'],variants:['date'],preparation:['deadline']};
  if(!allowed[edit.group]?.includes(edit.field))throw Error('Недопустимое поле даты');
  const topic=plannerState(s).topics.find(t=>t.id===edit.topic&&t.projId===projId),record=topic?.[edit.group].find(x=>x.id===edit.id);
  if(!record)throw Error('Запись не найдена в этом проекте');
  if((record[edit.field]||'')!==edit.original)throw Error('Дата уже изменилась. Откройте её заново');
  const copy=structuredClone(topic);copy[edit.group].find(x=>x.id===edit.id)[edit.field]=value;
- return saveTopic(s,copy);
+ return saveTopic(s,copy,{projId});
 }

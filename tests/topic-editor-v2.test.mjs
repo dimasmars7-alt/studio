@@ -15,7 +15,8 @@ assert.match(topicEditorV2(state,{...ui,editorTab:'scenes'}),/data-action="scene
 assert.match(topicEditorV2(state,{...ui,editorTab:'variants',variantMediaOpen:true}),/data-variant-media="variant-1"/);
 for(const tab of ['topic','script','scenes','variants'])assert.match(topicEditorV2(state,{...ui,draft:newTopic('project-1'),editorTab:tab}),/id="topic-form"/);
 const saved=saveTopic(state,topic);
-assert.equal(saved.posts[0].title,'Рубка Милены до ремонта');
+assert.equal(saved.posts.length,0);
+assert.equal(saved.planner.topics[0].variants[0].title,'Рубка Милены до ремонта');
 const imported=importLegacy(saved).state;
 assert.equal(imported.planner.topics[0].title,topic.title);
 assert.equal(imported.planner.topics[0].variants[0].title,'Рубка Милены до ремонта');

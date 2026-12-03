@@ -1,6 +1,6 @@
 import {cloudConfigured} from './cloud-config.js';
-import * as cloudClient from './cloud-client.js?v=20261130-access2';
-import {authState,signIn,signUp,signOut,refreshSession,listOrganizations,claimOrganization,loadSnapshot,saveSnapshot,uploadMedia,createSignedMediaUrl,updateProfile,publishOrganizationCatalog,unpublishOrganizationCatalog} from './cloud-client.js?v=20261130-access2';
+import * as cloudClient from './cloud-client.js?v=20261203-password1';
+import {authState,signIn,signUp,signOut,refreshSession,listOrganizations,claimOrganization,loadSnapshot,saveSnapshot,uploadMedia,createSignedMediaUrl,updateProfile,publishOrganizationCatalog,unpublishOrganizationCatalog,requestPasswordRecovery,consumePasswordRecovery,updatePassword} from './cloud-client.js?v=20261203-password1';
 import {organizationSnapshot,mergeOrganizationSnapshot} from './cloud-state.js';
 import {normalize} from './model.js?v=20261012-cloud1';
 import {getStorageStatus,markSyncing,markCloudSaved,markSyncError} from './storage-status.js';
@@ -8,6 +8,7 @@ import {getStorageStatus,markSyncing,markCloudSaved,markSyncError} from './stora
 const mapKey='tarusov-planner-cloud-organizations';
 const versionKey='tarusov-planner-cloud-versions';
 const lastSyncKey='tarusov-planner-cloud-last-sync';
+const conflictPauseKey='tarusov-planner-cloud-sync-conflict-paused';
 const uuidPattern=/^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 let runtime={phase:'idle',message:'',lastSync:(()=>{try{return localStorage.getItem(lastSyncKey)||''}catch{return ''}})(),members:[],profile:null},timer=null;
 const mediaUrls=new Map();
@@ -25,7 +26,9 @@ function dataBlob(value,type){const match=String(value||'').match(/^data:([^;,]+
 
 export function cloudStatus(){const auth=authState();return {...auth,...runtime,storage:getStorageStatus(),configured:cloudConfigured(),mappedCount:Object.keys(readObject(mapKey)).length}}
 async function loadAccount(){runtime.members=await listOrganizations();try{runtime.profile=typeof cloudClient.getProfile==='function'?await cloudClient.getProfile():null}catch{runtime.profile=null}}
-export async function cloudInitialize(){if(!cloudConfigured())return cloudStatus();if(authState().signedIn){try{await refreshSession();await loadAccount()}catch(error){update({phase:'error',message:error.message})}}return cloudStatus()}
+export async function cloudInitialize(){if(!cloudConfigured())return {...cloudStatus(),passwordRecovery:false};const passwordRecovery=consumePasswordRecovery();if(authState().signedIn){try{if(!passwordRecovery)await refreshSession();await loadAccount()}catch(error){update({phase:'error',message:error.message})}}return {...cloudStatus(),passwordRecovery}}
+export async function cloudRequestPasswordRecovery(email,redirectTo){return requestPasswordRecovery(email,redirectTo)}
+export async function cloudUpdatePassword(password){const result=await updatePassword(password);update({phase:'ready',message:'Пароль обновлён'});return result}
 export async function cloudSignIn(email,password){update({phase:'working',message:'Входим…'});try{const result=await signIn(email,password);await loadAccount();update({phase:'ready',message:runtime.profile?'Вход выполнен':'Вход выполнен. Профиль Supabase пока недоступен'});return result}catch(error){update({phase:'error',message:error.message});throw error}}
 export async function cloudSignUp(email,password,displayName=''){update({phase:'working',message:'Создаём аккаунт…'});try{const result=await signUp(email,password,displayName);if(result.state.signedIn)await loadAccount();update({phase:result.confirmationRequired?'notice':'ready',message:result.confirmationRequired?'Подтвердите адрес по письму Supabase':'Аккаунт создан'});return result}catch(error){update({phase:'error',message:error.message});throw error}}
 export async function cloudSaveProfile(displayName){const profile=await updateProfile(displayName);update({profile,message:'Имя сохранено'});return profile}
@@ -78,7 +81,7 @@ export async function pushCloudState(input){
    versions[cloudId]=Number(saved?.version||remote?.version||1);rememberOrganization(org.id,cloudId);writeObject(versionKey,versions);
   }
   writeObject(versionKey,versions);runtime.members=await listOrganizations();const lastSync=new Date().toISOString();try{localStorage.setItem(lastSyncKey,lastSync)}catch{}update({phase:'ready',message:'Данные синхронизированы',lastSync});markCloudSaved();return normalize(next);
- }catch(error){const conflict=error.code==='40001';update({phase:'error',message:conflict?'Конфликт версий: сначала восстановите свежие данные из облака':error.message});markSyncError(error,conflict);throw error}
+ }catch(error){const conflict=error.code==='40001';if(conflict){try{localStorage.setItem(conflictPauseKey,'1')}catch{}clearTimeout(timer)}update({phase:'error',message:conflict?'Конфликт версий: автосинхронизация приостановлена. Восстановите свежие данные из облака':error.message});markSyncError(error,conflict);throw error}
 }
 
 export async function restoreCloudState(input){
@@ -92,13 +95,13 @@ export async function restoreCloudState(input){
    versions[cloudId]=Number(remote.version||1);restored++;
   }
   if(!restored)throw Error('В облаке пока нет сохранённых данных');
-  writeObject(mapKey,map);writeObject(versionKey,versions);runtime.members=rows;const lastSync=new Date().toISOString();try{localStorage.setItem(lastSyncKey,lastSync)}catch{}update({phase:'ready',message:'Данные восстановлены из облака',lastSync});markCloudSaved();return normalize(next);
+  writeObject(mapKey,map);writeObject(versionKey,versions);try{localStorage.removeItem(conflictPauseKey)}catch{}runtime.members=rows;const lastSync=new Date().toISOString();try{localStorage.setItem(lastSyncKey,lastSync)}catch{}update({phase:'ready',message:'Данные восстановлены из облака',lastSync});markCloudSaved();return normalize(next);
  }catch(error){update({phase:'error',message:error.message});markSyncError(error,error.code==='40001');throw error}
 }
 
 export function queueCloudSync(state,onUpdated){
  if(!authState().signedIn||!Object.keys(readObject(mapKey)).length)return;
- clearTimeout(timer);const snapshot=structuredClone(state);timer=setTimeout(()=>pushCloudState(snapshot).then(onUpdated).catch(()=>{}),900);
+ clearTimeout(timer);if(localStorage.getItem(conflictPauseKey)==='1')return;const snapshot=structuredClone(state);timer=setTimeout(()=>{if(localStorage.getItem(conflictPauseKey)==='1')return;pushCloudState(snapshot).then(onUpdated).catch(()=>{})},900);
 }
 
 export async function resolveCloudMediaUrl(file){

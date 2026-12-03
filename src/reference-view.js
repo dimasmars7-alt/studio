@@ -5,12 +5,12 @@ import {contentCalendar} from './content-calendar.js?v=20261014-planner2';
 import {detailedTable,projectAssets} from './project-assets.js?v=20261129-context3';
 import {projectBoards,scriptBoards} from './storyboard.js?v=20261014-planner2';
 import {escape as e,button as b,badge} from './ui.js?v=20261014-planner2';
-import {editor} from './planner-view.js?v=20261017-topic2';
+import {topicEditor} from './topic-editor-entry.js?v=20261203-editor-entry1';
 import {plannerState,moscowDate,addDays,platforms} from './planner-model.js?v=20261014-planner2';
 import {scopeFolders} from './folder-model.js?v=20261014-planner2';
 import {projectOverview} from './project-overview.js?v=20261127-overview2';
 import {icon} from './icons.js?v=20261012-cloud1';
-import {cloudStatus} from './cloud-sync.js?v=20261019-public1';
+import {cloudStatus} from './cloud-sync.js?v=20261203-password1';
 const date=d=>d?new Date(d+'T12:00Z').toLocaleDateString('ru-RU',{day:'numeric',month:'short',timeZone:'Europe/Moscow'}):'Без даты';
 const pick=(key,label,id,items,add)=>'<label class="field">'+label+'<select data-select="'+key+'" aria-label="'+label+'"><option value="">Выберите</option>'+items.map(x=>'<option value="'+e(x.id)+'" '+(x.id===id?'selected':'')+'>'+e(x.name)+'</option>').join('')+'<option value="__add__">＋ '+add+'</option></select></label>';
 const channel=t=>[...new Set(t.variants.map(v=>v.platform))].filter(Boolean);
@@ -50,7 +50,7 @@ function pdfScenarioWorkspace(s,u,topics){const topic=topics.find(t=>t.id===u.sc
 
 export function view(s,u){
  if(u.view==='shooting'&&!u.draft)return shootingView(s,u);
- if(u.draft)return '<div class="reference-shell">'+siteNav(s)+'<div class="reference-workspace"><main class="material-page"><div id="topic-editor">'+editor(s,u)+'</div></main></div></div>';
+ if(u.draft)return '<div class="reference-shell">'+siteNav(s)+'<div class="reference-workspace"><main class="material-page"><div id="topic-editor">'+topicEditor(s,u)+'</div></main></div></div>';
  const org=s.orgs.find(x=>x.id===u.orgId),projects=s.projects.filter(x=>x.orgId===u.orgId&&Boolean(x.archived)===u.archive),project=projects.find(x=>x.id===u.projId),all=plannerState(s).topics.filter(t=>t.projId===project?.id),folders=scopeFolders(s,u),topics=all.filter(t=>((!['table','overview'].includes(u.view)||!u.channel||channel(t).includes(u.channel))&&(!u.folderId||(t.folderIds||[]).includes(u.folderId)))),channels=[...new Set([...all.flatMap(channel),...(Array.isArray(project?.contentPlatforms)?project.contentPlatforms.filter(c=>typeof c==='string'):[])])],mode=['overview','calendar','table','links','files','scripts','boards'].includes(u.view)?u.view:'overview';
  const projectTabs='<nav class="planner-project-tabs" aria-label="Разделы проекта">'+[['overview','chart','Обзор проекта'],['table','table','Таблица контента'],['scripts','sparkles','AI-сценарий'],['shooting','camera','На съёмке']].map(([v,symbol,label])=>v==='shooting'?b('shoot-open',icon(symbol)+' '+label,'aria-pressed="false"'):b('view',icon(symbol)+' '+label,'data-view="'+v+'" aria-pressed="'+(mode===v)+'"',mode===v?'active':'')).join('')+'</nav>';
  const contextDock=org?'<div class="planner-context-dock">'+tableContextPicker(s,u,org,projects,project)+'</div>':'';
