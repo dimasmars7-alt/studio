@@ -128,6 +128,12 @@ export function settings(s,u={}){
  const titleFor=key=>sections.find(x=>x[0]===key)?.[2]||key;
  let body='';
  if(tab==='general'){
+  const cloud=cloudStatus(),cloudError=cloud.phase==='error'||['error','conflict'].includes(cloud.storage?.phase),syncing=cloud.phase==='working'||cloud.storage?.phase==='syncing';
+  const storageLabel=!cloud.configured||!cloud.signedIn?'Локально · данные на этом устройстве':cloudError?'Ошибка синхронизации':syncing?'Синхронизация с облаком…':cloud.mappedCount&&cloud.lastSync?'Синхронизация с облаком':cloud.mappedCount?'Облако подключено':'Облако подключено · данные не перенесены';
+  const storageClass=!cloud.configured||!cloud.signedIn?'local':cloudError?'error':syncing?'syncing':'connected';
+  body='<section class="settings-welcome settings-overview-hero"><div><span class="eyebrow">ОБЩИЕ НАСТРОЙКИ</span><h2>Параметры TARUSOV Planner</h2><p>Здесь находятся только общие настройки самого Planner: оформление, меню, справочники и хранение данных.</p></div><div class="settings-storage-badge '+storageClass+'"><i></i><span>'+e(storageLabel)+'</span></div></section><div class="settings-general-grid"><article class="settings-general-card"><span class="eyebrow">ХРАНЕНИЕ ДАННЫХ</span><h3>Локальные данные и копии</h3><p>Экспорт, восстановление и проверка связей находятся в отдельной вкладке.</p>'+b('settings-tab','Открыть данные и копии','data-tab="data"','secondary')+'</article><article class="settings-general-card"><span class="eyebrow">ПОДКЛЮЧЕНИЕ</span><h3>Облачная синхронизация</h3><p>Подключение и перенос данных на другие устройства находятся отдельно.</p>'+b('settings-tab','Открыть подключение','data-tab="cloud"','secondary')+'</article></div>';
+ }
+ if(tab==='general'&&false){
   const activeOrg=s.orgs.find(x=>x.type==='own')||s.orgs[0],activeProjects=s.projects.filter(x=>!x.archived),activeProject=activeProjects.find(x=>x.orgId===activeOrg?.id)||activeProjects[0];
   const themeLabel=s.settings.theme==='dark'?'Тёмная':'Светлая',accentLabel=({'#c86f4a':'Терракотовый','#d9b58c':'Тёплый песок','#2b3035':'Графит','#1b2a33':'Сине-графитовый'}[String(s.settings.accent).toLowerCase()]||'Пользовательский');
   const cloud=cloudStatus(),cloudError=cloud.phase==='error'||['error','conflict'].includes(cloud.storage?.phase),syncing=cloud.phase==='working'||cloud.storage?.phase==='syncing';
@@ -154,6 +160,5 @@ export function settings(s,u={}){
 }
 
 const navIcon=key=>icon(key);
-
 
 
