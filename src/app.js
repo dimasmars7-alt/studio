@@ -4,7 +4,7 @@ import {validDate,plannerState} from './planner-model.js?v=20261129-catalog1';
 import {openStore,persist,backupState,onStoreUpdate} from './storage.js?v=20261130-orgflow1';
 import {markLocalSaved} from './storage-status.js';
 import {escape as e,field,timeField,openDialog,toast,safeUrl,button as b,empty} from './ui.js?v=20261127-time4';
-import * as views from './views.js?v=20261204-directory-colors1';
+import * as views from './views.js?v=20261204-directory-manager1';
 import {templates} from './planning.js?v=20261127-time2';
 import {cloudInitialize,queueCloudSync,hydrateCloudImages,resolveCloudMediaUrl,cloudStatus,restoreCloudState} from './cloud-sync.js?v=20261203-cloudrestore3';
 import {handleCloudAction,openPasswordRecoveryDialog} from './cloud-ui.js?v=20261203-password1';
@@ -56,7 +56,9 @@ function navigate(section){
  if(section==='content'){location.href='./planner.html';return}
  ui.section=section;ui.query='';location.hash=section;render();
 }
-const choices=(key)=>[['','Не выбрано'],...state[key].map(x=>[x.id,(x.emoji||'')+' '+x.name])];
+const directoryTypes=['rubrics','socials','statuses','gearCats','portCats'];
+const choices=(key)=>[['','Не выбрано'],...state[key].filter(x=>!x.hidden).map(x=>[x.id,(x.emoji||'')+' '+x.name])];
+function directoryStyle(name){const value=String(name||'').toLowerCase();if(value.includes('instagram'))return {emoji:'📸',color:'#b15c84'};if(value.includes('youtube'))return {emoji:'▶️',color:'#d64d4d'};if(value.includes('telegram'))return {emoji:'✈️',color:'#3c9acb'};if(value.includes('вконтакте')||value==='vk')return {emoji:'💬',color:'#5878b8'};if(value.includes('новост'))return {emoji:'📰',color:'#28745b'};if(value.includes('чернов'))return {emoji:'📝',color:'#9b9b93'};if(value.includes('опублик')||value.includes('готов'))return {emoji:'✅',color:'#28745b'};if(value.includes('камер'))return {emoji:'📷',color:'#28745b'};if(value.includes('объектив'))return {emoji:'🔭',color:'#7561df'};if(value.includes('свет'))return {emoji:'💡',color:'#c58a39'};if(value.includes('свадеб'))return {emoji:'💒',color:'#b15c84'};if(value.includes('видео'))return {emoji:'🎬',color:'#7561df'};return {emoji:'🏷️',color:'#28745b'}}
 function projectPicker(value=''){
  const projects=state.projects.filter(x=>!x.archived),selected=projects.find(x=>x.id===value),label=selected?.name||'Не выбран',meta=selected?(state.orgs.find(o=>o.id===selected.orgId)?.name||'Активный проект'):'Выберите проект';
  const rows=projects.length?projects.map(p=>'<button type="button" class="project-picker-option" data-action="project-option" data-id="'+e(p.id)+'" data-project-option="'+e((p.name+' '+(state.orgs.find(o=>o.id===p.orgId)?.name||'')).toLowerCase())+'"><i style="background:'+(validColor(p.color)?p.color:'#c86f4a')+'"></i><span><strong>'+e(p.name)+'</strong><small>'+e(state.orgs.find(o=>o.id===p.orgId)?.name||'Активный проект')+'</small></span>'+(p.id===value?'<b aria-label="Выбран">✓</b>':'')+'</button>').join(''):'<p class="project-picker-empty">Активных проектов пока нет.</p>';
@@ -138,6 +140,7 @@ function entityForm(type,id=null,date=null){
  for(const key of ['url','link'])if(data[key]&&!safeUrl(data[key]))throw Error('Используйте ссылку с http:// или https://');
  if(type==='tasks'&&(!data.date||!validDate(data.date)))throw Error('Выберите корректную дату');
  for(const key of ['title','name','text','desc'])if(key in data&&!data[key]&&['title','name'].includes(key))throw Error('Заполните название');
+ if(directoryTypes.includes(type)){const normalized=String(data.name||'').trim().toLocaleLowerCase();if(state[type].some(item=>item.id!==id&&String(item.name||'').trim().toLocaleLowerCase()===normalized))throw Error('Такое название уже есть в этом справочнике');}
  if(type==='tasks'&&!data.text)throw Error('Введите текст задачи');
  if(type==='orgs'&&data.type==='own'&&state.orgs.some(o=>o.id!==id&&o.type==='own'))throw Error('Основная организация уже выбрана. Сначала измените её тип в настройках.');
  if(type==='gear'){data.qty=Number(data.qty);data.price=Number(data.price);if(!Number.isInteger(data.qty)||data.qty<1||!Number.isFinite(data.price)||data.price<0)throw Error('Количество должно быть целым и положительным; цена — неотрицательной')}
@@ -223,6 +226,7 @@ async function exportBackup(){
 function download(blob,name){
  const url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(url),10000);
 }
+function normalizeDirectoriesImport(raw){const source=raw?.directories||raw;if(!source||typeof source!=='object')throw Error('Файл справочников повреждён');const result={};for(const kind of directoryTypes){if(!Array.isArray(source[kind]))throw Error('В файле нет справочника: '+kind);const names=new Set();result[kind]=source[kind].map(item=>{const name=String(item?.name||'').trim();if(!name)throw Error('У одного из значений нет названия');const key=name.toLocaleLowerCase();if(names.has(key))throw Error('В файле есть одинаковые названия');names.add(key);const style=directoryStyle(name);return {id:typeof item.id==='string'&&item.id?item.id:uid(),name,emoji:kind==='statuses'?'':String(item.emoji||style.emoji),color:validColor(item.color)?item.color:style.color,hidden:Boolean(item.hidden)}})}return result}
 async function viewFile(id){
  const x=state.files.find(v=>v.id===id);if(!x)return;
  const source=x.data||await resolveCloudMediaUrl(x);
@@ -263,7 +267,7 @@ document.addEventListener('click',async event=>{
  if(action==='org-access'){await openOrganizationAccess(btn.dataset.localId,btn.dataset.organizationName);return}
  if(action.startsWith('org-invite-')||action.startsWith('org-member-')){await handleOrganizationAccessAction(action,btn.dataset);return}
  if(action==='emoji'){const input=btn.closest('form')?.querySelector('[name=emoji]');if(input)input.value=btn.dataset.emoji}
- else if(action==='rubric-preset'){const form=btn.closest('form'),name=form?.querySelector('[name=name]'),emoji=form?.querySelector('[name=emoji]');if(name)name.value=btn.dataset.name||'';if(emoji)emoji.value=btn.dataset.emoji||'';form?.querySelectorAll('[data-action=rubric-preset]').forEach(item=>item.classList.toggle('is-selected',item===btn));}
+ else if(action==='rubric-preset'){const form=btn.closest('form'),name=form?.querySelector('[name=name]'),emoji=form?.querySelector('[name=emoji]'),color=form?.querySelector('[name=color]'),style=directoryStyle(btn.dataset.name);if(name)name.value=btn.dataset.name||'';if(emoji)emoji.value=btn.dataset.emoji||style.emoji;if(color)color.value=style.color;form?.querySelectorAll('[data-action=rubric-preset]').forEach(item=>item.classList.toggle('is-selected',item===btn));}
  else if(action==='org-logo-remove'){const input=$('#modal [name=logo]'),preview=$('#modal [data-org-logo-preview]'),remove=$('#modal [data-org-logo-remove]'),label=$('#modal [data-org-logo-pick-label]');if(input)input.value='';if(preview)preview.innerHTML='<span>⌂</span>';if(remove)remove.hidden=true;if(label)label.textContent='Загрузить фото'}
  else if(action==='navigate')navigate(section);
  else if(action==='account-tab'){ui.accountTab=btn.dataset.tab;render();}
@@ -280,6 +284,10 @@ document.addEventListener('click',async event=>{
  else if(action==='settings-nav-move'){
   const next=structuredClone(state),order=[...(next.settings.navigation||views.sections.map(x=>x[0]))],from=order.indexOf(id),to=from+(btn.dataset.direction==='up'?-1:1);if(from<0||to<0||to>=order.length)return;[order[from],order[to]]=[order[to],order[from]];next.settings.navigation=order;await commit(next,'Порядок меню сохранён');
  }
+ else if(action==='directory-select-all'){const card=btn.closest('[data-directory-card]');card?.querySelectorAll('[data-directory-select]').forEach(input=>{input.checked=true});}
+ else if(action==='directory-bulk-hide'||action==='directory-bulk-delete'){const kind=btn.dataset.type,card=btn.closest('[data-directory-card]'),ids=[...card.querySelectorAll('[data-directory-select]:checked')].map(input=>input.dataset.id);if(!ids.length){toast('Выберите значения');return}if(action==='directory-bulk-delete'){confirmDialog('Удалить выбранные значения','Удалить выбранные значения из этого справочника?',async()=>{const next=structuredClone(state);next[kind]=next[kind].filter(item=>!ids.includes(item.id));await commit(next,'Выбранные значения удалены')})}else{const next=structuredClone(state);next[kind]=next[kind].map(item=>ids.includes(item.id)?{...item,hidden:true}:item);await commit(next,'Выбранные значения скрыты')}}
+ else if(action==='directory-reset'){confirmDialog('Восстановить стандартные значения','Текущие справочники будут заменены стандартными значениями. Продолжить?',async()=>{const next=structuredClone(state),base=defaults();for(const kind of directoryTypes)next[kind]=structuredClone(base[kind]);await commit(next,'Стандартные значения восстановлены')})}
+ else if(action==='directory-export'){const payload={version:1,exportedAt:new Date().toISOString(),directories:Object.fromEntries(directoryTypes.map(kind=>[kind,state[kind]]))};download(new Blob([JSON.stringify(payload,null,2)],{type:'application/json'}),'tarusov-directories-'+dateKey()+'.json');toast('Справочники экспортированы')}
  else if(action==='account-org-open'){ui.orgId=id;ui.projId=state.projects.find(x=>x.orgId===id&&!x.archived)?.id||'';navigate('content');}
  else if(action==='account-project-create'){ui.orgId=btn.dataset.orgId||'';ui.accountProjectOrgId=ui.orgId;entityForm('projects',null);}
  else if(action==='account-project-open'){const project=state.projects.find(x=>x.id===id&&!x.archived);if(project){ui.orgId=project.orgId;ui.projId=project.id;location.href='./planner.html?project='+encodeURIComponent(project.id);}}
@@ -338,6 +346,9 @@ document.addEventListener('change',async event=>{
  const imported=normalize(JSON.parse(await file.text()));target.value="";
  confirmDialog('Импорт данных','Текущие данные будут заменены содержимым файла «'+file.name+'». Продолжить?',async()=>{await commit(imported,'Данные импортированы');ui.orgId='';ui.projId='';render()});
  }
+ if(target.id==='directory-import'){
+  const file=target.files[0];if(!file)return;const imported=normalizeDirectoriesImport(JSON.parse(await file.text()));target.value='';confirmDialog('Импорт справочников','Текущие справочники будут заменены содержимым файла «'+file.name+'». Продолжить?',async()=>{const next=structuredClone(state);for(const kind of directoryTypes)next[kind]=imported[kind];await commit(next,'Справочники импортированы')});
+ }
  if(target.id==='upload-files'){
  const projId=ui.projId;if(!state.projects.some(x=>x.id===projId))throw Error('Выберите проект');
  const files=Array.from(target.files);if(files.some(x=>x.size>20*1024*1024))throw Error('Один из файлов превышает 20 МБ');
@@ -347,7 +358,15 @@ document.addEventListener('change',async event=>{
  }
  }catch(err){toast(err.message);render()}
 });
-document.addEventListener('input',event=>{const input=event.target;if(!input.matches('[data-project-search]'))return;const q=input.value.trim().toLowerCase();input.closest('.project-picker-menu')?.querySelectorAll('[data-project-option]').forEach(row=>{row.hidden=Boolean(q&&!row.dataset.projectOption.includes(q));});});
+let directoryDrag=null;
+function filterDirectories(){const root=document.querySelector('.settings-directories-layout');if(!root)return;const q=root.querySelector('[data-directory-search]')?.value.trim().toLowerCase()||'',mode=root.querySelector('[data-directory-filter]')?.value||'all';root.querySelectorAll('[data-directory-item]').forEach(row=>{const matchesName=!q||row.dataset.directoryName.includes(q),isHidden=row.classList.contains('is-hidden'),matchesMode=mode==='all'||(mode==='hidden'&&isHidden)||(mode==='visible'&&!isHidden);row.hidden=!(matchesName&&matchesMode)})}
+document.addEventListener('input',event=>{if(event.target.matches('[data-directory-search]'))filterDirectories();});
+document.addEventListener('change',event=>{if(event.target.matches('[data-directory-filter]'))filterDirectories();});
+document.addEventListener('dragstart',event=>{const row=event.target.closest('[data-directory-item]');if(!row)return;directoryDrag={type:row.dataset.type,id:row.dataset.id};row.classList.add('is-dragging');event.dataTransfer.effectAllowed='move';});
+document.addEventListener('dragend',event=>{event.target.closest('[data-directory-item]')?.classList.remove('is-dragging');directoryDrag=null;});
+document.addEventListener('dragover',event=>{if(event.target.closest('[data-directory-item]'))event.preventDefault();});
+document.addEventListener('drop',async event=>{const target=event.target.closest('[data-directory-item]');if(!target||!directoryDrag||target.dataset.type!==directoryDrag.type||target.dataset.id===directoryDrag.id)return;event.preventDefault();const next=structuredClone(state),list=next[directoryDrag.type],from=list.findIndex(item=>item.id===directoryDrag.id),to=list.findIndex(item=>item.id===target.dataset.id);if(from<0||to<0)return;const [moved]=list.splice(from,1);list.splice(to,0,moved);await commit(next,'Порядок сохранён');directoryDrag=null;});
+ document.addEventListener('input',event=>{const input=event.target;if(!input.matches('[data-project-search]'))return;const q=input.value.trim().toLowerCase();input.closest('.project-picker-menu')?.querySelectorAll('[data-project-option]').forEach(row=>{row.hidden=Boolean(q&&!row.dataset.projectOption.includes(q));});});
 let searchTimer;
 document.addEventListener('input',event=>{
  if(event.target.dataset.control!=='query')return;
