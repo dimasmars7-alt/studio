@@ -1,5 +1,5 @@
 import {escape as e,field,openDialog,toast,button as b,empty} from './ui.js?v=20261127-time4';
-import {cloudStatus,cloudOrganizationIdFor} from './cloud-sync.js?v=20261203-password1';
+import {cloudStatus,cloudOrganizationIdFor} from './cloud-sync.js?v=20261203-cloudrestore2';
 import {loadOrganizationAccessDirectory,createOrganizationInvitation,revokeOrganizationInvitation,revokeOrganizationMember,updateOrganizationMemberAccess,listClientInvitations,createClientInvitation,revokeClientInvitation,updateClientInvitation} from './cloud-client.js?v=20261203-password1';
 
 const accessItems=[['projects','Проекты','Карточка выбранного проекта'],['shoots','Съёмки и расписание','Даты и ход съёмок проекта'],['content','Контент-план','Темы, сценарии и материалы проекта'],['publications','Публикации','Тексты и даты публикаций проекта'],['comments','Комментарии и согласование','Статус согласования и замечания по материалам']];
@@ -200,15 +200,15 @@ export async function handleOrganizationAccessAction(action,dataset={}){
       'С уважением, TARUSOV Planner'].join('\n');
     setTimeout(()=>{
      openDialog('Личная ссылка готова',
-       (demoMode?'<p class="small-note">Это демонстрация. В опубликованной версии ссылка открывает клиентский кабинет.</p><p>Доступ: '+durationLabel(accessDays)+'. Для входа нужен персональный код.</p>'+ 
+        (demoMode?'<p class="small-note">Это демонстрация. В опубликованной версии ссылка открывает клиентский кабинет.</p><p>Доступ: '+durationLabel(accessDays)+'. Для входа нужен персональный код.</p>'+
        b('org-invite-client-demo-client','Посмотреть как клиент',organizationData(dataset)+' data-invite-id="'+e(demoEntry.id)+'"','primary'):
        field('inviteLink','Постоянная ссылка для клиента',url.href)+
-       '<p class="small-note">Ссылка не сгорает. При каждом новом входе клиент вводит персональный код. Доступ можно отозвать в любой момент.</p>'+ 
+        '<p class="small-note">Ссылка не сгорает. При каждом новом входе клиент вводит персональный код. Доступ можно отозвать в любой момент.</p>'+
        '<button type="button" class="primary" id="copy-client-invite">Копировать ссылку</button>')+
       (code?field('inviteCode','Код приглашения',code)+'<p class="small-note">Скопируйте код сейчас и передайте его отдельно от ссылки. Позже код нельзя будет посмотреть.</p>'+
       '<button type="button" id="copy-client-code">Копировать код</button>':'')+
       field('inviteMessage','Готовое сообщение клиенту',inviteMessage,'textarea')+
-      '<button type="button" class="primary" id="copy-client-message">Скопировать всё сообщение</button>'+ 
+       '<button type="button" class="primary" id="copy-client-message">Скопировать всё сообщение</button>'+
       b('org-invite-client-open','К приглашениям',organizationData(dataset)),null);
      const linkInput=document.querySelector('#modal [name=inviteLink]');
      if(linkInput)linkInput.readOnly=true;
