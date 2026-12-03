@@ -12,7 +12,7 @@ import {markLocalSaved} from './storage-status.js';
 import {uid,normalize,removeEntity} from './model.js?v=20261130-settings1';
 import {escape as e,field,timeField,openDialog,toast,button as b,safeUrl} from './ui.js?v=20261127-time4';
 import {topicEditor} from './topic-editor-entry.js?v=20261203-editor-entry1';
-import {view} from './reference-view.js?v=20261203-calendar3';
+import {view} from './reference-view.js?v=20261203-calendar6';
 import {scope,owner,scopeFolders,moveToFolder} from './folder-model.js?v=20261014-planner2';
 import {platforms,plannerState,newTopic,importLegacy,saveTopic,moscowDate,addDays,validDate} from './planner-model.js?v=20261129-catalog1';
 import {cloudInitialize,queueCloudSync,hydrateCloudImages,resolveCloudMediaUrl} from './cloud-sync.js?v=20261203-password1';
