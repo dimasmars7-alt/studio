@@ -1,22 +1,21 @@
-import {generalShoots,nextProjectColor,validColor} from './project-colors.js?v=20261012-cloud1';
+import {nextProjectColor,validColor} from './project-colors.js?v=20261012-cloud1';
 import {defaults,uid,dateKey,normalize,removeEntity,diagnose,repair} from './model.js?v=20261130-settings1';
 import {validDate,plannerState} from './planner-model.js?v=20261129-catalog1';
 import {openStore,persist,backupState,onStoreUpdate} from './storage.js?v=20261130-orgflow1';
 import {markLocalSaved} from './storage-status.js';
 import {escape as e,field,timeField,openDialog,toast,safeUrl,button as b,empty} from './ui.js?v=20261127-time4';
 import * as views from './views.js?v=20261203-password1';
-import {content,platforms,selectedPosts} from './content.js?v=20261130-orgflow1';
-import {templates,moscowDate} from './planning.js?v=20261127-time2';
+import {templates} from './planning.js?v=20261127-time2';
 import {cloudInitialize,queueCloudSync,hydrateCloudImages,resolveCloudMediaUrl,cloudStatus} from './cloud-sync.js?v=20261203-password1';
 import {handleCloudAction,openPasswordRecoveryDialog} from './cloud-ui.js?v=20261203-password1';
 import {openOrganizationAccess,handleOrganizationAccessAction,isClientInvitationPreview} from './organization-access.js?v=20261203-password1';
 import {removeMilenaDemo} from './milena-project.js?v=20261130-projectflow2';
 import {organizationDefaultsForm,projectDefaultsForm,projectDefaults,readOrganizationDefaults,readProjectDefaults} from './organization-defaults.js?v=20261201-org-defaults';
 let state,busy=false;
-const initialHash=location.hash.slice(1),ui={section:initialHash==='account-organizations'?'account':views.sections.some(x=>x[0]===initialHash)?initialHash:'home',accountTab:initialHash==='account-organizations'?'organizations':'overview',date:dateKey(),postDate:moscowDate(),calMode:'month',calFilter:'all',orgId:'',projId:'',postTab:'cal',archive:false,taskFilter:'all',query:'',postStatus:'',portCat:'',gearCat:'',postSocial:''};
+const initialHash=location.hash.slice(1),ui={section:initialHash==='account-organizations'?'account':views.sections.some(x=>x[0]===initialHash)?initialHash:'home',accountTab:initialHash==='account-organizations'?'organizations':'overview',date:dateKey(),calMode:'month',calFilter:'all',orgId:'',projId:'',archive:false,taskFilter:'all',query:'',portCat:'',gearCat:''};
 if(ui.section==='account'&&isClientInvitationPreview())ui.accountTab='organizations';
 const $=s=>document.querySelector(s);
-const titles={shoots:'Съёмка',orgs:'Организация',projects:'Проект',posts:'Материал',tasks:'Задача',gear:'Снаряжение',portfolio:'Работа в портфолио',links:'Ссылка',finances:'Финансовая операция',rubrics:'Рубрика',socials:'Соцсеть',statuses:'Статус',gearCats:'Категория снаряжения',portCats:'Категория портфолио'};
+const titles={orgs:'Организация',projects:'Проект',tasks:'Задача',gear:'Снаряжение',portfolio:'Работа в портфолио',links:'Ссылка',finances:'Финансовая операция',rubrics:'Рубрика',socials:'Соцсеть',statuses:'Статус',gearCats:'Категория снаряжения',portCats:'Категория портфолио'};
 function applyAppearance(){
  document.documentElement.dataset.theme=state.settings.theme;
  document.documentElement.dataset.logoSize=state.settings.logoSize||'large';
@@ -41,7 +40,7 @@ function render(){
  if(ui.allowedSections&&!ui.allowedSections.includes(ui.section)){ui.section='account';location.hash='account';}
  const visibleState=cloud.signedIn&&!mayViewControl?{...state,profile:{...state.profile,canViewControlCenter:false}}:state;
  if(ui.section==='control'&&(!mayViewControl||state.profile.canViewControlCenter===false)){ui.section='account';location.hash='account';}
- const renderers={home:views.home,cal:views.calendar,content,tasks:views.tasks,gear:views.gear,portfolio:views.portfolio,account:views.account,control:views.control,settings:views.settings};
+ const renderers={home:views.home,cal:views.calendar,tasks:views.tasks,gear:views.gear,portfolio:views.portfolio,account:views.account,control:views.control,settings:views.settings};
  $('#app').innerHTML=views.shell(visibleState,ui,renderers[ui.section](visibleState,ui));
  hydrateCloudImages(document,state);
 }
@@ -103,6 +102,7 @@ function orgDetailsForm(x={},typeValue='organization',showType=true){
 }
 function entityForm(type,id=null,date=null){
  if(type==='posts'){const topic=plannerState(state).topics.find(t=>t.projId===ui.projId&&(!id||t.variants.some(v=>v.legacyPostId===id)));location.href='./planner.html?project='+encodeURIComponent(ui.projId)+(topic?'&topic='+encodeURIComponent(topic.id):'');return;}
+ if(type==='shoots'){location.href='./planner.html?project='+encodeURIComponent(ui.projId||'');return;}
  const existing=id?state[type].find(x=>x.id===id):null;
  if(id&&!existing)throw Error('Запись не найдена');
  if(type==='projects'&&!ui.orgId)throw Error('Сначала выберите организацию');
@@ -111,8 +111,7 @@ function entityForm(type,id=null,date=null){
  const projectOrg=type==='projects'?state.orgs.find(org=>org.id===(existing?.orgId||ui.orgId)):null;
  const x=existing||{},f=(name,label,value='',kind='text',options=null,required=false)=>field(name,label,x[name]??value,kind,options,required);
  let html='';
- if(type==='shoots')html=f('title','Название','','text',null,true)+'<div class="form-grid">'+f('date','Дата',date||ui.date,'date',null,true)+timeField('time','Время',x.time||'')+'</div>'+projectPicker(x.projId||ui.projId)+f('place','Место')+f('desc','Описание','','textarea');
- else if(['orgs','projects'].includes(type))html=type==='orgs'?orgDetailsForm(x,id?(x.type||'organization'):(ui.newOrgType||'organization')):quickProject?'<div class="quick-project-org"><span>Организация</span><strong>'+e(projectOrg?.name||'Не выбрана')+'</strong></div>'+field('name','Название проекта','','text',null,true)+field('description','Краткое описание · необязательно','','textarea')+'<p class="small-note quick-project-note">После создания добавьте работы и составьте план съёмки.</p>':f('name','Название проекта','','text',null,true)+f('description','Краткое описание','')+f('emoji','Значок проекта',x.emoji||'📁')+f('color','Цвет проекта',nextProjectColor(state.projects),'color')+f('archived','Статус проекта',x.archived?'true':'false','text',[['false','Активный'],['true','В архиве']]);
+ if(['orgs','projects'].includes(type))html=type==='orgs'?orgDetailsForm(x,id?(x.type||'organization'):(ui.newOrgType||'organization')):quickProject?'<div class="quick-project-org"><span>Организация</span><strong>'+e(projectOrg?.name||'Не выбрана')+'</strong></div>'+field('name','Название проекта','','text',null,true)+field('description','Краткое описание · необязательно','','textarea')+'<p class="small-note quick-project-note">После создания добавьте работы и составьте план съёмки.</p>':f('name','Название проекта','','text',null,true)+f('description','Краткое описание','')+f('emoji','Значок проекта',x.emoji||'📁')+f('color','Цвет проекта',nextProjectColor(state.projects),'color')+f('archived','Статус проекта',x.archived?'true':'false','text',[['false','Активный'],['true','В архиве']]);
  else if(type==='tasks'){
   const projectId=x.projId||ui.projId,
    projectTopics=plannerState(state).topics.filter(t=>t.projId===projectId),
@@ -129,15 +128,15 @@ function entityForm(type,id=null,date=null){
  else if(type==='finances')html=f('desc','Описание','','text',null,true)+'<div class="form-grid">'+f('type','Тип','income','text',[['income','Доход'],['expense','Расход']])+f('amount','Сумма, ₽','','number',null,true)+'</div>'+f('date','Дата',dateKey(),'date',null,true);
  else html=f('name','Название','','text',null,true)+(type!=='statuses'?f('emoji','Эмодзи','🏷️'):'')+(['rubrics','socials','statuses'].includes(type)?f('color','Цвет','#28745b','color'):'');
  if(type==='projects'&&!quickProject)html+=projectDefaultsForm(projectOrg,x);
- openDialog(quickProject?'Новый проект':type==='posts'?(id?'Карточка публикации':'Новая публикация'):type==='orgs'&&!id?(ui.newOrgType==='client'?'Добавить: Клиент':'Добавить: Другая организация'):(id?'Изменить: ':'Добавить: ')+titles[type],html,async data=>{
- for(const key of Object.keys(data))if(typeof data[key]==='string'&&!(type==='posts'&&key==='text'))data[key]=data[key].trim();
+ openDialog(quickProject?'Новый проект':type==='orgs'&&!id?(ui.newOrgType==='client'?'Добавить: Клиент':'Добавить: Другая организация'):(id?'Изменить: ':'Добавить: ')+titles[type],html,async data=>{
+ for(const key of Object.keys(data))if(typeof data[key]==='string')data[key]=data[key].trim();
  if(type==='tasks'&&data.customText)data.text=data.customText;
  if(type==='orgs'){readOrgWorkType(data);readOrganizationDefaults(data);}
  if(type==='projects'){if(quickProject)Object.assign(data,{emoji:'📁',color:nextProjectColor(state.projects),archived:'false',...projectDefaults(projectOrg)});else readProjectDefaults(data);}
  if(type==='orgs'&&data.city==='__other__'){data.city=(data.cityCustom||'').trim();delete data.cityCustom;}
  if(type==='tasks'&&data.linkRef){const [kind,relatedId]=data.linkRef.split('|');data.linkType=kind;data.linkId=relatedId;}else if(type==='tasks'){data.linkType='';data.linkId='';}
  for(const key of ['url','link'])if(data[key]&&!safeUrl(data[key]))throw Error('Используйте ссылку с http:// или https://');
- if(['shoots','posts','tasks'].includes(type)&&(!data.date||!validDate(data.date)))throw Error('Выберите корректную дату');
+ if(type==='tasks'&&(!data.date||!validDate(data.date)))throw Error('Выберите корректную дату');
  for(const key of ['title','name','text','desc'])if(key in data&&!data[key]&&['title','name'].includes(key))throw Error('Заполните название');
  if(type==='tasks'&&!data.text)throw Error('Введите текст задачи');
  if(type==='orgs'&&data.type==='own'&&state.orgs.some(o=>o.id!==id&&o.type==='own'))throw Error('Основная организация уже выбрана. Сначала измените её тип в настройках.');
@@ -146,12 +145,11 @@ function entityForm(type,id=null,date=null){
  const record={...existing,...data,id:id||uid()};
  if(type==='gear'){record.qty=Number(record.qty);record.price=Number(record.price);record.status=record.status||'ready';record.projId=record.projId||'';if(!Number.isInteger(record.qty)||record.qty<1||!Number.isFinite(record.price)||record.price<0)throw Error('Количество должно быть целым и положительным; цена — неотрицательной')}
  if(type==='projects'){if(!validColor(record.color))throw Error('Выберите цвет проекта');record.orgId=existing?.orgId||ui.orgId;if(!record.orgId||!state.orgs.some(o=>o.id===record.orgId))throw Error('Выберите организацию для проекта');record.archived=data.archived==='true'||data.archived===true||(!('archived' in data)&&Boolean(existing?.archived));}
- if(['posts','links'].includes(type))record.projId=existing?.projId||ui.projId;
+ if(type==='links')record.projId=existing?.projId||ui.projId;
  if(type==='tasks'){record.done=Boolean(existing?.done);record.projId=existing?.projId||ui.projId}
  const next=structuredClone(state);
- if(type==='posts'&&record.social?.startsWith('platform:')){const name=record.social.slice(9),social=platforms(state).find(v=>v.id===record.social);if(!social)throw Error('Площадка не найдена');const actual={id:uid(),name,color:'#c86f4a'};next.socials.push(actual);if(ui.postSocial===record.social)ui.postSocial=actual.id;record.social=actual.id}
  if(id)next[type]=next[type].map(v=>v.id===id?record:v);else next[type].push(record);
- const names={shoots:'Съёмка',posts:'Публикация',tasks:'Задача'};
+ const names={tasks:'Задача'};
  const messages=names[type]?(names[type]+' '+(id?'обновлена':'добавлена')):'Сохранено';
  await commit(next,messages[type]||'Сохранено');
  if(type==='orgs'&&!id){ui.accountTab='organizations';ui.section='account';location.hash='account';render()}
@@ -293,23 +291,14 @@ document.addEventListener('click',async event=>{
  else if(action==='edit')entityForm(type,id);
  else if(action==='project-option'){const picker=btn.closest('.project-picker');const project=state.projects.find(x=>x.id===id&&!x.archived);if(project&&picker){picker.closest('.project-picker-field').querySelector('[name=projId]').value=project.id;const org=state.orgs.find(x=>x.id===project.orgId);picker.querySelector('summary').innerHTML='<i style="background:'+(validColor(project.color)?project.color:'#c86f4a')+'"></i><span><strong>'+e(project.name)+'</strong><small>'+e(org?.name||'Активный проект')+'</small></span>';picker.removeAttribute('open');picker.querySelectorAll('.project-picker-option').forEach(x=>x.querySelector('b')?.remove());btn.insertAdjacentHTML('beforeend','<b aria-label="Выбран">✓</b>');}}
  else if(action==='script-template'){const text=templates[btn.dataset.template],input=btn.closest('form')?.querySelector('[name=text]');if(input&&text){input.value+=(input.value?'\n\n':'')+text;input.focus();toast('Шаблон добавлен в карточку. Нажмите «Сохранить», чтобы сохранить.')}}
- else if(action==='content-project'){ui.projId=id;render()}
- else if(action==='content-social'){ui.postSocial=btn.dataset.social;render()}
- else if(action==='copy-script'){const post=state.posts.find(x=>x.id===id);if(!post?.text)throw Error('Текст сценария отсутствует');try{await navigator.clipboard.writeText(post.text);toast('Текст скопирован')}catch{openDialog('Копирование текста','<label class="field">Выделите и скопируйте текст<textarea readonly rows="10">'+e(post.text)+'</textarea></label>');$('#modal textarea').select()}}
  else if(action==='delete'){
  const text=['orgs','projects'].includes(type)?'Запись и все связанные проекты, посты, ссылки и файлы будут удалены. Продолжить?':'Удалить эту запись?';
  confirmDialog('Удаление',text,async()=>{await commit(removeEntity(state,type,id),'Запись удалена');if(type==='orgs'&&ui.orgId===id){ui.orgId='';ui.projId=''}if(type==='projects'&&ui.projId===id)ui.projId='';render()});
- }else if(action==='day'){ui.date=date;openDialog('События · '+date,views.dayEventList(state,date)+'<div class="calendar-day-actions">'+b('add','＋ Съёмка','data-type="shoots" data-date="'+date+'"','primary')+b('add','＋ Публикация','data-type="posts" data-date="'+date+'"')+b('add','＋ Задача','data-type="tasks" data-date="'+date+'"')+'</div>',null,true)}
+ }else if(action==='day'){ui.date=date;openDialog('События · '+date,views.dayEventList(state,date)+'<div class="calendar-day-actions"><p class="small-note">Съёмки и публикации создаются внутри темы в разделе «Контент-план».</p>'+b('add','＋ Задача','data-type="tasks" data-date="'+date+'"','primary')+'</div>',null,true)}
  else if(action==='calendar-date'){ui.date=date;ui.calMode='month';navigate('cal')}
  else if(action==='calendar-year'){ui.date=year+'-01-01';ui.calMode='year';render()}
  else if(action==='cal-prev'||action==='cal-next')shiftDate('date',action==='cal-prev'?-1:1,ui.calMode);
  else if(action==='cal-today'){ui.date=dateKey();render()}
- else if(action==='post-prev'||action==='post-next')shiftDate('postDate',action==='post-prev'?-1:1,'month');
- else if(action==='post-today'){ui.postDate=moscowDate();render()}
- else if(action==='post-day'){
- const rows=selectedPosts(state,ui).filter(x=>x.date===date);
- openDialog('Публикации · '+date,(rows.length?rows.map(x=>'<div class="list-row"><strong>'+e(x.title)+'</strong>'+b('edit','Изменить','data-type="posts" data-id="'+e(x.id)+'"')+'</div>').join(''):empty('Нет публикаций'))+b('add','＋ Пост','data-type="posts" data-date="'+date+'"','primary'),null);
- }else if(action==='post-tab'){ui.postTab=tab;render()}
  else if(action==='task-filter'){ui.taskFilter=filter;render()}
  else if(action==='task-calendar'){ui.date=date;ui.calMode='month';navigate('cal')}
  else if(action==='task-project'){location.href='./planner.html?project='+encodeURIComponent(id)}
@@ -360,10 +349,6 @@ document.addEventListener('input',event=>{
  clearTimeout(searchTimer);searchTimer=setTimeout(()=>{ui.query=value;render();const input=$('[data-control=query]');input?.focus();input?.setSelectionRange(position,position)},180);
 });
 window.addEventListener('hashchange',()=>{const section=location.hash.slice(1);if(section==='content'){location.href='./planner.html';return}if(!state)return;if(section==='account-organizations'){ui.section='account';ui.accountTab='organizations';ui.query='';render();return}if(views.sections.some(x=>x[0]===section)&&ui.section!==section){ui.section=section;ui.query='';render()}});
-let overviewDate=moscowDate();
-function refreshOverviewDate(){const current=moscowDate();if(current!==overviewDate){overviewDate=current;if(state&&ui.section==='content')render()}}
-setInterval(refreshOverviewDate,30000);
-document.addEventListener('visibilitychange',()=>{if(!document.hidden)refreshOverviewDate()});
 async function init(){
  try{
  const result=await openStore();const cleaned=removeMilenaDemo(result.state);state=cleaned.state;if(cleaned.changed)await persist(state);
