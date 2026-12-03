@@ -4,7 +4,7 @@ import {validDate,plannerState} from './planner-model.js?v=20261129-catalog1';
 import {openStore,persist,backupState,onStoreUpdate} from './storage.js?v=20261130-orgflow1';
 import {markLocalSaved} from './storage-status.js';
 import {escape as e,field,timeField,openDialog,toast,safeUrl,button as b,empty} from './ui.js?v=20261127-time4';
-import * as views from './views.js?v=20261204-data-copies1';
+import * as views from './views.js?v=20261204-data-structure1';
 import {templates} from './planning.js?v=20261127-time2';
 import {cloudInitialize,queueCloudSync,hydrateCloudImages,resolveCloudMediaUrl,cloudStatus,restoreCloudState} from './cloud-sync.js?v=20261203-cloudrestore3';
 import {handleCloudAction,openPasswordRecoveryDialog} from './cloud-ui.js?v=20261203-password1';
@@ -323,8 +323,8 @@ document.addEventListener('click',async event=>{
  else if(action==='org-catalog-add')organizationCatalogEdit(btn.dataset.orgId);
  else if(action==='org-catalog-edit')organizationCatalogEdit(btn.dataset.orgId,id);
  else if(action==='export')await exportBackup();
- else if(action==='diagnose'){const errors=diagnose(state);openDialog('Диагностика','<div class="notice">'+(errors.length?errors.map(e).join('<br>'):'Связи данных в порядке.')+'</div><p>Всего записей: '+Object.values(state).filter(Array.isArray).reduce((sum,list)=>sum+list.length,0)+'. Хранилище: IndexedDB.</p>')}
- else if(action==='repair')confirmDialog('Восстановление','Удалить записи без родительского проекта или организации и восстановить справочники? Перед восстановлением рекомендуем экспортировать данные.',()=>commit(repair(state),'Связи восстановлены'));
+ else if(action==='diagnose'){const errors=diagnose(state),content=errors.length?'<p>Planner нашёл следующие проблемы:</p><ul class="diagnostic-list">'+errors.map(item=>'<li>'+e(item)+'</li>').join('')+'</ul>':'<div class="notice">Проблем не найдено. Структура данных в порядке.</div>';openDialog('Проверка структуры данных',content+'<p class="small-note">Всего записей: '+Object.values(state).filter(Array.isArray).reduce((sum,list)=>sum+list.length,0)+'. Данные хранятся на этом устройстве.</p>')}
+ else if(action==='repair'){const errors=diagnose(state);if(!errors.length){openDialog('Проверка структуры данных','<div class="notice">Проблем не найдено. Ничего исправлять не нужно.</div>')}else{openDialog('Устранение проблем','<p>Будут обработаны только эти записи:</p><ul class="diagnostic-list">'+errors.map(item=>'<li>'+e(item)+'</li>').join('')+'</ul><p class="small-note">Перед продолжением рекомендуется скачать резервную копию.</p>',()=>commit(repair(state),'Проблемы устранены'));$('#modal button[type=submit]').textContent='Устранить проблемы'}}
  else if(action==='reset')confirmDialog('Очистка данных','Все данные новой версии на этом устройстве будут удалены. Скачайте резервную копию перед очисткой.',async()=>{await commit(defaults(),'Данные очищены');ui.orgId='';ui.projId='';render()});
  else if(action==='view-file')await viewFile(id);
  else if(action==='download-file'){const x=state.files.find(v=>v.id===id);if(x&&/^data:[^,]*;base64,/.test(x.data)){const raw=atob(x.data.split(',')[1]),bytes=Uint8Array.from(raw,c=>c.charCodeAt(0));download(new Blob([bytes],{type:x.type||'application/octet-stream'}),x.name)}else if(x?.storagePath){const a=document.createElement('a');a.href=await resolveCloudMediaUrl(x);a.target='_blank';a.rel='noopener';a.download=x.name;a.click()}else throw Error('Файл недоступен')}
