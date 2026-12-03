@@ -57,11 +57,10 @@ export function quickCreate(state,u,kind,day,onSave){
  openDialog(labels[kind],body,async data=>{
   if(!validDate(data.date))throw Error('Проверьте дату');
   const existing=topics.find(t=>t.id===data.topicId);if(kind!=='topic'&&data.topicId&&!existing)throw Error('Тема не найдена');
-  if(kind==='shoot'&&!data.topicId){if(!data.sceneTitle?.trim())throw Error('Укажите, что нужно снять');const next=structuredClone(state);next.shoots.push({id:uid(),projId:u.projId,title:data.sceneTitle.trim(),date:data.date||'',time:data.time||'',place:'',desc:data.shots||'',status:'Запланирована'});await onSave(next,kind);return;}
+  if(kind!=='topic'&&!existing)throw Error('Сначала выберите тему');
   const chosenWorks=kind==='topic'?[...document.querySelectorAll('#modal input[name=workIds]:checked')].map(x=>x.value):[];
   const chosenPlatforms=kind==='topic'?[...document.querySelectorAll('#modal input[name=platforms]:checked')].map(x=>x.value):[];
-  const topic=kind==='topic'?topicFromWizard(state,u,data,chosenWorks,chosenPlatforms):existing?structuredClone(existing):newTopic(u.projId);
-  if(kind!=='topic'&&!existing){if(!data.newTitle?.trim())throw Error('Введите название темы');topic.title=data.newTitle.trim();topic.folderIds=u.folderId?[u.folderId]:[];}
+  const topic=kind==='topic'?topicFromWizard(state,u,data,chosenWorks,chosenPlatforms):structuredClone(existing);
   if(kind==='shoot'){if(!data.sceneTitle?.trim())throw Error('Укажите, что нужно снять');topic.scenes.push({id:uid(),title:data.sceneTitle.trim(),shots:data.shots||'',date:data.date||'',deadline:'',filmed:false,beforeWork:false,workIds:[]});}
   if(kind==='post'){if(!platforms[data.platform]?.includes(data.format))throw Error('Выберите площадку и формат');topic.variants.push({id:uid(),platform:data.platform,format:data.format,date:data.date||'',time:data.time||'',text:data.text||'',ready:'Черновик',link:''});}
   await onSave(saveTopic(state,topic,{orgId:state.projects.find(x=>x.id===u.projId)?.orgId||'',projId:u.projId}),kind);
