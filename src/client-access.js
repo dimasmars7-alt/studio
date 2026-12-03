@@ -1,6 +1,6 @@
 import {cloudConfig} from './cloud-config.js';
 import {escape as escapeHtml} from './ui.js?v=20261127-time4';
-import {shell,calendar,tasks,content as plannerContent,portfolio,shootList,monthGrid} from './views.js?v=20261201-project-layout1';
+import {shell,calendar,tasks,portfolio,shootList,monthGrid} from './views.js?v=20261201-project-layout1';
 import {view as plannerWorkspaceView} from './planner-view.js?v=20261130-projectflow2';
 import {dateKey,pretty} from './model.js?v=20261130-account21';
 import {generalShoots} from './project-colors.js?v=20261127-brand43';
@@ -162,7 +162,7 @@ function render(message=''){
  else if(activeSection==='account')body=projectPage(state,data);
  else if(activeSection==='cal')body=calendar(state,ui);
  else if(activeSection==='tasks')body=tasks(state,ui);
- else if(activeSection==='content')body=permissions.includes('content')?clientPlanningMarkup(state,permissions):plannerContent(state,ui)+(permissions.includes('comments')?commentsPanel(data):'');
+ else if(activeSection==='content')body=permissions.includes('content')?clientPlanningMarkup(state,permissions):'';
  else if(activeSection==='portfolio')body=portfolio(state,ui);
  if(message)body='<p role="status" class="invite-message client-notice">'+escapeHtml(message)+'</p>'+body;
  root.innerHTML=readonlyShell(state,body);
