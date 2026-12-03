@@ -1,3 +1,4 @@
+// Client portal entrypoint.
 import {cloudConfig} from './cloud-config.js';
 import {escape as escapeHtml} from './ui.js?v=20261127-time4';
 import {shell,calendar,tasks,portfolio,shootList,monthGrid} from './views.js?v=20261201-project-layout1';
