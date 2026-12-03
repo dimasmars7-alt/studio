@@ -46,8 +46,9 @@ function invitationError(error){
 
 async function finishInvitation(){
   const result=await acceptOrganizationInvitation(token);
-  const available=Object.entries(result.access||{}).filter(([,enabled])=>enabled).map(([key])=>accessNames[key]).filter(Boolean);
-  root.innerHTML='<section class="invite-card invite-success"><span class="invite-check">✓</span><span class="eyebrow">ДОСТУП ПОДКЛЮЧЁН</span><h1>'+e(result.organization_name||'Организация')+'</h1><p>Ваша роль: '+e(result.job_title||'Представитель организации')+'. Вам доступны отмеченные владельцем разделы:</p><div class="invite-access-list">'+(available.map(name=>'<span>'+e(name)+'</span>').join('')||'<span>Разделы пока не открыты</span>')+'</div><p>В личном кабинете нажмите «Загрузить материалы», чтобы открыть данные организации.</p><a class="invite-link" href="./index.html#account">Перейти в личный кабинет</a></section>';
+  root.innerHTML='<section class="invite-card invite-success"><span class="invite-check">✓</span><span class="eyebrow">ДОСТУП ПОДКЛЮЧЁН</span><h1>'+e(result.organization_name||'Организация')+'</h1><p>Открываем ваш личный кабинет TARUSOV Planner…</p></section>';
+  setTimeout(()=>location.replace('./index.html?fromInvite=1#account'),250);
 }
 
 render();
+

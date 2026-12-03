@@ -6,7 +6,7 @@ const accessItems=[['projects','Проекты','Карточка выбранн
 const defaultAccess=()=>Object.fromEntries(accessItems.map(([key])=>[key,true]));
 const roleLabel={owner:'Владелец',photographer:'Команда продакшена',director:'Представитель организации',observer:'Наблюдатель'};
 const formatDate=value=>value?new Date(value).toLocaleDateString('ru-RU',{day:'numeric',month:'long'}):'';
-const durationLabel=days=>days===1?'1 день':days===365?'1 год':`${days} дней`;
+const durationLabel=days=>days===0?'Постоянный доступ':days===1?'1 день':days===365?'1 год':`${days} дней`;
 const safeAccess=value=>Object.fromEntries(accessItems.map(([key])=>[key,value?.[key]===true]));
 const accessForm=(value=defaultAccess())=>'<fieldset class="org-access-choices"><legend>Что будет доступно</legend><p>Нажмите на разделы, которые участник сможет открыть.</p>'+accessItems.map(([key,label,description])=>'<label class="org-access-choice"><input type="checkbox" name="access_'+key+'"'+(value[key]?' checked':'')+'><span class="org-access-check" aria-hidden="true">✓</span><span><strong>'+label+'</strong><small>'+description+'</small></span><span class="org-access-state">'+(value[key]?'Включено':'Выключено')+'</span></label>').join('')+'</fieldset>';
 const readAccess=data=>Object.fromEntries(accessItems.map(([key])=>[key,data['access_'+key]===true||data['access_'+key]==='on']));
@@ -56,7 +56,7 @@ function showDemoClient(dataset,invite,codeStep=false){
    }
    invite.status='accepted';
    invite.claimed_at=new Date().toISOString();
-   invite.access_expires_at=new Date(Date.now()+Number(invite.access_days||30)*86400000).toISOString();
+   invite.access_expires_at=Number(invite.access_days??30)===0?null:new Date(Date.now()+Number(invite.access_days??30)*86400000).toISOString();
    setTimeout(()=>showDemoClient(dataset,invite),0);
   });
  document.querySelector('#modal button[type=submit]').textContent=needsCode?'Открыть доступ':'Перейти в кабинет';
@@ -121,7 +121,7 @@ async function openClientAccess(dataset){
   const permissions=accessSummary(Object.fromEntries(invite.permissions.map(key=>[key,true]))).join(', ');
   const actions=data+' data-invite-id="'+e(invite.id)+'" data-permissions="'+e(JSON.stringify(invite.permissions))+'"';
   const active=isActive(invite);
-  const details=[invite.scope==='organization'?'Вся организация':invite.project||'Проект недоступен',labels[invite.status],invite.with_code?'С кодом':'',invite.status==='accepted'&&invite.access_expires_at?'Доступ до '+formatDate(invite.access_expires_at):invite.status==='open'?'Доступ '+durationLabel(invite.access_days||30):'',active?permissions:''];
+ const details=[invite.scope==='organization'?'Вся организация':invite.project||'Проект недоступен',labels[invite.status],invite.with_code?'С кодом':'',invite.status==='accepted'&&invite.access_expires_at?'Доступ до '+formatDate(invite.access_expires_at):invite.status==='accepted'&&!invite.access_expires_at?'Постоянный доступ':invite.status==='open'?'Доступ '+durationLabel(invite.access_days??30):'',active?permissions:''];
   return '<article class="org-access-invite"><div><strong>'+e(invite.label||'Представитель')+'</strong>'+
    '<small>'+e(details.filter(Boolean).join(' · '))+'</small></div>'+
    (active?b('org-invite-client-update','Изменить права',actions)+b('org-invite-client-revoke','Отозвать',actions):'')+
@@ -132,7 +132,7 @@ async function openClientAccess(dataset){
  const history=directory.invitations.filter(invite=>!isActive(invite));
  openDialog('Клиентский доступ · '+dataset.organizationName,
   (isClientInvitationPreview()?'<p class="small-note">Предпросмотр · ссылки и данные демонстрационные</p>':'')+
-  '<div class="org-access-callout"><p>Одноразовая ссылка предназначена для входа в личный кабинет клиента: после перехода клиент увидит только разрешённый проект или организацию и выбранные разделы. Сама ссылка действует 24 часа; срок доступа в кабинет задаётся при создании. Для защиты можно включить код и передать его отдельно.</p></div>'+
+  '<div class="org-access-callout"><p>Постоянная ссылка предназначена для входа в личный кабинет клиента: после перехода клиент увидит только разрешённый проект или организацию и выбранные разделы. При каждом новом входе клиент вводит персональный код. Доступ можно отозвать в любой момент.</p></div>'+
   '<section class="org-access-section"><header><h3>Активный доступ и приглашения</h3>'+
   (directory.projects.length?b('org-invite-client-new','＋ Создать ссылку',data,'primary'):'')+'</header>'+
   (directory.projects.length?'':'<p class="org-access-empty">Создайте активный проект и синхронизируйте организацию с облаком.</p>')+
@@ -163,15 +163,13 @@ export async function handleOrganizationAccessAction(action,dataset={}){
    field('label','Подпись доступа — имя клиента или компании','','text',null,true)+
    field('scope','Куда дать доступ','project','text',[['project','Один проект'],['organization','Вся организация']],true)+
    '<p class="small-note" data-client-scope-note>Клиент увидит выбранный проект.</p><div data-client-project-field>'+field('project','Проект','','text',projectOptions,true)+'</div>'+accessForm(safeAccess({}))+
-   field('accessDays','Срок доступа после принятия ссылки','30','text',[
-    ['1','1 день'],['7','7 дней'],['30','30 дней'],['90','90 дней'],['365','1 год']
-   ],true)+
-   '<label class="org-access-choice"><input type="checkbox" name="withCode"><span class="org-access-check" aria-hidden="true">✓</span><span><strong>Требовать код приглашения</strong><small>Передайте код отдельно от ссылки.</small></span><span class="org-access-state">Выключено</span></label>',async form=>{
+   field('accessDays','Срок доступа','0','text',[['0','Постоянный доступ']],true)+
+   '<div class="org-access-callout"><strong>Персональный код обязателен</strong><p>Ссылка будет работать постоянно, но при каждом новом входе клиент введёт код, который вы передадите отдельно.</p></div>',async form=>{
     const permissions=Object.entries(readAccess(form)).filter(([,enabled])=>enabled).map(([key])=>key);
     if(!permissions.length)throw Error('Включите хотя бы один раздел.');
-    const accessDays=Number(form.accessDays||30);
-    if(![1,7,30,90,365].includes(accessDays))throw Error('Выберите срок доступа.');
-    const withCode=form.withCode==='on',scope=form.scope==='organization'?'organization':'project';
+    const accessDays=Number(form.accessDays??0);
+    if(![0,1,7,30,90,365].includes(accessDays))throw Error('Выберите срок доступа.');
+    const withCode=true,scope=form.scope==='organization'?'organization':'project';
     const demoMode=isClientInvitationPreview();
     let demoEntry;
     let created;
@@ -187,19 +185,40 @@ export async function handleOrganizationAccessAction(action,dataset={}){
     const url=new URL('./client-access.html',location.href);
     url.hash='invite='+encodeURIComponent(created.token);
     const code=created.code?.match(/.{1,4}/g).join('-');
+    const selectedProject=projects.find(item=>item.id===form.project);
+    const destination=scope==='organization'?'рабочее пространство организации «'+dataset.organizationName+'»':'проект «'+(selectedProject?.name||'выбранный проект')+'»';
+    const inviteMessage=['Здравствуйте, '+String(form.label||'коллега').trim()+'!','',
+      'Для вас открыт персональный доступ в TARUSOV Planner.',
+      'Вы сможете открыть '+destination+' и доступные материалы проекта.', '',
+      'Ссылка для входа:',url.href,'',
+      'Персональный код: '+(code||'будет передан отдельно'),'','',
+      'Как войти:',
+      '1. Откройте ссылку.',
+      '2. Введите персональный код.',
+      '3. Откройте личный кабинет TARUSOV Planner.', '',
+      'Ссылка постоянная. Доступ можно закрыть по запросу.', '',
+      'С уважением, TARUSOV Planner'].join('\n');
     setTimeout(()=>{
      openDialog('Личная ссылка готова',
-      (demoMode?'<p class="small-note">Это демонстрация. В опубликованной версии ссылка открывает клиентский кабинет.</p><p>Доступ после принятия: '+durationLabel(accessDays)+'. Ссылка действует 24 часа.</p>'+
+       (demoMode?'<p class="small-note">Это демонстрация. В опубликованной версии ссылка открывает клиентский кабинет.</p><p>Доступ: '+durationLabel(accessDays)+'. Для входа нужен персональный код.</p>'+ 
        b('org-invite-client-demo-client','Посмотреть как клиент',organizationData(dataset)+' data-invite-id="'+e(demoEntry.id)+'"','primary'):
-       field('inviteLink','Ссылка для представителя',url.href)+
-       '<p class="small-note">Ссылка действует 24 часа и используется один раз. После принятия доступ сохранится на '+durationLabel(accessDays)+'.</p>'+
+       field('inviteLink','Постоянная ссылка для клиента',url.href)+
+       '<p class="small-note">Ссылка не сгорает. При каждом новом входе клиент вводит персональный код. Доступ можно отозвать в любой момент.</p>'+ 
        '<button type="button" class="primary" id="copy-client-invite">Копировать ссылку</button>')+
       (code?field('inviteCode','Код приглашения',code)+'<p class="small-note">Скопируйте код сейчас и передайте его отдельно от ссылки. Позже код нельзя будет посмотреть.</p>'+
       '<button type="button" id="copy-client-code">Копировать код</button>':'')+
+      field('inviteMessage','Готовое сообщение клиенту',inviteMessage,'textarea')+
+      '<button type="button" class="primary" id="copy-client-message">Скопировать всё сообщение</button>'+ 
       b('org-invite-client-open','К приглашениям',organizationData(dataset)),null);
      const linkInput=document.querySelector('#modal [name=inviteLink]');
      if(linkInput)linkInput.readOnly=true;
+     const messageInput=document.querySelector('#modal [name=inviteMessage]');
+     if(messageInput)messageInput.readOnly=true;
      document.querySelector('#copy-client-invite')?.addEventListener('click',()=>copyText(url.href));
+     document.querySelector('#copy-client-message')?.addEventListener('click',async()=>{
+      try{await navigator.clipboard.writeText(inviteMessage);toast('Сообщение скопировано')}
+      catch{messageInput?.focus();messageInput?.select();toast('Текст выделен — скопируйте его')}
+     });
      if(code){
       const input=document.querySelector('#modal [name=inviteCode]');
       input.readOnly=true;
@@ -318,3 +337,4 @@ function bindAccessToggleFeedback(){
 
 function copyText(value){if(navigator.clipboard?.writeText){navigator.clipboard.writeText(value).then(()=>toast('Ссылка скопирована')).catch(()=>fallbackCopy(value));return;}fallbackCopy(value)}
 function fallbackCopy(value){const input=document.querySelector('#modal [name=inviteLink]');if(input){input.value=value;input.select();toast('Выделите ссылку и скопируйте её');return;}toast('Не удалось скопировать ссылку')}
+

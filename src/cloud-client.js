@@ -161,7 +161,7 @@ export async function listClientInvitations(organizationId){
  });
 }
 
-export async function createClientInvitation(organizationId,projectId,label,permissions,withCode,accessDays=30,scope='project'){
+export async function createClientInvitation(organizationId,projectId,label,permissions,withCode=true,accessDays=0,scope='project'){
  return api('/rest/v1/rpc/client_create_invitation',{
   method:'POST',cache:'no-store',body:JSON.stringify({
    p_org:organizationId,p_project:projectId,p_label:label,p_permissions:permissions,p_with_code:withCode,p_access_days:accessDays,p_scope:scope
@@ -256,3 +256,4 @@ export async function getPublicCatalog(shareToken){
  if(!catalog||!Array.isArray(catalog.projects))throw Error('Публичная ссылка не найдена или отключена');
  return catalog;
 }
+

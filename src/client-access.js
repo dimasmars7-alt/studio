@@ -13,6 +13,7 @@ const labels={projects:'Проекты',shoots:'Съёмки и расписан
 let sessions=[];
 let busy=false;
 let rows=[];
+let identityRows=[];
 let activeSection='home';
 let activeProject='';
 let clientPlannerTab='plan';
@@ -67,8 +68,9 @@ function makeState(){
  const topics=merge('topics'),works=merge('works');
  const project=projects.find(item=>item.id===activeProject);
  const organization={id:organizationId,name:organizationName,type:'organization',ownerName:rows[0]?.owner_name||selectedData.ownerName||'',description:'Рабочее пространство организации'};
+ const clientName=rows[0]?.client_name||identityRows.find(row=>row.project_id===project?.id)?.client_name||'';
  const ownerName=rows[0]?.owner_name||selectedData.ownerName||organization.ownerName||'Даниил';
- const profile={name:ownerName,org:organizationName,email:'',canViewControlCenter:false};
+ const profile={name:clientName||ownerName,org:organizationName,email:'',canViewControlCenter:false};
  const state={
   version:2,orgs:[organization],projects,shoots:merge('shoots'),tasks:merge('tasks'),posts:merge('posts'),
   links:merge('links'),files:merge('files'),gear:[],gearCats:[],portfolio:merge('portfolio'),portCats:[],finances:[],
@@ -82,7 +84,7 @@ function makeState(){
  if(permissions.some(permission=>['content','publications','comments'].includes(permission)))allowed.push('content');
  if(permissions.includes('projects')&&state.portfolio.length)allowed.push('portfolio');
  ui.allowedSections=allowed;ui.orgId=organizationId;ui.projId=activeProject;
- return {state,permissions,selectedData,ownerName,organizationName};
+ return {state,permissions,selectedData,ownerName,clientName,organizationName};
 }
 function greeting(name){
  const hour=new Date().getHours();
@@ -152,11 +154,11 @@ function readonlyShell(state,body){
  return html;
 }
 function render(message=''){
- if(!rows.length){root.innerHTML='<main class="invite-card"><span class="eyebrow">TARUSOV PLANNER</span><h1>Кабинет клиента</h1>'+(message?'<p role="status" class="invite-message">'+escapeHtml(message)+'</p>':'')+'<p class="client-empty">'+(sessions.length?'Не удалось загрузить доступные проекты.':'Откройте личную ссылку-приглашение, чтобы войти в кабинет.')+'</p></main>';return;}
- const {state,permissions,selectedData,ownerName}=makeState();
+ if(!rows.length){root.innerHTML='<main class="invite-card"><span class="eyebrow">TARUSOV PLANNER</span><h1>Кабинет клиента</h1>'+(message?'<p role="status" class="invite-message">'+escapeHtml(message)+'</p>':'')+'<p class="client-empty">'+(sessions.length?'Не удалось загрузить доступные проекты.':'Откройте личную ссылку-приглашение, чтобы войти в кабинет.')+'</p>'+(sessions.length?'<button type="button" class="primary" data-client-action="retry">Повторить загрузку</button>':'')+'</main>';return;}
+ const {state,permissions,selectedData,ownerName,clientName}=makeState();
  const project=state.projects.find(item=>item.id===activeProject),data=project?(rows.find(row=>projectId(row)===project.id)?.data||{}):selectedData;
  let body='';
- if(activeSection==='home')body=homePage(state,ownerName);
+ if(activeSection==='home')body=homePage(state,clientName||ownerName);
  else if(activeSection==='account')body=projectPage(state,data);
  else if(activeSection==='cal')body=calendar(state,ui);
  else if(activeSection==='tasks')body=tasks(state,ui);
@@ -191,7 +193,14 @@ async function hydrateClientMedia(state){
 }
 async function loadAccess(message=''){
  sessions=readSessions();
- rows=sessions.length?await post('/rest/v1/rpc/client_portal_data',{p_sessions:sessions}):[];
+ if(sessions.length){
+  const [portal,identity]=await Promise.all([
+   post('/rest/v1/rpc/client_portal_data',{p_sessions:sessions}),
+   post('/rest/v1/rpc/client_portal_identity',{p_sessions:sessions}),
+  ]);
+  rows=portal||[];identityRows=identity||[];
+  rows=rows.map(row=>({...row,client_name:identityRows.find(item=>item.project_id===projectId(row))?.client_name||''}));
+ }else{rows=[];identityRows=[];}
  if(sessions.length&&!rows?.length){sessions=[];saveSessions();message=message||'Доступ истёк или его отозвал владелец. Попросите новую ссылку.';}
  if(rows?.length&&!rows.some(row=>projectId(row)===activeProject))activeProject=projectId(rows[0]);
  render(message);
@@ -203,6 +212,7 @@ async function claimInvite(code=''){
   const result=await post('/rest/v1/rpc/client_claim_invitation',{p_token:token,p_code:code});
   if(!result?.session)throw Error('Не удалось открыть приглашение.');
   sessions=readSessions();sessions.push(result.session);saveSessions();sessionStorage.removeItem(inviteKey);
+  activeProject='';activeSection='home';clientTopicId='';
   await loadAccess('Приглашение принято. Кабинет сохранён в этом браузере.');
  }catch(error){
   if(error.message==='INVITATION_CODE_REQUIRED'||error.message==='INVITATION_CODE_INVALID'){
@@ -223,6 +233,7 @@ root.addEventListener('click',async event=>{
  const section=event.target.closest('[data-action="navigate"]')?.dataset.section;
  if(section&&ui.allowedSections.includes(section)){activeSection=section;ui.section=section;ui.query='';ui.projId=activeProject;render();return;}
  const action=event.target.closest('[data-client-action]')?.dataset.clientAction;
+ if(action==='retry'&&!busy){busy=true;try{await loadAccess()}catch(error){render(error.message)}finally{busy=false}return;}
  if(action==='logout'&&!busy){
   busy=true;
   try{const tokens=readSessions();await Promise.all(tokens.map(token=>post('/rest/v1/rpc/client_close_session',{p_session:token}).catch(()=>{})));sessions=[];rows=[];saveSessions();for(const url of clientMediaUrls.values())URL.revokeObjectURL(url);clientMediaUrls.clear();render('Вы вышли из кабинета на этом устройстве.');}
@@ -264,3 +275,4 @@ root.addEventListener('submit',async event=>{
  try{await claimInvite(String(new FormData(event.target).get('code')||''))}catch(error){root.innerHTML='<main class="invite-card"><h1>Кабинет клиента</h1><p role="status" class="invite-message">'+escapeHtml(error.message)+'</p><form id="invitation-code"><label>Код из приглашения<input name="code" required maxlength="30" autocomplete="one-time-code"></label><button type="submit" class="primary">Открыть доступ</button></form></main>'}finally{busy=false}
 });
 initialize().catch(error=>render(error.message));
+

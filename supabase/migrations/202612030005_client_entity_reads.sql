@@ -39,7 +39,7 @@ returns jsonb language sql stable security definer set search_path = public as $
     'works',case when 'content'=any(p_permissions) then coalesce((select jsonb_agg(coalesce(nullif(w.app_data,'{}'::jsonb),jsonb_build_object('id',w.id::text,'projId',p_project,'name',w.name,'description',w.description,'status',w.status)) order by w.name) from public.project_works w where w.organization_id=p_org and w.project_id::text=p_project and w.deleted_at is null),'[]'::jsonb) else '[]'::jsonb end,
     'posts','[]'::jsonb,
     'publicationVariants',case when 'publications'=any(p_permissions) then coalesce((select jsonb_agg(jsonb_build_object('topic',t.title,'variants',coalesce(t.app_data->'variants','[]'::jsonb)) order by t.title) from public.topics t where t.organization_id=p_org and t.project_id::text=p_project and t.deleted_at is null and jsonb_array_length(coalesce(t.app_data->'variants','[]'::jsonb))>0),'[]'::jsonb) else '[]'::jsonb end,
-    'approvals',case when 'comments'=any(p_permissions) then coalesce((select jsonb_agg(jsonb_build_object('topic',t.title,'status',coalesce(t.app_data->>'approval',t.approval_status::text),'note',coalesce(t.app_data->>'approvalNote',t.approval_note)) order by t.title) from public.topics t where t.organization_id=p_org and t.project_id::text=p_project and t.deleted_at is null and (nullif(t.app_data->>'approvalNote','') is not null or t.approval_status::text<>'draft'),'[]'::jsonb) else '[]'::jsonb end
+    'approvals',case when 'comments'=any(p_permissions) then coalesce((select jsonb_agg(jsonb_build_object('topic',t.title,'status',coalesce(t.app_data->>'approval',t.approval_status::text),'note',coalesce(t.app_data->>'approvalNote',t.approval_note)) order by t.title) from public.topics t where t.organization_id=p_org and t.project_id::text=p_project and t.deleted_at is null and (nullif(t.app_data->>'approvalNote','') is not null or t.approval_status::text<>'draft')),'[]'::jsonb) else '[]'::jsonb end
   );
 $$;
 
@@ -78,3 +78,4 @@ drop policy if exists client_invitation_media_read on storage.objects;
 create policy client_invitation_media_read on storage.objects for select to anon,authenticated using (bucket_id='project-media' and public.client_can_read_project_media(name));
 
 commit;
+
