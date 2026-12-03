@@ -6,7 +6,7 @@ import {markLocalSaved} from './storage-status.js';
 import {escape as e,field,timeField,openDialog,toast,safeUrl,button as b,empty} from './ui.js?v=20261127-time4';
 import * as views from './views.js?v=20261203-password1';
 import {templates} from './planning.js?v=20261127-time2';
-import {cloudInitialize,queueCloudSync,hydrateCloudImages,resolveCloudMediaUrl,cloudStatus,restoreCloudState} from './cloud-sync.js?v=20261203-password1';
+import {cloudInitialize,queueCloudSync,hydrateCloudImages,resolveCloudMediaUrl,cloudStatus,restoreCloudState} from './cloud-sync.js?v=20261203-cloudrestore2';
 import {handleCloudAction,openPasswordRecoveryDialog} from './cloud-ui.js?v=20261203-password1';
 import {openOrganizationAccess,handleOrganizationAccessAction,isClientInvitationPreview} from './organization-access.js?v=20261203-password1';
 import {removeMilenaDemo} from './milena-project.js?v=20261130-projectflow2';
