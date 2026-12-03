@@ -101,7 +101,7 @@ export async function restoreCloudState(input){
 
 export function queueCloudSync(state,onUpdated){
  if(!authState().signedIn||!Object.keys(readObject(mapKey)).length)return;
- clearTimeout(timer);if(localStorage.getItem(conflictPauseKey)==='1')return;const snapshot=structuredClone(state);timer=setTimeout(()=>{if(localStorage.getItem(conflictPauseKey)==='1')return;pushCloudState(snapshot).then(onUpdated).catch(()=>{})},900);
+ clearTimeout(timer);try{if(localStorage.getItem(conflictPauseKey)==='1')return}catch{}const snapshot=structuredClone(state);timer=setTimeout(()=>{try{if(localStorage.getItem(conflictPauseKey)==='1')return}catch{}pushCloudState(snapshot).then(onUpdated).catch(()=>{})},900);
 }
 
 export async function resolveCloudMediaUrl(file){
@@ -114,3 +114,4 @@ export async function resolveCloudMediaUrl(file){
 export function hydrateCloudImages(root,state){
  root.querySelectorAll('[data-cloud-file]').forEach(node=>{const file=state.files.find(item=>item.id===node.dataset.cloudFile);if(!file||node.dataset.cloudLoading)return;node.dataset.cloudLoading='1';resolveCloudMediaUrl(file).then(url=>{node.src=url;node.hidden=false}).catch(()=>{node.hidden=true})});
 }
+
