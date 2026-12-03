@@ -1,4 +1,5 @@
 .material-page:has(.tev-editor){max-width:1800px;margin:auto;padding:22px 28px 44px;background:#f5f9ff}
+.material-page:has(.tev-editor) .tev-header .tev-title h1{color:#fff!important;text-shadow:0 1px 4px rgba(0,0,0,.45)}
 .material-page .tev-editor{width:100%;max-width:none;border:0;border-radius:0;background:transparent;box-shadow:none;color:#101a48;font-size:14px}
 .tev-editor .ui-icon{width:18px;height:18px;vertical-align:-4px}.tev-stat-icon .ui-icon{width:23px;height:23px}
 .tev-editor .editor-body{padding:0;overflow:visible;background:transparent}
