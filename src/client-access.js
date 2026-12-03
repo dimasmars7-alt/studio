@@ -17,7 +17,7 @@ let activeSection='home';
 let activeProject='';
 let clientPlannerTab='plan';
 let clientTopicId='';
-let ui={section:'home',date:dateKey(),calMode:'month',calFilter:'all',orgId:'',projId:'',archive:false,query:'',taskFilter:'all',postTab:'cal',postDate:dateKey(),postStatus:'',portCat:'',gearCat:'',allowedSections:[]};
+let ui={section:'home',date:dateKey(),calMode:'month',calFilter:'all',orgId:'',projId:'',archive:false,query:'',taskFilter:'all',portCat:'',gearCat:'',allowedSections:[]};
 
 async function post(path,body){
  const response=await fetch(cloudConfig.supabaseUrl+path,{
@@ -244,8 +244,6 @@ root.addEventListener('click',async event=>{
  if(period){const date=new Date(ui.date+'T12:00:00');if(period==='cal-today')ui.date=dateKey();else date.setMonth(date.getMonth()+(period==='cal-next'?1:-1)),ui.date=dateKey(date);render();return;}
  const taskFilter=event.target.closest('[data-action="task-filter"]')?.dataset.filter;
  if(taskFilter){ui.taskFilter=taskFilter;render();return;}
- const tab=event.target.closest('[data-action="post-tab"]')?.dataset.tab;
- if(tab){ui.postTab=tab;render();return;}
  const day=event.target.closest('[data-action="day"]')?.dataset.date;
  if(day){ui.date=day;ui.calMode='day';activeSection='cal';ui.section='cal';render();return;}
 });
@@ -256,7 +254,6 @@ root.addEventListener('change',event=>{
  if(event.target.matches('[data-control="calFilter"]')){ui.calFilter=event.target.value;render();return;}
  if(event.target.matches('[data-control="orgId"]')){render();return;}
  if(event.target.matches('[data-control="projId"]')){activeProject=event.target.value||activeProject;ui.projId=activeProject;render();return;}
- if(event.target.matches('[data-control="postStatus"]')){ui.postStatus=event.target.value;render();return;}
 });
 root.addEventListener('input',event=>{
  if(event.target.matches('[data-control="query"]')){ui.query=event.target.value;const cursor=event.target.selectionStart;render();const field=root.querySelector('[data-control="query"]');field?.focus();field?.setSelectionRange(cursor,cursor);}
