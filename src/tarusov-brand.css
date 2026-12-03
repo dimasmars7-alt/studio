@@ -18,6 +18,99 @@
  color-scheme:dark;
 }
 
+/* Final unified skin for the whole content plan.  This intentionally wins over
+   the legacy blue editor styles without changing the legacy data layer. */
+.reference-shell,
+.material-page:has(.tev-editor){
+  --planner-purple:#c86f4a!important;
+  --planner-blue:#c86f4a!important;
+  --planner-green:#4f8d78!important;
+  --planner-orange:#c86f4a!important;
+  --ink:#2b2521!important;
+  --muted:#806f65!important;
+  --line:#ded5cb!important;
+  --canvas:#f6efe8!important;
+  --accent:#c86f4a!important;
+  --accent-soft:#f7eee8!important;
+}
+.material-page:has(.tev-editor){background:#f6efe8!important;color:#2b2521!important}
+.material-page:has(.tev-editor) .tev-editor{color:#2b2521!important}
+.material-page:has(.tev-editor) .tev-title>span,
+.material-page:has(.tev-editor) .tev-title p,
+.material-page:has(.tev-editor) .tev-stat p,
+.material-page:has(.tev-editor) .tev-card-head>span,
+.material-page:has(.tev-editor) .tev-description,
+.material-page:has(.tev-editor) .tev-muted,
+.material-page:has(.tev-editor) .tev-empty,
+.material-page:has(.tev-editor) .tev-shot-row small,
+.material-page:has(.tev-editor) .tev-shot-row em,
+.material-page:has(.tev-editor) .tev-media-empty,
+.material-page:has(.tev-editor) .tev-work small{color:#806f65!important}
+.material-page:has(.tev-editor) .tev-header .tev-title h1{color:#fff!important;text-shadow:0 1px 4px rgba(0,0,0,.45)}
+.material-page:has(.tev-editor) .tev-title i{color:#c8a899!important}
+.material-page:has(.tev-editor) .tev-title em{color:#e7c29d!important}
+.material-page:has(.tev-editor) .tev-card h2,
+.material-page:has(.tev-editor) .tev-card h3,
+.material-page:has(.tev-editor) .tev-stat small,
+.material-page:has(.tev-editor) .tev-editor .field,
+.material-page:has(.tev-editor) .tev-editor label{color:#604c42!important}
+.material-page:has(.tev-editor) .tev-stat,
+.material-page:has(.tev-editor) .tev-card,
+.material-page:has(.tev-editor) .tev-section-bar{border-color:#ded5cb!important;background:#fffaf5!important;box-shadow:0 2px 14px rgba(75,48,36,.05)!important}
+.material-page:has(.tev-editor) .tev-editor input,
+.material-page:has(.tev-editor) .tev-editor select,
+.material-page:has(.tev-editor) .tev-editor textarea{border-color:#ded5cb!important;background:#fff!important;color:#2b2521!important;box-shadow:none!important}
+.material-page:has(.tev-editor) .tev-editor input:focus,
+.material-page:has(.tev-editor) .tev-editor select:focus,
+.material-page:has(.tev-editor) .tev-editor textarea:focus{border-color:#c86f4a!important;outline:2px solid #f1d8ca!important}
+.material-page:has(.tev-editor) .tev-editor button:not(.primary):not(.danger),
+.material-page:has(.tev-editor) .tev-editor .tev-tabs button{border-color:#ded5cb!important;background:#fffaf5!important;color:#604c42!important}
+.material-page:has(.tev-editor) .tev-editor button:not(.primary):not(.danger):hover,
+.material-page:has(.tev-editor) .tev-editor .tev-tabs button:hover{border-color:#c86f4a!important;background:#f7eee8!important;color:#8f5038!important}
+.material-page:has(.tev-editor) .tev-editor button.primary,
+.material-page:has(.tev-editor) .tev-editor .primary{border-color:#c86f4a!important;background:#c86f4a!important;color:#fff!important}
+.material-page:has(.tev-editor) .tev-editor button.danger{border-color:#e3c4b8!important;background:#fffaf5!important;color:#a34f3c!important}
+.material-page:has(.tev-editor) .tev-editor .tev-tabs{border-bottom-color:#ded5cb!important}
+.material-page:has(.tev-editor) .tev-editor .tev-tabs button.active{border-color:#c86f4a!important;background:#f7eee8!important;color:#8f5038!important}
+.material-page:has(.tev-editor) .tev-stat-icon{background:#f7eee8!important;color:#c86f4a!important}
+.material-page:has(.tev-editor) .tev-pill.blue{background:#f1e4dc!important;color:#8f5038!important}
+.material-page:has(.tev-editor) .tev-pill.amber{background:#fbefd8!important;color:#a86a1d!important}
+.material-page:has(.tev-editor) .tev-stage-label{background:#f1e4dc!important;color:#8f5038!important}
+.material-page:has(.tev-editor) .tev-media-stages>div:nth-child(2) .tev-stage-label{background:#fbefd8!important;color:#a86a1d!important}
+.material-page:has(.tev-editor) .tev-media-stages>div:nth-child(3) .tev-stage-label{background:#e5f2ec!important;color:#3e7d69!important}
+.material-page:has(.tev-editor) .tev-editor details,
+.material-page:has(.tev-editor) .tev-work,
+.material-page:has(.tev-editor) .tev-scene-list>div{border-color:#ded5cb!important;background:#fffaf5!important}
+.material-page:has(.tev-editor) .tev-edit-grid summary,
+.material-page:has(.tev-editor) .tev-card summary{color:#8f5038!important}
+.material-page:has(.tev-editor) .tev-script-intro{background:#f7eee8!important;color:#604c42!important}
+.material-page:has(.tev-editor) .tev-shot-row.active button,
+.material-page:has(.tev-editor) .tev-variant-list button.active{border-color:#c86f4a!important;background:#f7eee8!important}
+.material-page:has(.tev-editor) .tev-editor .tev-dashed{color:#8f5038!important;border-color:#c88a70!important}
+
+/* Calendar and overview controls use the same palette as the editor. */
+.reference-shell .reference-main,
+.reference-shell .reference-surface,
+.reference-shell .planner-zero-block + *,
+.reference-shell .content-week,
+.reference-shell .overview-week{color:#2b2521}
+.reference-shell .reference-tabs,
+.reference-shell .calendar-view-tabs{background:#f0e7df!important}
+.reference-shell .reference-tabs button,
+.reference-shell .calendar-view-tabs button,
+.reference-shell .calendar-filters button{color:#806f65!important;border-color:#ded5cb!important;background:#fffaf5!important}
+.reference-shell .reference-tabs button.active,
+.reference-shell .calendar-view-tabs button.active,
+.reference-shell .calendar-filters button.active{color:#fff!important;border-color:#c86f4a!important;background:#c86f4a!important}
+.reference-shell .month-day,
+.reference-shell .content-week-day{border-color:#ded5cb!important;background:#fffaf5!important}
+.reference-shell .month-day.outside{background:#f7f3ec!important}
+.reference-shell .today .day-number{background:#c86f4a!important;color:#fff!important}
+.reference-shell .month-event{background:#f7eee8!important;color:#604c42!important}
+.reference-shell .month-event small{color:#8f5038!important}
+.reference-shell .month-event.shoot{background:#e5f2ec!important}
+.reference-shell .month-event.deadline{background:#fbefd8!important}
+
 /* Tasks page: use the same project-first hero language as the content plan. */
 .workspace:has(.tasks-zero-block) .page-heading{display:none!important}
 .tasks-zero-block{position:relative;display:flex;align-items:flex-end;justify-content:space-between;gap:24px;min-height:214px;margin:-20px -24px 18px;padding:30px 34px 26px;overflow:hidden;border:1px solid rgba(217,181,140,.48);border-radius:18px;background:linear-gradient(90deg,rgba(8,11,13,.96) 0%,rgba(8,11,13,.86) 34%,rgba(8,11,13,.5) 68%,rgba(8,11,13,.72) 100%),url('./assets/content-plan-hero.png') center/cover no-repeat;color:var(--brand-white);box-shadow:0 14px 34px rgba(0,0,0,.16)}
