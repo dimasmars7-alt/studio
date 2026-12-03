@@ -8,6 +8,7 @@ import {getStorageStatus,markSyncing,markCloudSaved,markSyncError} from './stora
 const mapKey='tarusov-planner-cloud-organizations';
 const versionKey='tarusov-planner-cloud-versions';
 const lastSyncKey='tarusov-planner-cloud-last-sync';
+const conflictPauseKey='tarusov-planner-cloud-sync-conflict-paused';
 const uuidPattern=/^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 let runtime={phase:'idle',message:'',lastSync:(()=>{try{return localStorage.getItem(lastSyncKey)||''}catch{return ''}})(),members:[],profile:null},timer=null;
 const mediaUrls=new Map();
@@ -80,7 +81,7 @@ export async function pushCloudState(input){
    versions[cloudId]=Number(saved?.version||remote?.version||1);rememberOrganization(org.id,cloudId);writeObject(versionKey,versions);
   }
   writeObject(versionKey,versions);runtime.members=await listOrganizations();const lastSync=new Date().toISOString();try{localStorage.setItem(lastSyncKey,lastSync)}catch{}update({phase:'ready',message:'Данные синхронизированы',lastSync});markCloudSaved();return normalize(next);
- }catch(error){const conflict=error.code==='40001';update({phase:'error',message:conflict?'Конфликт версий: сначала восстановите свежие данные из облака':error.message});markSyncError(error,conflict);throw error}
+ }catch(error){const conflict=error.code==='40001';if(conflict){try{localStorage.setItem(conflictPauseKey,'1')}catch{}clearTimeout(timer)}update({phase:'error',message:conflict?'Конфликт версий: автосинхронизация приостановлена. Восстановите свежие данные из облака':error.message});markSyncError(error,conflict);throw error}
 }
 
 export async function restoreCloudState(input){
@@ -94,13 +95,13 @@ export async function restoreCloudState(input){
    versions[cloudId]=Number(remote.version||1);restored++;
   }
   if(!restored)throw Error('В облаке пока нет сохранённых данных');
-  writeObject(mapKey,map);writeObject(versionKey,versions);runtime.members=rows;const lastSync=new Date().toISOString();try{localStorage.setItem(lastSyncKey,lastSync)}catch{}update({phase:'ready',message:'Данные восстановлены из облака',lastSync});markCloudSaved();return normalize(next);
+  writeObject(mapKey,map);writeObject(versionKey,versions);try{localStorage.removeItem(conflictPauseKey)}catch{}runtime.members=rows;const lastSync=new Date().toISOString();try{localStorage.setItem(lastSyncKey,lastSync)}catch{}update({phase:'ready',message:'Данные восстановлены из облака',lastSync});markCloudSaved();return normalize(next);
  }catch(error){update({phase:'error',message:error.message});markSyncError(error,error.code==='40001');throw error}
 }
 
 export function queueCloudSync(state,onUpdated){
  if(!authState().signedIn||!Object.keys(readObject(mapKey)).length)return;
- clearTimeout(timer);const snapshot=structuredClone(state);timer=setTimeout(()=>pushCloudState(snapshot).then(onUpdated).catch(()=>{}),900);
+ clearTimeout(timer);try{if(localStorage.getItem(conflictPauseKey)==='1')return}catch{}const snapshot=structuredClone(state);timer=setTimeout(()=>{try{if(localStorage.getItem(conflictPauseKey)==='1')return}catch{}pushCloudState(snapshot).then(onUpdated).catch(()=>{})},900);
 }
 
 export async function resolveCloudMediaUrl(file){
