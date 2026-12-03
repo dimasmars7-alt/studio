@@ -1,6 +1,6 @@
 import {cloudConfigured} from './cloud-config.js';
 import * as cloudClient from './cloud-client.js?v=20261203-password1';
-import {authState,signIn,signUp,signOut,refreshSession,listOrganizations,claimOrganization,loadSnapshot,saveSnapshot,uploadMedia,createSignedMediaUrl,updateProfile,publishOrganizationCatalog,unpublishOrganizationCatalog,requestPasswordRecovery,consumePasswordRecovery,updatePassword,recordActivity,listActivity} from './cloud-client.js?v=20261203-password1';
+import {authState,signIn,signUp,signOut,refreshSession,listOrganizations,claimOrganization,loadSnapshot,uploadMedia,createSignedMediaUrl,updateProfile,publishOrganizationCatalog,unpublishOrganizationCatalog,requestPasswordRecovery,consumePasswordRecovery,updatePassword,recordActivity,listActivity} from './cloud-client.js?v=20261203-password1';
 import {organizationSnapshot,mergeOrganizationSnapshot} from './cloud-state.js';
 import {pushContentEntities,loadContentEntities,mergeLoadedContentEntities} from './cloud-entities.js';
 import {normalize} from './model.js?v=20261012-cloud1';
@@ -95,17 +95,10 @@ export async function pushCloudState(input){
  try{
   for(const org of next.orgs){
    const cloudId=cloudOrganizationId(org.id);await claimOrganization(cloudId,org.name);
-   const remote=await loadSnapshot(cloudId).catch(()=>null),known=versions[cloudId];
    const envelope=organizationSnapshot(next,org.id);await uploadSnapshotFiles(next,envelope,cloudId);
-   // Relational entities are now the primary cloud write. The snapshot below
-   // is retained only as a compatibility projection for existing client links.
+   // Relational entities are the only normal cloud write. The old snapshot is
+   // read only by the legacy restore fallback for pre-migration workspaces.
    await pushContentEntities(next,org.id,cloudId);
-   // Compatibility projection for old client links. A stale snapshot must not
-   // turn a successful entity sync into a failed save operation.
-   try{
-    const saved=savedRow(await saveSnapshot(cloudId,envelope,remote?Number(known||remote.version||0):0));
-    versions[cloudId]=Number(saved?.version||remote?.version||1);
-   }catch(error){if(![409,412].includes(error.status)&&error.code!=='40001')throw error;}
    rememberOrganization(org.id,cloudId);writeObject(versionKey,versions);
    const entries=auditRows(before,next,org.id,cloudId,auditReason);if(entries.length)try{await recordActivity(entries)}catch(error){if(![401,403].includes(error.status))throw error;}
   }
