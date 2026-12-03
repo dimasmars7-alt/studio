@@ -2,6 +2,7 @@ import {cloudConfigured} from './cloud-config.js';
 import * as cloudClient from './cloud-client.js?v=20261203-password1';
 import {authState,signIn,signUp,signOut,refreshSession,listOrganizations,claimOrganization,loadSnapshot,saveSnapshot,uploadMedia,createSignedMediaUrl,updateProfile,publishOrganizationCatalog,unpublishOrganizationCatalog,requestPasswordRecovery,consumePasswordRecovery,updatePassword} from './cloud-client.js?v=20261203-password1';
 import {organizationSnapshot,mergeOrganizationSnapshot} from './cloud-state.js';
+import {pushContentEntities,loadContentEntities,mergeLoadedContentEntities} from './cloud-entities.js';
 import {normalize} from './model.js?v=20261012-cloud1';
 import {getStorageStatus,markSyncing,markCloudSaved,markSyncError} from './storage-status.js';
 
@@ -74,11 +75,18 @@ export async function pushCloudState(input){
  try{
   for(const org of next.orgs){
    const cloudId=cloudOrganizationId(org.id);await claimOrganization(cloudId,org.name);
-   const remote=await loadSnapshot(cloudId),known=versions[cloudId];
-   if(remote&&known===undefined)throw Error('В облаке уже есть данные этой организации. Сначала восстановите их, чтобы не затереть изменения.');
+   const remote=await loadSnapshot(cloudId).catch(()=>null),known=versions[cloudId];
    const envelope=organizationSnapshot(next,org.id);await uploadSnapshotFiles(next,envelope,cloudId);
-   const saved=savedRow(await saveSnapshot(cloudId,envelope,remote?Number(known):0));
-   versions[cloudId]=Number(saved?.version||remote?.version||1);rememberOrganization(org.id,cloudId);writeObject(versionKey,versions);
+   // Relational entities are now the primary cloud write. The snapshot below
+   // is retained only as a compatibility projection for existing client links.
+   await pushContentEntities(next,org.id,cloudId);
+   // Compatibility projection for old client links. A stale snapshot must not
+   // turn a successful entity sync into a failed save operation.
+   try{
+    const saved=savedRow(await saveSnapshot(cloudId,envelope,remote?Number(known||remote.version||0):0));
+    versions[cloudId]=Number(saved?.version||remote?.version||1);
+   }catch(error){if(![409,412].includes(error.status)&&error.code!=='40001')throw error;}
+   rememberOrganization(org.id,cloudId);writeObject(versionKey,versions);
   }
   writeObject(versionKey,versions);runtime.members=await listOrganizations();const lastSync=new Date().toISOString();try{localStorage.setItem(lastSyncKey,lastSync)}catch{}update({phase:'ready',message:'Данные синхронизированы',lastSync});markCloudSaved();return normalize(next);
  }catch(error){const conflict=error.code==='40001';if(conflict){try{localStorage.setItem(conflictPauseKey,'1')}catch{}clearTimeout(timer)}update({phase:'error',message:conflict?'Конфликт версий: автосинхронизация приостановлена. Восстановите свежие данные из облака':error.message});markSyncError(error,conflict);throw error}
@@ -90,7 +98,15 @@ export async function restoreCloudState(input){
  try{
   const rows=await listOrganizations(),versions=readObject(versionKey),map=readObject(mapKey);let next=structuredClone(input),restored=0;
   for(const row of rows||[]){
-   const cloudId=row.organization_id,remote=await loadSnapshot(cloudId);if(!remote?.payload)continue;
+   const cloudId=row.organization_id;
+   const entities=await loadContentEntities(cloudId);
+   const hasEntities=Object.values(entities).some(items=>Array.isArray(items)&&items.length);
+   if(hasEntities){
+    let localOrg=next.orgs.find(item=>map[item.id]===cloudId)||next.orgs.find(item=>item.name===row.organizations?.name);
+    if(!localOrg){localOrg={id:crypto.randomUUID(),name:row.organizations?.name||'Организация',type:'organization'};next.orgs.push(localOrg);}
+    next=mergeLoadedContentEntities(next,localOrg.id,entities);map[localOrg.id]=cloudId;restored++;continue;
+   }
+   const remote=await loadSnapshot(cloudId);if(!remote?.payload)continue;
    next=mergeOrganizationSnapshot(next,remote.payload);const localId=remote.payload.organizationId||remote.payload.state?.orgs?.[0]?.id;if(localId)map[localId]=cloudId;
    versions[cloudId]=Number(remote.version||1);restored++;
   }

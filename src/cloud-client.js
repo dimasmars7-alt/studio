@@ -127,6 +127,12 @@ async function api(path,options={},retry=true){
  return parse(response);
 }
 
+// Used by the content-plan entity synchronizer. Keeping this wrapper here
+// reuses the same auth refresh and error handling as the rest of the cloud API.
+export async function cloudEntityRequest(path,options={}){
+ return api(path,{cache:'no-store',...options});
+}
+
 export async function listOrganizations(){
  return api('/rest/v1/organization_members?select=organization_id,role,status,job_title,access,organizations(id,name)&status=eq.active&order=created_at.asc');
 }
