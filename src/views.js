@@ -4,7 +4,7 @@ import {dateKey} from './model.js?v=20261130-account21';
 import {plannerState} from './planner-model.js?v=20261129-catalog1';
 import {escape as e,money,pretty,button as b,empty,badge,link} from './ui.js?v=20261012-cloud1';
 import {cloudSettingsCard,cloudIndicator,cloudAccountDashboard} from './cloud-ui.js?v=20261203-password1';
-import {cloudStatus} from './cloud-sync.js?v=20261203-cloudrestore2';
+import {cloudStatus} from './cloud-sync.js?v=20261203-cloudrestore3';
 import {projectWorkArea} from './account-project-work.js?v=20261201-project-works1';
 export const sections=[['home','◈','Главная'],['cal','▦','Календарь'],['content','▤','Контент-план'],['tasks','✓','Задачи'],['gear','▣','Снаряжение'],['portfolio','▧','Портфолио'],['account','◎','Аккаунт'],['control','▰','Центр управления'],['settings','⚙','Настройки']];
 const edit=(type,id)=>b('edit','Изменить','data-type="'+type+'" data-id="'+e(id)+'"')+b('delete','×','data-type="'+type+'" data-id="'+e(id)+'" aria-label="Удалить"','danger');

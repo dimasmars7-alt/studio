@@ -1,4 +1,4 @@
-import {authState,loadPlatformAdminDirectory} from './cloud-client.js?v=20261203-password1';
+import {authState,loadPlatformAdminDirectory} from './cloud-client.js?v=20261203-cloudretry1';
 import {escape as escapeHtml} from './ui.js?v=20261127-time4';
 
 const root = document.querySelector('#admin-root');

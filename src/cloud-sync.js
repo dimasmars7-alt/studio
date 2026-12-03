@@ -1,6 +1,6 @@
 import {cloudConfigured} from './cloud-config.js';
-import * as cloudClient from './cloud-client.js?v=20261203-password1';
-import {authState,signIn,signUp,signOut,refreshSession,listOrganizations,claimOrganization,loadSnapshot,saveSnapshot,uploadMedia,createSignedMediaUrl,updateProfile,publishOrganizationCatalog,unpublishOrganizationCatalog,requestPasswordRecovery,consumePasswordRecovery,updatePassword,recordActivity,listActivity} from './cloud-client.js?v=20261203-password1';
+import * as cloudClient from './cloud-client.js?v=20261203-cloudretry1';
+import {authState,signIn,signUp,signOut,refreshSession,listOrganizations,claimOrganization,loadSnapshot,saveSnapshot,uploadMedia,createSignedMediaUrl,updateProfile,publishOrganizationCatalog,unpublishOrganizationCatalog,requestPasswordRecovery,consumePasswordRecovery,updatePassword,recordActivity,listActivity} from './cloud-client.js?v=20261203-cloudretry1';
 import {organizationSnapshot,mergeOrganizationSnapshot} from './cloud-state.js';
 import {pushContentEntities,loadContentEntities,mergeLoadedContentEntities} from './cloud-entities.js';
 import {normalize} from './model.js?v=20261012-cloud1';
@@ -159,5 +159,4 @@ export async function resolveCloudMediaUrl(file){
 export function hydrateCloudImages(root,state){
  root.querySelectorAll('[data-cloud-file]').forEach(node=>{const file=state.files.find(item=>item.id===node.dataset.cloudFile);if(!file||node.dataset.cloudLoading)return;node.dataset.cloudLoading='1';resolveCloudMediaUrl(file).then(url=>{node.src=url;node.hidden=false}).catch(()=>{node.hidden=true})});
 }
-
 

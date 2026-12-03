@@ -113,7 +113,9 @@ export async function signOut(){
  saveSession(null);
 }
 
-async function api(path,options={},retry=true){
+const schemaCacheError=/schema cache|could not query the database/i;
+const wait=ms=>new Promise(resolve=>setTimeout(resolve,ms));
+async function api(path,options={},attempt=0){
  requireConfig();
  if(!session?.access_token)throw Error('Войдите в облачное хранилище');
  const binary=options.body instanceof Blob;
@@ -121,10 +123,11 @@ async function api(path,options={},retry=true){
   ...options,
   headers:{apikey:cloudConfig.publishableKey,Authorization:'Bearer '+session.access_token,...(binary?{}:{'Content-Type':'application/json'}),...(options.headers||{})}
  });
- // A 504 is usually a saturated upstream connection. Repeating GETs here
- // doubles pressure on the same pool while the original request is still timing out.
- if(response.status===401&&retry&&session?.refresh_token){await refreshSession();return api(path,options,false);}
- return parse(response);
+ if(response.status===401&&attempt===0&&session?.refresh_token){await refreshSession();return api(path,options,1);}
+ try{return await parse(response)}catch(error){
+  if(attempt<3&&schemaCacheError.test(String(error?.message||''))&&[500,502,503,504].includes(Number(error?.status))){await wait(1200*(attempt+1));return api(path,options,attempt+1)}
+  throw error;
+ }
 }
 
 // Used by the content-plan entity synchronizer. Keeping this wrapper here
@@ -256,4 +259,3 @@ export async function getPublicCatalog(shareToken){
  if(!catalog||!Array.isArray(catalog.projects))throw Error('Публичная ссылка не найдена или отключена');
  return catalog;
 }
-
