@@ -1,4 +1,4 @@
-import {cloudEntityRequest} from './cloud-client.js?v=20261203-cloudretry1';
+import {cloudEntityRequest} from './cloud-client.js?v=20261204-sync-cpu-guard1';
 import {validatePlannerState} from './planner-integrity.js?v=20261203-integrity1';
 
 const uuid=/^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
@@ -45,17 +45,28 @@ function entityRows(state,organizationId,cloudOrganizationId){
 
 async function upsert(table,items){
  if(!items.length)return [];
- return cloudEntityRequest('/rest/v1/'+table,{method:'POST',headers:{Prefer:'resolution=merge-duplicates,return=representation'},body:JSON.stringify(items)});
+ return cloudEntityRequest('/rest/v1/'+table,{method:'POST',headers:{Prefer:'resolution=merge-duplicates,return=minimal'},body:JSON.stringify(items)});
 }
 
-export async function pushContentEntities(state,organizationId,cloudOrganizationId){
+export async function pushContentEntities(state,organizationId,cloudOrganizationId,previousState=null){
  const grouped=entityRows(state,organizationId,cloudOrganizationId);
- for(const table of tables)await upsert(table,grouped[table]);
- // Deletions are applied after children so foreign-key cascades cannot remove
- // a row that was just upserted in the same sync.
- for(const table of deleteOrder){
-  const existing=await loadTable(table,cloudOrganizationId),keep=new Set(grouped[table].map(item=>item.id));
-  for(const item of existing||[])if(!keep.has(item.id))await cloudEntityRequest('/rest/v1/'+table+'?id=eq.'+encodeURIComponent(item.id),{method:'DELETE'});
+ if(previousState){
+  const previous=entityRows(previousState,organizationId,cloudOrganizationId);
+  for(const table of tables){
+   const before=new Map(previous[table].map(item=>[item.id,JSON.stringify(item)]));
+   await upsert(table,grouped[table].filter(item=>before.get(item.id)!==JSON.stringify(item)));
+  }
+  for(const table of deleteOrder){
+   const keep=new Set(grouped[table].map(item=>item.id)),removed=previous[table].filter(item=>!keep.has(item.id)).map(item=>item.id);
+   if(removed.length)await cloudEntityRequest('/rest/v1/'+table+'?id=in.('+removed.map(encodeURIComponent).join(',')+')&organization_id=eq.'+encodeURIComponent(cloudOrganizationId),{method:'DELETE',headers:{Prefer:'return=minimal'}});
+  }
+ }else{
+  for(const table of tables)await upsert(table,grouped[table]);
+  for(const table of deleteOrder){
+   const existing=await loadTable(table,cloudOrganizationId),keep=new Set(grouped[table].map(item=>item.id));
+   const removed=(existing||[]).filter(item=>!keep.has(item.id)).map(item=>item.id);
+   if(removed.length)await cloudEntityRequest('/rest/v1/'+table+'?id=in.('+removed.map(encodeURIComponent).join(',')+')&organization_id=eq.'+encodeURIComponent(cloudOrganizationId),{method:'DELETE',headers:{Prefer:'return=minimal'}});
+  }
  }
  return grouped;
 }

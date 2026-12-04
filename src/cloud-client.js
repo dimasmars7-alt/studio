@@ -113,21 +113,33 @@ export async function signOut(){
  saveSession(null);
 }
 
+const apiBreakerKey='tarusov-planner-cloud-api-breaker';
 const schemaCacheError=/schema cache|could not query the database/i;
-const wait=ms=>new Promise(resolve=>setTimeout(resolve,ms));
-async function api(path,options={},attempt=0){
+function breakerState(){try{return JSON.parse(localStorage.getItem(apiBreakerKey)||'{}')}catch{return {}}}
+function breakerError(until){const error=Error('Облачная база временно перегружена. Planner сохранит изменения локально и попробует облако позже.');error.status=503;error.code='CLOUD_CIRCUIT_OPEN';error.retryAt=until;return error}
+function noteApiFailure(error){
+ const status=Number(error?.status),serverFailure=status>=500||status===429||status===408||schemaCacheError.test(String(error?.message||''))||!error?.status;
+ if(!serverFailure)return;
+ const now=Date.now(),state=breakerState(),failures=Math.min(8,Number(state.failures||0)+1),delay=Math.min(5*60_000,30_000*2**(failures-1));
+ const retryAt=now+delay;try{localStorage.setItem(apiBreakerKey,JSON.stringify({failures,until:retryAt,probeUntil:0}))}catch{}try{error.retryAt=retryAt}catch{}
+}
+function clearApiBreaker(){try{localStorage.removeItem(apiBreakerKey)}catch{}}
+async function api(path,options={}){
  requireConfig();
  if(!session?.access_token)throw Error('Войдите в облачное хранилище');
+ const now=Date.now(),breaker=breakerState(),until=Number(breaker.until||0);
+ if(until>now){
+  if(Number(breaker.probeUntil||0)>now)throw breakerError(until);
+  try{localStorage.setItem(apiBreakerKey,JSON.stringify({...breaker,probeUntil:now+10_000}))}catch{}
+ }
  const binary=options.body instanceof Blob;
- const response=await fetch(cloudConfig.supabaseUrl+path,{
+ let response;
+ try{response=await fetch(cloudConfig.supabaseUrl+path,{
   ...options,
   headers:{apikey:cloudConfig.publishableKey,Authorization:'Bearer '+session.access_token,...(binary?{}:{'Content-Type':'application/json'}),...(options.headers||{})}
- });
- if(response.status===401&&attempt===0&&session?.refresh_token){await refreshSession();return api(path,options,1);}
- try{return await parse(response)}catch(error){
-  if(attempt<3&&schemaCacheError.test(String(error?.message||''))&&[500,502,503,504].includes(Number(error?.status))){await wait(1200*(attempt+1));return api(path,options,attempt+1)}
-  throw error;
- }
+ });}catch(error){noteApiFailure(error);throw error}
+ if(response.status===401&&session?.refresh_token){await refreshSession();return api(path,options);}
+ try{const data=await parse(response);if(until>now)clearApiBreaker();return data}catch(error){noteApiFailure(error);throw error}
 }
 
 // Used by the content-plan entity synchronizer. Keeping this wrapper here
