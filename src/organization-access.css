@@ -9,4 +9,4 @@
 @media(max-width:560px){.participant-cloud-action{align-items:stretch;flex-direction:column}.participant-cloud-action button{width:100%}}
 .org-access-audit-row{display:flex;align-items:center;gap:10px;padding:11px 2px;border-top:1px solid #ece6dd}.org-access-audit-icon{display:grid;place-items:center;width:30px;height:30px;flex:none;border-radius:9px;background:#f2eee7;color:#a85836;font-weight:800}.org-access-audit-row>div{display:grid;gap:3px;min-width:0;flex:1}.org-access-audit-row strong{font-size:13px}.org-access-audit-row small,.org-access-audit-row time{color:#777b7e;font-size:12px}.org-access-audit-row time{white-space:nowrap}
 
-
+.client-portal-logo{display:block;width:48px;height:48px;object-fit:cover;border-radius:12px;margin-bottom:8px}

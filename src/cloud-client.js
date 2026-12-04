@@ -226,6 +226,10 @@ export async function claimOrganization(id,name){
  return api('/rest/v1/rpc/claim_organization',{method:'POST',body:JSON.stringify({p_organization_id:id,p_name:name})});
 }
 
+export async function updateOrganizationPortalSettings(organizationId,settings){
+ return api('/rest/v1/rpc/update_organization_portal_settings',{method:'POST',body:JSON.stringify({p_organization_id:organizationId,p_settings:settings})});
+}
+
 export async function loadSnapshot(organizationId){
  return api('/rest/v1/rpc/load_workspace_snapshot',{method:'POST',body:JSON.stringify({p_organization_id:organizationId})});
 }
@@ -271,4 +275,3 @@ export async function getPublicCatalog(shareToken){
  if(!catalog||!Array.isArray(catalog.projects))throw Error('Публичная ссылка не найдена или отключена');
  return catalog;
 }
-
