@@ -9,8 +9,8 @@ if(location.protocol==='file:'){
  const local=document.createElement('p');local.textContent='Для локального просмотра запустите «Open-Tarusov-Planner.cmd» из папки Документы → Codex.';
  panel.append(title,note,link,local);container.append(panel);
 }else{
- navigator.serviceWorker?.register('./sw.js?v=20261202-cloud-storage1',{updateViaCache:'none'}).catch(()=>{});
+ navigator.serviceWorker?.register('./sw.js?v=20261204-sync-recovery1',{updateViaCache:'none'}).catch(()=>{});
  window.addEventListener('error',event=>showFailure(event.error||event.message));window.addEventListener('unhandledrejection',event=>showFailure(event.reason));
- import('./planner-app.js?v=20261204-sync-cpu-guard1').catch(showFailure);
+ import('./planner-app.js?v=20261204-sync-recovery1').catch(showFailure);
 }
 

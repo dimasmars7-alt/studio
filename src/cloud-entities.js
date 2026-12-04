@@ -1,4 +1,4 @@
-import {cloudEntityRequest} from './cloud-client.js?v=20261204-sync-cpu-guard1';
+import {cloudEntityRequest} from './cloud-client.js?v=20261204-sync-recovery1';
 import {validatePlannerState} from './planner-integrity.js?v=20261203-integrity1';
 
 const uuid=/^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;

@@ -1,8 +1,8 @@
 import {cloudConfigured} from './cloud-config.js';
-import * as cloudClient from './cloud-client.js?v=20261204-sync-cpu-guard1';
-import {authState,signIn,signUp,signOut,refreshSession,listOrganizations,claimOrganization,loadSnapshot,saveSnapshot,uploadMedia,createSignedMediaUrl,updateProfile,publishOrganizationCatalog,unpublishOrganizationCatalog,requestPasswordRecovery,consumePasswordRecovery,updatePassword,recordActivity,listActivity} from './cloud-client.js?v=20261204-sync-cpu-guard1';
+import * as cloudClient from './cloud-client.js?v=20261204-sync-recovery1';
+import {authState,signIn,signUp,signOut,refreshSession,listOrganizations,claimOrganization,loadSnapshot,uploadMedia,createSignedMediaUrl,updateProfile,publishOrganizationCatalog,unpublishOrganizationCatalog,requestPasswordRecovery,consumePasswordRecovery,updatePassword,recordActivity,listActivity} from './cloud-client.js?v=20261204-sync-recovery1';
 import {organizationSnapshot,mergeOrganizationSnapshot} from './cloud-state.js';
-import {pushContentEntities,loadContentEntities,mergeLoadedContentEntities} from './cloud-entities.js?v=20261204-sync-cpu-guard1';
+import {pushContentEntities,loadContentEntities,mergeLoadedContentEntities} from './cloud-entities.js?v=20261204-sync-recovery1';
 import {normalize} from './model.js?v=20261012-cloud1';
 import {getStorageStatus,markSyncing,markCloudSaved,markSyncError} from './storage-status.js';
 
@@ -95,15 +95,11 @@ async function pushCloudStateUnlocked(input){
  try{
   for(const org of next.orgs){
    const knownMap=readObject(mapKey),cloudId=cloudOrganizationId(org.id),envelope=organizationSnapshot(next,org.id),knownVersion=Number(versions[cloudId]||0);
-   if(before&&knownMap[org.id]&&knownVersion&&JSON.stringify(envelope)===JSON.stringify(organizationSnapshot(before,org.id)))continue;
+   if(before&&knownMap[org.id]&&knownVersion&&JSON.stringify(envelope.state)===JSON.stringify(organizationSnapshot(before,org.id).state))continue;
    if(!knownMap[org.id]||!knownVersion){await claimOrganization(cloudId,org.name);membershipChanged=true;}
    await uploadSnapshotFiles(next,envelope,cloudId);
-   const saved=await saveSnapshot(cloudId,envelope,knownVersion);
-   versions[cloudId]=Number(saved?.version||knownVersion||1);writeObject(versionKey,versions);
-   try{await pushContentEntities(next,org.id,cloudId,before)}catch(error){
-    if(!/schema cache|relation .* does not exist|could not find the table/i.test(String(error?.message||'')))throw error;
-    update({message:'Новые таблицы облака обновляются. Данные сохранены в резервную копию.'});
-   }
+   await pushContentEntities(next,org.id,cloudId,before);
+   versions[cloudId]=Number(versions[cloudId]||1);writeObject(versionKey,versions);
    rememberOrganization(org.id,cloudId);
    const entries=auditRows(before,next,org.id,cloudId,auditReason);if(entries.length)try{await recordActivity(entries)}catch(error){if(![401,403].includes(error.status))throw error;}
   }
