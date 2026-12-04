@@ -6,7 +6,7 @@ import {markLocalSaved} from './storage-status.js';
 import {escape as e,field,timeField,openDialog,toast,safeUrl,button as b,empty} from './ui.js?v=20261127-time4';
 import * as views from './views.js?v=20261204-connection-members1';
 import {templates} from './planning.js?v=20261127-time2';
-import {cloudInitialize,queueCloudSync,hydrateCloudImages,resolveCloudMediaUrl,cloudStatus,restoreCloudState} from './cloud-sync.js?v=20261203-cloudrestore3';
+import {cloudInitialize,queueCloudSync,hydrateCloudImages,resolveCloudMediaUrl,cloudStatus,restoreCloudState} from './cloud-sync.js?v=20261204-sync-cpu-guard1';
 import {handleCloudAction,openPasswordRecoveryDialog} from './cloud-ui.js?v=20261203-password1';
 import {openOrganizationAccess,handleOrganizationAccessAction,isClientInvitationPreview} from './organization-access.js?v=20261203-password1';
 import {removeMilenaDemo} from './milena-project.js?v=20261130-projectflow2';
@@ -46,7 +46,7 @@ function render(){
 }
 async function commit(next,message='Сохранено'){
  if(busy)throw Error('Дождитесь сохранения текущего изменения');
- busy=true;try{await backupState(state,'Перед изменением данных');await persist(next);markLocalSaved();state=next;render();queueCloudSync(state,applyCloudMetadata);if(message)toast(message)}finally{busy=false}
+ busy=true;try{const previous=structuredClone(state);await backupState(state,'Перед изменением данных');await persist(next);markLocalSaved();state=next;render();queueCloudSync(state,applyCloudMetadata,{previous});if(message)toast(message)}finally{busy=false}
 }
 async function applyCloudMetadata(synced){if(!state)return;const next=structuredClone(state),paths=new Map(synced.files.filter(x=>x.storagePath).map(x=>[x.id,x.storagePath]));next.files.forEach(file=>{if(paths.has(file.id))file.storagePath=paths.get(file.id)});await persist(next);state=next;render()}
 async function applyCloudState(next){await persist(next);state=next;if(!state.orgs.some(x=>x.id===ui.orgId)){ui.orgId=state.orgs[0]?.id||'';ui.projId=state.projects.find(x=>x.orgId===ui.orgId&&!x.archived)?.id||''}render()}

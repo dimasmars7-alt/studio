@@ -1,8 +1,8 @@
 import {cloudConfigured} from './cloud-config.js';
-import * as cloudClient from './cloud-client.js?v=20261203-cloudretry1';
-import {authState,signIn,signUp,signOut,refreshSession,listOrganizations,claimOrganization,loadSnapshot,saveSnapshot,uploadMedia,createSignedMediaUrl,updateProfile,publishOrganizationCatalog,unpublishOrganizationCatalog,requestPasswordRecovery,consumePasswordRecovery,updatePassword,recordActivity,listActivity} from './cloud-client.js?v=20261203-cloudretry1';
+import * as cloudClient from './cloud-client.js?v=20261204-sync-cpu-guard1';
+import {authState,signIn,signUp,signOut,refreshSession,listOrganizations,claimOrganization,loadSnapshot,saveSnapshot,uploadMedia,createSignedMediaUrl,updateProfile,publishOrganizationCatalog,unpublishOrganizationCatalog,requestPasswordRecovery,consumePasswordRecovery,updatePassword,recordActivity,listActivity} from './cloud-client.js?v=20261204-sync-cpu-guard1';
 import {organizationSnapshot,mergeOrganizationSnapshot} from './cloud-state.js';
-import {pushContentEntities,loadContentEntities,mergeLoadedContentEntities} from './cloud-entities.js';
+import {pushContentEntities,loadContentEntities,mergeLoadedContentEntities} from './cloud-entities.js?v=20261204-sync-cpu-guard1';
 import {normalize} from './model.js?v=20261012-cloud1';
 import {getStorageStatus,markSyncing,markCloudSaved,markSyncError} from './storage-status.js';
 
@@ -11,7 +11,7 @@ const versionKey='tarusov-planner-cloud-versions';
 const lastSyncKey='tarusov-planner-cloud-last-sync';
 const conflictPauseKey='tarusov-planner-cloud-sync-conflict-paused';
 const uuidPattern=/^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
-let runtime={phase:'idle',message:'',lastSync:(()=>{try{return localStorage.getItem(lastSyncKey)||''}catch{return ''}})(),members:[],profile:null},timer=null;
+let runtime={phase:'idle',message:'',lastSync:(()=>{try{return localStorage.getItem(lastSyncKey)||''}catch{return ''}})(),members:[],profile:null},timer=null,pendingSync=null;
 const mediaUrls=new Map();
 
 function readObject(key){try{const value=JSON.parse(localStorage.getItem(key)||'{}');return value&&typeof value==='object'&&!Array.isArray(value)?value:{}}catch{return {}}}
@@ -86,29 +86,37 @@ async function uploadSnapshotFiles(next,envelope,cloudId){
  }
 }
 
-export async function pushCloudState(input){
+async function pushCloudStateUnlocked(input){
  if(!authState().signedIn)throw Error('Сначала войдите в облако');
  if(!input.orgs.length)throw Error('Сначала добавьте организацию');
  update({phase:'working',message:'Сохраняем данные в облако…'});
  markSyncing();
- const next=structuredClone(input.state||input),before=input.state?input.previous:null,auditReason=input.state?input.reason:'Синхронизировал данные',versions=readObject(versionKey);
+ const next=structuredClone(input.state||input),before=input.state?input.previous:null,auditReason=input.state?input.reason:'Синхронизировал данные',versions=readObject(versionKey);let membershipChanged=false;
  try{
   for(const org of next.orgs){
-   const cloudId=cloudOrganizationId(org.id);await claimOrganization(cloudId,org.name);
-   const envelope=organizationSnapshot(next,org.id);await uploadSnapshotFiles(next,envelope,cloudId);
-   // Keep a complete snapshot as a safety net. Supabase can temporarily reject
-   // the new relational tables while its schema cache is refreshing.
-   const saved=await saveSnapshot(cloudId,envelope,Number(versions[cloudId]||0));
-   versions[cloudId]=Number(saved?.version||versions[cloudId]||1);
-   try{await pushContentEntities(next,org.id,cloudId)}catch(error){
+   const knownMap=readObject(mapKey),cloudId=cloudOrganizationId(org.id),envelope=organizationSnapshot(next,org.id),knownVersion=Number(versions[cloudId]||0);
+   if(before&&knownMap[org.id]&&knownVersion&&JSON.stringify(envelope)===JSON.stringify(organizationSnapshot(before,org.id)))continue;
+   if(!knownMap[org.id]||!knownVersion){await claimOrganization(cloudId,org.name);membershipChanged=true;}
+   await uploadSnapshotFiles(next,envelope,cloudId);
+   const saved=await saveSnapshot(cloudId,envelope,knownVersion);
+   versions[cloudId]=Number(saved?.version||knownVersion||1);writeObject(versionKey,versions);
+   try{await pushContentEntities(next,org.id,cloudId,before)}catch(error){
     if(!/schema cache|relation .* does not exist|could not find the table/i.test(String(error?.message||'')))throw error;
     update({message:'Новые таблицы облака обновляются. Данные сохранены в резервную копию.'});
    }
-   rememberOrganization(org.id,cloudId);writeObject(versionKey,versions);
+   rememberOrganization(org.id,cloudId);
    const entries=auditRows(before,next,org.id,cloudId,auditReason);if(entries.length)try{await recordActivity(entries)}catch(error){if(![401,403].includes(error.status))throw error;}
   }
-  writeObject(versionKey,versions);runtime.members=await listOrganizations();const lastSync=new Date().toISOString();try{localStorage.setItem(lastSyncKey,lastSync)}catch{}update({phase:'ready',message:'Данные синхронизированы',lastSync});markCloudSaved();return normalize(next);
- }catch(error){const conflict=error.code==='40001';if(conflict){try{localStorage.setItem(conflictPauseKey,'1')}catch{}clearTimeout(timer)}update({phase:'error',message:conflict?'Конфликт версий: автосинхронизация приостановлена. Восстановите свежие данные из облака':error.message});markSyncError(error,conflict);throw error}
+  writeObject(versionKey,versions);if(membershipChanged)try{runtime.members=await listOrganizations()}catch{}const lastSync=new Date().toISOString();try{localStorage.setItem(lastSyncKey,lastSync)}catch{}update({phase:'ready',message:'Данные синхронизированы',lastSync});markCloudSaved();return normalize(next);
+ }catch(error){const conflict=error.code==='40001';if(conflict){try{localStorage.setItem(conflictPauseKey,'1')}catch{}clearTimeout(timer);pendingSync=null}update({phase:'error',message:conflict?'Конфликт версий: автосинхронизация приостановлена. Восстановите свежие данные из облака':error.message});markSyncError(error,conflict);throw error}
+}
+
+export async function pushCloudState(input){
+ if(navigator.locks?.request)return navigator.locks.request('tarusov-planner-cloud-sync',{mode:'exclusive'},()=>pushCloudStateUnlocked(input));
+ const now=Date.now(),current=readObject('tarusov-planner-cloud-sync-lock');
+ if(Number(current.until||0)>now)throw Error('Синхронизация уже выполняется в другой вкладке.');
+ const token=crypto.randomUUID();writeObject('tarusov-planner-cloud-sync-lock',{token,until:now+120_000});
+ try{return await pushCloudStateUnlocked(input)}finally{const latest=readObject('tarusov-planner-cloud-sync-lock');if(latest.token===token)localStorage.removeItem('tarusov-planner-cloud-sync-lock')}
 }
 
 export async function restoreCloudState(input){
@@ -138,9 +146,27 @@ export async function restoreCloudState(input){
  }catch(error){update({phase:'error',message:error.message});markSyncError(error,error.code==='40001');throw error}
 }
 
+function dispatchPendingCloudSync(onUpdated,delay){
+ timer=setTimeout(async()=>{
+  timer=null;
+  const snapshot=pendingSync;pendingSync=null;
+  try{if(localStorage.getItem(conflictPauseKey)==='1'){pendingSync=null;return}}catch{}
+  if(!snapshot)return;
+  try{const result=await pushCloudState(snapshot);await onUpdated(result)}catch(error){
+   if(!error.retryAt)return;
+   if(!pendingSync)pendingSync=snapshot;
+   dispatchPendingCloudSync(onUpdated,Math.max(1000,error.retryAt-Date.now())+1000);
+  }
+ },delay);
+}
+
 export function queueCloudSync(state,onUpdated,metadata={}){
  if(!authState().signedIn||!Object.keys(readObject(mapKey)).length)return;
- clearTimeout(timer);try{if(localStorage.getItem(conflictPauseKey)==='1')return}catch{}const snapshot={state:structuredClone(state),previous:metadata.previous?structuredClone(metadata.previous):null,reason:metadata.reason||'Изменил контент-план'};timer=setTimeout(()=>{try{if(localStorage.getItem(conflictPauseKey)==='1')return}catch{}pushCloudState(snapshot).then(onUpdated).catch(()=>{})},900);
+ clearTimeout(timer);
+ try{if(localStorage.getItem(conflictPauseKey)==='1'){pendingSync=null;return}}catch{}
+ const previous=pendingSync?.previous||metadata.previous||null;
+ pendingSync={state:structuredClone(state),previous:previous?structuredClone(previous):null,expectedVersions:pendingSync?.expectedVersions||readObject(versionKey),reason:metadata.reason||'Изменил контент-план'};
+ dispatchPendingCloudSync(onUpdated,1500);
 }
 
 export async function loadOrganizationActivity(organizationId,limit=60){
