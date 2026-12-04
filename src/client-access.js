@@ -55,6 +55,7 @@ function projectId(row){
 }
 function makeState(){
  const organizationName=rows[0]?.organization||'Организация';
+ const portal=rows[0]?.portal_settings||{};
  const organizationId='client-org-'+organizationName.toLowerCase().replace(/[^a-zа-яё0-9]+/gi,'-');
  const projects=rows.map(row=>({
   ...(row.data?.project||{}),id:projectId(row),orgId:organizationId,name:row.data?.project?.name||row.project||'Проект',
@@ -68,7 +69,7 @@ function makeState(){
  const merge=(key)=>unique(allData.flatMap(data=>Array.isArray(data[key])?data[key]:[]));
  const topics=merge('topics'),works=merge('works');
  const project=projects.find(item=>item.id===activeProject);
- const organization={id:organizationId,name:organizationName,type:'organization',ownerName:rows[0]?.owner_name||selectedData.ownerName||'',description:'Рабочее пространство организации'};
+ const organization={id:organizationId,name:organizationName,type:'organization',ownerName:rows[0]?.owner_name||selectedData.ownerName||'',description:'Рабочее пространство организации',portalAppearance:portal};
  const clientName=rows[0]?.client_name||identityRows.find(row=>row.project_id===project?.id)?.client_name||'';
  const ownerName=rows[0]?.owner_name||selectedData.ownerName||organization.ownerName||'Даниил';
  const profile={name:clientName||ownerName,org:organizationName,email:'',canViewControlCenter:false};
@@ -76,14 +77,14 @@ function makeState(){
   version:2,orgs:[organization],projects,shoots:merge('shoots'),tasks:merge('tasks'),posts:merge('posts'),
   links:merge('links'),files:merge('files'),gear:[],gearCats:[],portfolio:merge('portfolio'),portCats:[],finances:[],
   socials:merge('socials'),rubrics:merge('rubrics'),statuses:merge('statuses'),
-  settings:{theme:'light',accent:'#c86f4a',fontSize:15,navWidth:236,navigation:['home','cal','content','tasks','portfolio','account'],hiddenNavigation:[]},
+  settings:{theme:'light',accent:portal.accent||'#c86f4a',fontSize:15,navWidth:236,navigation:['home','cal','content','tasks','portfolio','account'],hiddenNavigation:[]},
   profile,planner:{version:1,topics,works,folders:[],catalog:[]},
  };
  const permissions=[...new Set(rows.flatMap(row=>row.permissions||[]))];
  const allowed=['home','account'];
- if(permissions.includes('shoots'))allowed.push('cal','tasks');
- if(permissions.some(permission=>['content','publications','comments'].includes(permission)))allowed.push('content');
- if(permissions.includes('projects')&&state.portfolio.length)allowed.push('portfolio');
+ if(permissions.includes('shoots')&&portal.sections?.calendar!==false)allowed.push('cal','tasks');
+ if(permissions.some(permission=>['content','publications','comments'].includes(permission))&&portal.sections?.content!==false)allowed.push('content');
+ if(permissions.includes('projects')&&state.portfolio.length&&portal.sections?.projects!==false)allowed.push('portfolio');
  ui.allowedSections=allowed;ui.orgId=organizationId;ui.projId=activeProject;
  return {state,permissions,selectedData,ownerName,clientName,organizationName};
 }
@@ -114,7 +115,8 @@ function homePage(state,ownerName){
  const project=state.projects.find(item=>item.id===activeProject),shoots=generalShoots(state).filter(item=>item.projId===activeProject),today=dateKey(),upcoming=shoots.filter(item=>item.date>=today).sort((a,b)=>(a.date+(a.time||'')).localeCompare(b.date+(b.time||''))),activeTasks=state.tasks.filter(item=>item.projId===activeProject&&!item.done),todayShoots=shoots.filter(item=>item.date===today).length;
  const card=(title,body,action='')=>'<section class="card"><div class="card-header"><h2>'+title+'</h2>'+action+'</div>'+body+'</section>';
  const stats='<div class="stats home-stats"><article class="stat"><div class="stat-top"><span>Предстоящие съёмки</span><span>◷</span></div><div class="stat-value">'+upcoming.length+'</div><div class="stat-note">В выбранном проекте</div></article><article class="stat"><div class="stat-top"><span>Задачи в работе</span><span>✓</span></div><div class="stat-value">'+activeTasks.length+'</div><div class="stat-note">Открытые задачи проекта</div></article><article class="stat"><div class="stat-top"><span>Темы контента</span><span>▤</span></div><div class="stat-value">'+state.planner.topics.filter(topic=>topic.projId===activeProject).length+'</div><div class="stat-note">Материалы проекта</div></article><article class="stat"><div class="stat-top"><span>Сегодня</span><span>⌂</span></div><div class="stat-value">'+todayShoots+'</div><div class="stat-note">Съёмок в расписании</div></article></div>';
- const hero='<section class="hero home-hero client-greeting-hero"><div class="home-hero-copy"><div class="home-welcome-copy"><span class="eyebrow">TARUSOV PLANNER · '+escapeHtml(state.orgs[0]?.name||'РАБОЧЕЕ ПРОСТРАНСТВО')+'</span><h2>'+escapeHtml(greeting(ownerName))+'</h2><p>'+(project?'Сейчас открыт проект «'+escapeHtml(project.name)+'». Здесь собраны согласованные материалы, расписание и задачи.':'В этом кабинете собраны доступные проекты и их материалы.')+'</p></div></div><div class="home-summary"><div class="home-summary-item"><strong>'+state.projects.length+'</strong><span>доступных проектов</span></div><div class="home-summary-item"><strong>'+state.planner.topics.filter(topic=>topic.projId===activeProject).length+'</strong><span>тем в выбранном проекте</span></div></div></section>';
+ const portal=state.orgs[0]?.portalAppearance||{},logo=portal.showLogo!==false&&portal.logoUrl?'<img class="client-portal-logo" src="'+escapeHtml(portal.logoUrl)+'" alt="">':'';
+ const hero='<section class="hero home-hero client-greeting-hero"><div class="home-hero-copy"><div class="home-welcome-copy">'+logo+'<span class="eyebrow">'+escapeHtml(portal.title||('TARUSOV PLANNER · '+(state.orgs[0]?.name||'РАБОЧЕЕ ПРОСТРАНСТВО')))+'</span><h2>'+escapeHtml(greeting(ownerName))+'</h2><p>'+escapeHtml(portal.welcome||(project?'Сейчас открыт проект «'+project.name+'». Здесь собраны согласованные материалы, расписание и задачи.':'В этом кабинете собраны доступные проекты и их материалы.'))+'</p></div></div><div class="home-summary"><div class="home-summary-item"><strong>'+state.projects.length+'</strong><span>доступных проектов</span></div><div class="home-summary-item"><strong>'+state.planner.topics.filter(topic=>topic.projId===activeProject).length+'</strong><span>тем в выбранном проекте</span></div></div></section>';
  const projectHero=project?'<section class="card client-home-project">'+projectArtwork(project,state)+'<div><span class="eyebrow">ВЫБРАННЫЙ ПРОЕКТ</span><h2>'+escapeHtml(project.name)+'</h2><p class="subtitle">'+escapeHtml(project.description||'Проект организации')+'</p><div class="client-project-stats"><span>'+state.planner.topics.filter(topic=>topic.projId===project.id).length+' тем</span><span>'+shoots.length+' съёмок</span><span>'+state.planner.works.filter(work=>work.projId===project.id).length+' работ</span></div></div></section>'+mediaGallery(state,project.id):'';
  const summary='<div class="grid-two home-grid"><div>'+card('Ближайшие съёмки',shootList(upcoming.slice(0,5),state))+(state.tasks.length?card('Задачи проекта',state.tasks.filter(item=>item.projId===activeProject).slice(0,5).map(item=>'<div class="list-row"><div class="list-main"><strong>'+escapeHtml(item.text||'Задача')+'</strong><small>'+escapeHtml([item.date&&pretty(item.date),item.done?'Выполнена':'В работе'].filter(Boolean).join(' · '))+'</small></div></div>').join('')||'<p class="client-empty">Пока задач нет.</p>'):'')+'</div><div>'+card(new Date().toLocaleDateString('ru-RU',{month:'long',year:'numeric'}),monthGrid(state,new Date(),true,null,'all'))+card('Контекст проекта','<div class="client-context-card">'+projectArtwork(project||{name:'TARUSOV Planner'},state)+'<strong>'+escapeHtml(project?.name||'Выберите проект')+'</strong><p>'+escapeHtml(project?.description||'Материалы будут показаны после выбора проекта.')+'</p></div>')+'</div></div>';
  return '<div class="client-home-page">'+hero+stats+projectHero+summary+'</div>';

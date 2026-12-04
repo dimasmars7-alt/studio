@@ -4,9 +4,9 @@ import {validDate,plannerState} from './planner-model.js?v=20261129-catalog1';
 import {openStore,persist,backupState,onStoreUpdate} from './storage.js?v=20261130-orgflow1';
 import {markLocalSaved} from './storage-status.js';
 import {escape as e,field,timeField,openDialog,toast,safeUrl,button as b,empty} from './ui.js?v=20261127-time4';
-import * as views from './views.js?v=20261204-control-tabs1';
+import * as views from './views.js?v=20261204-client-portal1';
 import {templates} from './planning.js?v=20261127-time2';
-import {cloudInitialize,queueCloudSync,hydrateCloudImages,resolveCloudMediaUrl,cloudStatus,restoreCloudState} from './cloud-sync.js?v=20261204-sync-recovery2';
+import {cloudInitialize,queueCloudSync,hydrateCloudImages,resolveCloudMediaUrl,cloudStatus,restoreCloudState,saveOrganizationPortalSettings} from './cloud-sync.js?v=20261204-client-portal1';
 import {handleCloudAction,openPasswordRecoveryDialog} from './cloud-ui.js?v=20261204-connection-metrics1';
 import {openOrganizationAccess,handleOrganizationAccessAction,isClientInvitationPreview} from './organization-access.js?v=20261204-sync-recovery2';
 import {removeMilenaDemo} from './milena-project.js?v=20261130-projectflow2';
@@ -171,6 +171,18 @@ function organizationProfile(id){
  openDialog(isOwn?'Моя организация':'Настройки организации',html,async data=>{if(!data.name.trim())throw Error('Введите название организации');readOrgWorkType(data);readOrganizationDefaults(data);if(data.city==='__other__')data.city=(data.cityCustom||'').trim();delete data.cityCustom;if(data.type==='own'&&state.orgs.some(o=>o.id!==id&&o.type==='own'))throw Error('Основная организация уже выбрана. Сначала измените её тип в настройках.');const next=structuredClone(state);next.orgs=next.orgs.map(o=>o.id===id?{...o,...data,name:data.name.trim(),ownerRole:o.ownerRole||'Владелец организации'}:o);await commit(next,'Настройки организации сохранены');});
  const city=$('#modal [name=city]'),custom=$('#modal [data-city-custom], #modal [data-org-city-custom]');city?.addEventListener('change',()=>{if(custom)custom.hidden=city.value!=='__other__';if(city.value==='__other__')$('#modal [name=cityCustom]')?.focus()});
 }
+function clientPortalDefaults(org){return {title:org?.portalAppearance?.title||'Личный кабинет клиента',welcome:org?.portalAppearance?.welcome||'Здесь собраны доступные проекты, материалы и согласования.',accent:org?.portalAppearance?.accent||'#c86f4a',logoUrl:org?.portalAppearance?.logoUrl||'',showLogo:org?.portalAppearance?.showLogo!==false,sections:{projects:org?.portalAppearance?.sections?.projects!==false,calendar:org?.portalAppearance?.sections?.calendar!==false,content:org?.portalAppearance?.sections?.content!==false,publications:org?.portalAppearance?.sections?.publications!==false,comments:org?.portalAppearance?.sections?.comments!==false}}}
+function clientPortalSettings(id){
+ const org=state.orgs.find(item=>item.id===id);if(!org)return;
+ const p=clientPortalDefaults(org),sectionLabels=[['projects','Проекты'],['calendar','Съёмки и расписание'],['content','Контент-план'],['publications','Публикации'],['comments','Комментарии и согласование']];
+ const checks=sectionLabels.map(([key,label])=>'<label class="portal-setting-check"><input type="checkbox" name="section_'+key+'" '+(p.sections[key]?'checked':'')+'><span>'+label+'</span></label>').join('');
+ const html='<div class="portal-settings-layout"><div class="portal-settings-form"><p class="org-profile-hint">Эти параметры определяют внешний вид кабинета, который открывается по приглашению клиента или сотрудника.</p>'+field('title','Название кабинета',p.title,'text',null,true)+field('welcome','Приветствие и описание',p.welcome,'textarea')+field('accent','Акцентный цвет',p.accent,'color')+field('logoUrl','Ссылка на логотип · необязательно',p.logoUrl,'url')+'<label class="portal-setting-toggle"><input type="checkbox" name="showLogo" '+(p.showLogo?'checked':'')+'><span>Показывать логотип организации</span></label><fieldset class="portal-setting-sections"><legend>Разделы кабинета</legend>'+checks+'</fieldset></div><div class="portal-preview" style="--portal-preview-accent:'+e(p.accent)+'"><span class="eyebrow">ПРЕДПРОСМОТР</span><div class="portal-preview-window">'+(p.showLogo?'<div class="portal-preview-logo">'+(p.logoUrl?'<img src="'+e(p.logoUrl)+'" alt="">':'TP')+'</div>':'')+'<strong>'+e(p.title)+'</strong><p>'+e(p.welcome)+'</p><div class="portal-preview-nav"><span>Проекты</span><span>Расписание</span><span>Согласования</span></div></div><small>Клиент увидит только разрешённые ему проекты и разделы.</small></div></div>';
+ openDialog('Личный кабинет клиентов и сотрудников',html,async data=>{
+  const next=structuredClone(state),settings={title:String(data.title||'').trim()||p.title,welcome:String(data.welcome||'').trim()||p.welcome,accent:/^#[0-9a-f]{6}$/i.test(data.accent||'')?data.accent:p.accent,logoUrl:String(data.logoUrl||'').trim(),showLogo:data.showLogo==='on',sections:Object.fromEntries(sectionLabels.map(([key])=>[key,data['section_'+key]==='on']))};
+  next.orgs=next.orgs.map(item=>item.id===id?{...item,portalAppearance:settings}:item);await commit(next,'Внешний вид кабинета сохранён');
+  if(cloudStatus().signedIn){try{await saveOrganizationPortalSettings(id,settings);toast('Настройки кабинета сохранены в облаке')}catch{toast('Сохранено на устройстве. Облачный раздел ещё не обновлён')}}
+ });
+}
 function organizationCatalog(id){const items=(plannerState(state).catalog||[]).filter(w=>w.orgId===id);openDialog('Каталог работ организации','<p class="small-note">Добавляйте типовые работы по катерам и яхтам. Затем их можно выбрать в проектах и темах.</p>'+(items.length?items.map(w=>'<div class="list-row"><div class="list-main"><strong>'+e(w.name)+'</strong><small>'+e(w.category||'Без категории')+' · '+e(w.description||'Описание не добавлено')+'</small></div>'+b('org-catalog-edit','Изменить','data-id="'+e(w.id)+'" data-org-id="'+e(id)+'"')+'</div>').join(''):'<div class="notice">Каталог пока пуст. Добавьте первую работу организации.</div>')+b('org-catalog-add','＋ Добавить работу','data-org-id="'+e(id)+'"','primary'),null,true);}
 function organizationCatalogEdit(orgId,id=''){const items=(plannerState(state).catalog||[]),x=items.find(w=>w.id===id)||{},categories=['Корпус и палуба','Двигатель и механика','Электрика и навигация','Салон и мебель','Покраска и внешний вид','Оснащение','Другое'];const html=field('name','Название работы',x.name||'','text',null,true)+field('description','Что входит в работу',x.description||'','textarea')+field('category','Категория',x.category||categories[0],'text',categories.map(v=>[v,v]));openDialog(id?'Изменить работу':'Добавить работу',html,async data=>{if(!data.name.trim())throw Error('Введите название работы');const next=structuredClone(state);next.planner=plannerState(next);const record={...x,...data,id:id||uid(),orgId};next.planner.catalog=id?next.planner.catalog.map(w=>w.id===id?record:w):[...next.planner.catalog,record];await commit(next,'Каталог работ обновлён');organizationCatalog(orgId);});}
 function accountProjectWorkForm(projectId,id=''){
@@ -273,6 +285,7 @@ document.addEventListener('click',async event=>{
  else if(action==='account-tab'){ui.accountTab=btn.dataset.tab;render();}
  else if(action==='control-tab'){ui.controlTab=btn.dataset.tab;render();}
  else if(action==='control-open-accounts'){ui.section='account';ui.accountTab='organizations';location.hash='account';render();}
+ else if(action==='client-portal-settings')clientPortalSettings(btn.dataset.id);
  else if(action==='settings-tab'){ui.settingsTab=btn.dataset.tab;render();}
  else if(action==='settings-account'){ui.accountTab=btn.dataset.tab||'overview';navigate('account');}
  else if(action==='settings-nav-show-all'){const next=structuredClone(state);next.settings.hiddenNavigation=[];await commit(next,'Все разделы показаны');}
@@ -390,5 +403,4 @@ onStoreUpdate(async()=>{if(!state||busy)return;try{const latest=await openStore(
 addEventListener('planner-cloud-auth',()=>state&&render());addEventListener('planner-cloud-sync',()=>state&&render());addEventListener('planner-storage-status',()=>state&&render());
 
 document.addEventListener('keydown',event=>{if(event.key==='Escape'&&!$('#modal').open){$('#sidebar')?.classList.remove('open');$('[data-action=menu]')?.setAttribute('aria-expanded','false');}});
-
 
