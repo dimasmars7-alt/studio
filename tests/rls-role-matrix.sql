@@ -34,3 +34,16 @@ where schemaname='public' and policyname='approval_requests_decide'
 select 'project media bucket is private' as check_name,
        count(*) = 1 as passed
 from storage.buckets where id='project-media' and public=false;
+
+select 'members table is not directly writable' as check_name,
+       has_table_privilege('authenticated','public.organization_members','INSERT') = false
+       and has_table_privilege('authenticated','public.organization_members','UPDATE') = false
+       and has_table_privilege('authenticated','public.organization_members','DELETE') = false as passed;
+
+select 'access audit is protected by RLS' as check_name,
+       c.relrowsecurity and has_table_privilege('authenticated','public.organization_access_audit','SELECT')
+       and has_table_privilege('authenticated','public.organization_access_audit','INSERT') = false as passed
+from pg_class c
+join pg_namespace n on n.oid=c.relnamespace
+where n.nspname='public' and c.relname='organization_access_audit';
+
