@@ -6,6 +6,7 @@ const accessItems=[['projects','Проекты','Карточка выбранн
 const defaultAccess=()=>Object.fromEntries(accessItems.map(([key])=>[key,true]));
 const roleLabel={owner:'Владелец',photographer:'Команда продакшена',director:'Представитель организации',observer:'Наблюдатель'};
 const formatDate=value=>value?new Date(value).toLocaleDateString('ru-RU',{day:'numeric',month:'long'}):'';
+const formatDateTime=value=>value?new Date(value).toLocaleString('ru-RU',{day:'numeric',month:'long',hour:'2-digit',minute:'2-digit'}):'';
 const durationLabel=days=>days===0?'Постоянный доступ':days===1?'1 день':days===365?'1 год':`${days} дней`;
 const safeAccess=value=>Object.fromEntries(accessItems.map(([key])=>[key,value?.[key]===true]));
 const accessForm=(value=defaultAccess())=>'<fieldset class="org-access-choices"><legend>Что будет доступно</legend><p>Нажмите на разделы, которые участник сможет открыть.</p>'+accessItems.map(([key,label,description])=>'<label class="org-access-choice"><input type="checkbox" name="access_'+key+'"'+(value[key]?' checked':'')+'><span class="org-access-check" aria-hidden="true">✓</span><span><strong>'+label+'</strong><small>'+description+'</small></span><span class="org-access-state">'+(value[key]?'Включено':'Выключено')+'</span></label>').join('')+'</fieldset>';
@@ -77,9 +78,10 @@ export async function openOrganizationAccess(localId,organizationName){
   const directory=await loadOrganizationAccessDirectory(organizationId);
   const members=directory?.members||[];
   const invites=directory?.invitations||[];
+   const audit=directory?.audit||[];
   const self=members.find(member=>member.user_id===cloud.user?.id);
   if(self?.role!=='owner'){openDialog('Участники и доступ','<div class="org-access-callout"><strong>Настраивает владелец организации</strong><p>Ваш доступ определён владельцем организации.</p></div>',null,true);return;}
-  showAccessDialog(localId,organizationName,organizationId,members,invites);
+   showAccessDialog(localId,organizationName,organizationId,members,invites,audit);
  }catch(error){openDialog('Участники и доступ','<div class="org-access-callout"><strong>Не удалось загрузить участников</strong><p>'+e(error.message)+'</p><p>Проверьте, применена ли миграция управления доступом к облачной базе.</p></div>',null,true);}
 }
 
@@ -90,11 +92,30 @@ function memberAccessMarkup(member,organizationId,localId,organizationName){
  return '<article class="org-access-member"><span class="org-access-avatar">'+e((member.email||'У').slice(0,1).toUpperCase())+'</span><div class="org-access-person"><strong>'+e(member.email||'Участник')+'</strong><small>'+e(title)+'</small><div class="org-access-tags"><span class="org-access-tag">'+e(kind)+'</span>'+(isOwner?'<span class="org-access-tag">Полный доступ</span>':active.map(label=>'<span class="org-access-tag">'+e(label)+'</span>').join('')||'<span class="org-access-tag muted">Нет доступных разделов</span>')+'</div></div>'+(member.role==='director'?'<div class="org-access-member-actions">'+b('org-member-edit','Настроить доступ','data-user-id="'+e(member.user_id)+'" data-job-title="'+e(member.job_title||'')+'" data-access="'+e(JSON.stringify(access))+'" data-org-id="'+e(organizationId)+'" data-local-id="'+e(localId)+'" data-organization-name="'+e(organizationName)+'"','subtle')+b('org-member-remove','Убрать доступ','data-user-id="'+e(member.user_id)+'" data-org-id="'+e(organizationId)+'" data-local-id="'+e(localId)+'" data-organization-name="'+e(organizationName)+'"','subtle')+'</div>':'')+'</article>';
 }
 
-function showAccessDialog(localId,organizationName,organizationId,members,invites){
+function auditLabel(entry){
+ const labels={member_added:'Участник добавлен',member_updated:'Доступ изменён',member_disabled:'Доступ отключён',member_restored:'Доступ восстановлен',invitation_created:'Приглашение создано',invitation_updated:'Приглашение обновлено'};
+ const after=entry.after_data||{};
+ if(entry.action==='invitation_updated'&&after.status==='revoked')return 'Приглашение отозвано';
+ if(entry.action==='invitation_updated'&&after.status==='accepted')return 'Приглашение принято';
+ return labels[entry.action]||'Изменение доступа';
+}
+
+function auditTarget(entry){
+ return entry.target_email||entry.after_data?.email||entry.before_data?.email||'Приглашение';
+}
+
+function auditMarkup(entry){
+ const actor=entry.actor_name||entry.actor_email||'Системное действие';
+ return '<article class="org-access-audit-row"><span class="org-access-audit-icon" aria-hidden="true">↗</span><div><strong>'+e(auditLabel(entry))+'</strong><small>'+e(auditTarget(entry))+' · '+e(actor)+'</small></div><time datetime="'+e(entry.created_at||'')+'">'+e(formatDateTime(entry.created_at))+'</time></article>';
+}
+
+function showAccessDialog(localId,organizationName,organizationId,members,invites,audit=[]){
  const teamMembers=members.filter(member=>member.role!=='owner');
  const memberRows=teamMembers.map(member=>memberAccessMarkup(member,organizationId,localId,organizationName)).join('');
  const pending=invites.filter(invite=>invite.status==='pending').map(invite=>'<article class="org-access-invite"><div><strong>'+e(invite.email)+'</strong><small>'+e(invite.job_title||'Команда организации')+' · доступных разделов: '+accessSummary(invite.access).length+' · действует до '+e(formatDate(invite.expires_at))+'</small></div><span class="org-access-pending">Ожидает принятия</span>'+b('org-invite-revoke','Отозвать','data-invite-id="'+e(invite.id)+'" data-local-id="'+e(localId)+'" data-organization-name="'+e(organizationName)+'"','subtle')+'</article>').join('');
- const html='<div class="org-access-layout"><div><div class="org-access-callout"><strong>Клиенты и команда получают доступ разными способами</strong><p>Клиенту отправляется одноразовая ссылка для входа в личный кабинет клиента. Сотрудник или исполнитель получает приглашение на свой email и входит в аккаунт. Для каждого участника отдельно задаются доступные разделы.</p></div><section class="org-access-section org-access-client-panel"><header><div><h3>Клиенты</h3><p>Ссылка для входа в личный кабинет клиента: можно открыть выбранный проект или всю организацию, задать срок и права доступа.</p></div>'+b('org-invite-client-open','＋ Пригласить клиента',organizationData({orgId:organizationId,localId,organizationName}),'primary')+'</header></section><section class="org-access-section"><header><div><h3>Сотрудники и исполнители</h3><p>'+teamMembers.length+' '+(teamMembers.length===1?'участник команды':'участников команды')+' · приглашения по email действуют 7 дней</p></div>'+b('org-invite-new','＋ Пригласить в команду',organizationData({orgId:organizationId,localId,organizationName}),'primary')+'</header>'+(memberRows||empty('В команде пока никого нет','Пригласите сотрудника или исполнителя и отметьте нужные ему разделы.'))+(pending?'<div class="org-access-pending-list"><h4>Ожидают принятия</h4>'+pending+'</div>':'')+'</section></div><aside class="org-access-right"><h3>Права команды</h3><ul>'+accessItems.map(([,label])=>'<li>'+e(label)+'</li>').join('')+'</ul><hr><p>Участник видит только эту организацию и отмеченные разделы.</p><p>Доступ можно изменить или отозвать в любой момент.</p></aside></div>';
+  const auditRows=audit.map(auditMarkup).join('');
+  const auditSection='<section class="org-access-section org-access-audit"><header><div><h3>Журнал изменений</h3><p>Последние действия с участниками и приглашениями</p></div></header>'+(auditRows||'<p class="org-access-empty">Изменений пока нет.</p>')+'</section>';
+  const html='<div class="org-access-layout"><div><div class="org-access-callout"><strong>Клиенты и команда получают доступ разными способами</strong><p>Клиенту отправляется одноразовая ссылка для входа в личный кабинет клиента. Сотрудник или исполнитель получает приглашение на свой email и входит в аккаунт. Для каждого участника отдельно задаются доступные разделы.</p></div><section class="org-access-section org-access-client-panel"><header><div><h3>Клиенты</h3><p>Ссылка для входа в личный кабинет клиента: можно открыть выбранный проект или всю организацию, задать срок и права доступа.</p></div>'+b('org-invite-client-open','＋ Пригласить клиента',organizationData({orgId:organizationId,localId,organizationName}),'primary')+'</header></section><section class="org-access-section"><header><div><h3>Сотрудники и исполнители</h3><p>'+teamMembers.length+' '+(teamMembers.length===1?'участник команды':'участников команды')+' · приглашения по email действуют 7 дней</p></div>'+b('org-invite-new','＋ Пригласить в команду',organizationData({orgId:organizationId,localId,organizationName}),'primary')+'</header>'+(memberRows||empty('В команде пока никого нет','Пригласите сотрудника или исполнителя и отметьте нужные ему разделы.'))+(pending?'<div class="org-access-pending-list"><h4>Ожидают принятия</h4>'+pending+'</div>':'')+'</section>'+auditSection+'</div><aside class="org-access-right"><h3>Права команды</h3><ul>'+accessItems.map(([,label])=>'<li>'+e(label)+'</li>').join('')+'</ul><hr><p>Участник видит только эту организацию и отмеченные разделы.</p><p>Доступ можно изменить или отозвать в любой момент.</p></aside></div>';
  const data=organizationData({orgId:organizationId,localId,organizationName});
  openDialog('Участники и доступ · '+organizationName,
   html,null,true);
@@ -293,7 +314,8 @@ export async function handleOrganizationAccessAction(action,dataset={}){
   });return true;
  }
  if(action==='org-invite-revoke'){
-  await revokeOrganizationInvitation(dataset.inviteId);toast('Приглашение отозвано');await openOrganizationAccess(dataset.localId,dataset.organizationName);return true;
+   openDialog('Отозвать приглашение','<p>Ссылка перестанет действовать, и получатель не сможет принять приглашение. Продолжить?</p>',async()=>{await revokeOrganizationInvitation(dataset.inviteId);toast('Приглашение отозвано');await openOrganizationAccess(dataset.localId,dataset.organizationName)});
+   document.querySelector('#modal button[type=submit]').textContent='Отозвать приглашение';return true;
  }
  if(action==='org-member-remove'){
   openDialog('Убрать доступ к организации','<p>Участник больше не сможет открыть отмеченные разделы организации «'+e(dataset.organizationName)+'». Его личный аккаунт сохранится.</p>',async()=>{await revokeOrganizationMember(dataset.orgId,dataset.userId);toast('Доступ отключён');setTimeout(()=>openOrganizationAccess(dataset.localId,dataset.organizationName),0)});
@@ -337,3 +359,4 @@ function bindAccessToggleFeedback(){
 
 function copyText(value){if(navigator.clipboard?.writeText){navigator.clipboard.writeText(value).then(()=>toast('Ссылка скопирована')).catch(()=>fallbackCopy(value));return;}fallbackCopy(value)}
 function fallbackCopy(value){const input=document.querySelector('#modal [name=inviteLink]');if(input){input.value=value;input.select();toast('Выделите ссылку и скопируйте её');return;}toast('Не удалось скопировать ссылку')}
+
