@@ -3,20 +3,6 @@ name: REG.RU — проверка и публикация
 on:
   push:
     branches: [main]
-    paths:
-      - '.github/workflows/reg-ru.yml'
-      - 'index.html'
-      - 'invite.html'
-      - 'admin.html'
-      - 'client-access.html'
-      - 'planner.html'
-      - 'public.html'
-      - 'manifest.json'
-      - 'sw.js'
-      - '.htaccess'
-      - 'icon-192.png'
-      - 'icon-512.png'
-      - 'src/**'
   workflow_dispatch:
     inputs:
       publish:
