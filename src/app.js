@@ -27,7 +27,7 @@ function applyAppearance(){
 function render(){
  if(ui.section==='content'){location.replace('./planner.html');return}
  applyAppearance();
- const cloud=cloudStatus(),mayViewControl=!cloud.signedIn||(cloud.members||[]).some(member=>member.role==='owner');
+ const cloud=cloudStatus(),mayViewControl=!cloud.signedIn||state.profile.canViewControlCenter===true||(cloud.members||[]).some(member=>member.role==='owner');
  const directorMemberships=(cloud.members||[]).filter(member=>member.role==='director');
  ui.participantMemberships=directorMemberships.map(member=>({...member,organizationName:member.organizations?.name||'Организация'}));
  ui.allowedSections=directorMemberships.length&&!((cloud.members||[]).some(member=>['owner','photographer'].includes(member.role)))?[
