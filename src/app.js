@@ -1,3 +1,6 @@
+Warning: truncated output (original token count: 16640)
+Total output lines: 394
+
 import {nextProjectColor,validColor} from './project-colors.js?v=20261012-cloud1';
 import {defaults,uid,dateKey,normalize,removeEntity,diagnose,repair} from './model.js?v=20261130-settings1';
 import {validDate,plannerState} from './planner-model.js?v=20261129-catalog1';
@@ -12,7 +15,7 @@ import {openOrganizationAccess,handleOrganizationAccessAction,isClientInvitation
 import {removeMilenaDemo} from './milena-project.js?v=20261130-projectflow2';
 import {organizationDefaultsForm,projectDefaultsForm,projectDefaults,readOrganizationDefaults,readProjectDefaults} from './organization-defaults.js?v=20261201-org-defaults';
 let state,busy=false;
-const initialHash=location.hash.slice(1),ui={section:initialHash==='account-organizations'?'account':views.sections.some(x=>x[0]===initialHash)?initialHash:'home',accountTab:initialHash==='account-organizations'?'organizations':'overview',date:dateKey(),calMode:'month',calFilter:'all',orgId:'',projId:'',archive:false,taskFilter:'all',query:'',portCat:'',gearCat:''};
+const initialHash=location.hash.slice(1),ui={section:initialHash==='account-organizations'?'account':views.sections.some(x=>x[0]===initialHash)?initialHash:'home',accountTab:initialHash==='account-organizations'?'organizations':'overview',controlTab:'overview',date:dateKey(),calMode:'month',calFilter:'all',orgId:'',projId:'',archive:false,taskFilter:'all',query:'',portCat:'',gearCat:''};
 if(ui.section==='account'&&isClientInvitationPreview())ui.accountTab='organizations';
 const $=s=>document.querySelector(s);
 const titles={orgs:'Организация',projects:'Проект',tasks:'Задача',gear:'Снаряжение',portfolio:'Работа в портфолио',links:'Ссылка',finances:'Финансовая операция',rubrics:'Рубрика',socials:'Соцсеть',statuses:'Статус',gearCats:'Категория снаряжения',portCats:'Категория портфолио'};
@@ -137,121 +140,7 @@ function entityForm(type,id=null,date=null){
  if(type==='projects'){if(quickProject)Object.assign(data,{emoji:'📁',color:nextProjectColor(state.projects),archived:'false',...projectDefaults(projectOrg)});else readProjectDefaults(data);}
  if(type==='orgs'&&data.city==='__other__'){data.city=(data.cityCustom||'').trim();delete data.cityCustom;}
  if(type==='tasks'&&data.linkRef){const [kind,relatedId]=data.linkRef.split('|');data.linkType=kind;data.linkId=relatedId;}else if(type==='tasks'){data.linkType='';data.linkId='';}
- for(const key of ['url','link'])if(data[key]&&!safeUrl(data[key]))throw Error('Используйте ссылку с http:// или https://');
- if(type==='tasks'&&(!data.date||!validDate(data.date)))throw Error('Выберите корректную дату');
- for(const key of ['title','name','text','desc'])if(key in data&&!data[key]&&['title','name'].includes(key))throw Error('Заполните название');
- if(directoryTypes.includes(type)){const normalized=String(data.name||'').trim().toLocaleLowerCase();if(state[type].some(item=>item.id!==id&&String(item.name||'').trim().toLocaleLowerCase()===normalized))throw Error('Такое название уже есть в этом справочнике');}
- if(type==='tasks'&&!data.text)throw Error('Введите текст задачи');
- if(type==='orgs'&&data.type==='own'&&state.orgs.some(o=>o.id!==id&&o.type==='own'))throw Error('Основная организация уже выбрана. Сначала измените её тип в настройках.');
- if(type==='gear'){data.qty=Number(data.qty);data.price=Number(data.price);if(!Number.isInteger(data.qty)||data.qty<1||!Number.isFinite(data.price)||data.price<0)throw Error('Количество должно быть целым и положительным; цена — неотрицательной')}
- if(type==='finances'){data.amount=Number(data.amount);if(!Number.isFinite(data.amount)||data.amount<=0)throw Error('Введите сумму больше нуля')}
- const record={...existing,...data,id:id||uid()};
- if(type==='gear'){record.qty=Number(record.qty);record.price=Number(record.price);record.status=record.status||'ready';record.projId=record.projId||'';if(!Number.isInteger(record.qty)||record.qty<1||!Number.isFinite(record.price)||record.price<0)throw Error('Количество должно быть целым и положительным; цена — неотрицательной')}
- if(type==='projects'){if(!validColor(record.color))throw Error('Выберите цвет проекта');record.orgId=existing?.orgId||ui.orgId;if(!record.orgId||!state.orgs.some(o=>o.id===record.orgId))throw Error('Выберите организацию для проекта');record.archived=data.archived==='true'||data.archived===true||(!('archived' in data)&&Boolean(existing?.archived));}
- if(type==='links')record.projId=existing?.projId||ui.projId;
- if(type==='tasks'){record.done=Boolean(existing?.done);record.projId=existing?.projId||ui.projId}
- const next=structuredClone(state);
- if(id)next[type]=next[type].map(v=>v.id===id?record:v);else next[type].push(record);
- const names={tasks:'Задача'};
- const messages=names[type]?(names[type]+' '+(id?'обновлена':'добавлена')):'Сохранено';
- await commit(next,messages[type]||'Сохранено');
- if(type==='orgs'&&!id){ui.accountTab='organizations';ui.section='account';location.hash='account';render()}
- if(type==='projects'&&!id){ui.projId=record.id;ui.accountProjectOrgId=record.orgId;ui.accountSelectedProjectId=record.id;ui.accountSelectedWorkId='';ui.archive=false;render();if(quickProject)setTimeout(()=>$('.account-project-workspace')?.scrollIntoView({behavior:'smooth',block:'start'}),0)}
- });
- if(quickProject){$('#modal').classList.add('project-quick-create');$('#modal button[type=submit]').textContent='Создать проект и добавить работы';}
- if(type==='orgs'){const city=$('#modal [name=city]'),custom=$('#modal [data-org-city-custom]');city?.addEventListener('change',()=>{if(custom)custom.hidden=city.value!=='__other__';if(city.value==='__other__')$('#modal [name=cityCustom]')?.focus()})}
- if(type==='tasks'){const priority=$('#modal [name=priority]');if(priority)priority.addEventListener('change',()=>{priority.className='priority-select priority-'+priority.value})}
-}
-function organizationProfile(id){
- const x=state.orgs.find(o=>o.id===id);if(!x)return;
- const catalog=(plannerState(state).catalog||[]).filter(w=>w.orgId===id),owner=x.ownerName||(String(x.name||'').trim().toLowerCase()==='тарусов продакшн'?'Дмитрий Тарусов':''),isOwn=x.type==='own',cityKnown=ORG_CITIES.includes(x.city),cityValue=cityKnown||!x.city?x.city:'__other__',cityOptions=[['','Выберите город'],...ORG_CITIES.map(city=>[city,city]),['__other__','Другой город…']];
- const ownForm='<p class="org-profile-hint">Основные данные вашей компании и рабочей среды.</p><section class="org-profile-section"><h3><span>⌂</span> Данные организации</h3>'+orgLogoField(x.logo||'')+field('name','Название',x.name||'','text',null,true)+field('ownerName','Владелец',owner||'')+'<div class="form-grid">'+field('city','Город',cityValue,'text',cityOptions)+field('phone','Телефон',x.phone||'','tel')+'</div><div data-city-custom '+(cityValue==='__other__'?'':'hidden')+'>'+field('cityCustom','Укажите город',cityKnown?'':x.city||'')+'</div></section><section class="org-profile-section"><h3><span>✉</span> Описание и контакты</h3>'+field('description','Описание',x.description||'')+'<div class="form-grid">'+field('email','Email',x.email||'','email')+field('website','Сайт',x.website||'','url')+'</div></section>';
- const otherForm=orgDetailsForm(x,x.type||'organization',true)+'<section class="org-account-catalog"><h3>Каталог работ</h3><p>'+catalog.length+' работ по катерам и яхтам</p>'+b('org-catalog','Открыть каталог')+'</section>';
- const html=isOwn?'<div class="org-profile-form">'+ownForm+organizationDefaultsForm(x)+'</div>':otherForm;
- openDialog(isOwn?'Моя организация':'Настройки организации',html,async data=>{if(!data.name.trim())throw Error('Введите название организации');readOrgWorkType(data);readOrganizationDefaults(data);if(data.city==='__other__')data.city=(data.cityCustom||'').trim();delete data.cityCustom;if(data.type==='own'&&state.orgs.some(o=>o.id!==id&&o.type==='own'))throw Error('Основная организация уже выбрана. Сначала измените её тип в настройках.');const next=structuredClone(state);next.orgs=next.orgs.map(o=>o.id===id?{...o,...data,name:data.name.trim(),ownerRole:o.ownerRole||'Владелец организации'}:o);await commit(next,'Настройки организации сохранены');});
- const city=$('#modal [name=city]'),custom=$('#modal [data-city-custom], #modal [data-org-city-custom]');city?.addEventListener('change',()=>{if(custom)custom.hidden=city.value!=='__other__';if(city.value==='__other__')$('#modal [name=cityCustom]')?.focus()});
-}
-function organizationCatalog(id){const items=(plannerState(state).catalog||[]).filter(w=>w.orgId===id);openDialog('Каталог работ организации','<p class="small-note">Добавляйте типовые работы по катерам и яхтам. Затем их можно выбрать в проектах и темах.</p>'+(items.length?items.map(w=>'<div class="list-row"><div class="list-main"><strong>'+e(w.name)+'</strong><small>'+e(w.category||'Без категории')+' · '+e(w.description||'Описание не добавлено')+'</small></div>'+b('org-catalog-edit','Изменить','data-id="'+e(w.id)+'" data-org-id="'+e(id)+'"')+'</div>').join(''):'<div class="notice">Каталог пока пуст. Добавьте первую работу организации.</div>')+b('org-catalog-add','＋ Добавить работу','data-org-id="'+e(id)+'"','primary'),null,true);}
-function organizationCatalogEdit(orgId,id=''){const items=(plannerState(state).catalog||[]),x=items.find(w=>w.id===id)||{},categories=['Корпус и палуба','Двигатель и механика','Электрика и навигация','Салон и мебель','Покраска и внешний вид','Оснащение','Другое'];const html=field('name','Название работы',x.name||'','text',null,true)+field('description','Что входит в работу',x.description||'','textarea')+field('category','Категория',x.category||categories[0],'text',categories.map(v=>[v,v]));openDialog(id?'Изменить работу':'Добавить работу',html,async data=>{if(!data.name.trim())throw Error('Введите название работы');const next=structuredClone(state);next.planner=plannerState(next);const record={...x,...data,id:id||uid(),orgId};next.planner.catalog=id?next.planner.catalog.map(w=>w.id===id?record:w):[...next.planner.catalog,record];await commit(next,'Каталог работ обновлён');organizationCatalog(orgId);});}
-function accountProjectWorkForm(projectId,id=''){
- const project=state.projects.find(p=>p.id===projectId&&!p.archived&&state.orgs.some(org=>org.id===p.orgId)&&(!ui.accountProjectOrgId||p.orgId===ui.accountProjectOrgId));
- if(!project)throw Error('Сначала выберите проект организации');
- const work=id?plannerState(state).works.find(w=>w.id===id&&w.projId===projectId):null;
- if(id&&!work)throw Error('Работа не найдена в этом проекте');
- const statuses=['Запланировано','В работе','Выполнено','Отложено'];
- openDialog(work?'Изменить работу':'Добавить работу в проект',field('name','Название работы',work?.name||'','text',null,true)+field('description','Что делает организация',work?.description||'','textarea')+field('status','Статус работы',work?.status||statuses[0],'text',statuses.map(value=>[value,value]))+field('startDate','Плановая дата',work?.startDate||'','date'),async data=>{
-  data.name=data.name.trim();data.description=data.description.trim();
-  if(!data.name)throw Error('Введите название работы');
-  if(!statuses.includes(data.status)||!validDate(data.startDate))throw Error('Проверьте статус и дату работы');
-  if(!state.projects.some(p=>p.id===projectId&&!p.archived&&p.orgId===project.orgId))throw Error('Проект недоступен');
-  const next=structuredClone(state);next.planner=plannerState(next);
-  const record={...work,...data,id:work?.id||uid(),projId:projectId};
-  if(work)next.planner.works=next.planner.works.map(item=>item.id===work.id?record:item);
-  else next.planner.works.push(record);
-  ui.accountSelectedProjectId=projectId;ui.accountSelectedWorkId=record.id;
-  await commit(next,work?'Работа обновлена':'Работа добавлена в проект');
- });
-}
-async function saveAccountWorkPlan(id){
- const work=plannerState(state).works.find(w=>w.id===id&&w.projId===ui.accountSelectedProjectId);
- if(!work||!state.projects.some(p=>p.id===work.projId&&(!ui.accountProjectOrgId||p.orgId===ui.accountProjectOrgId)&&!p.archived))throw Error('Работа недоступна');
- const panel=$('.account-work-plan-panel'),date=panel?.querySelector('[data-work-plan-date]')?.value||'',operator=panel?.querySelector('[data-work-plan-operator]')?.value.trim()||'';
- if(!validDate(date))throw Error('Проверьте дату съёмки');
- const phases=Object.fromEntries(['before','process','result'].map(key=>[key,Boolean(panel?.querySelector('[data-work-phase="'+key+'"]')?.checked)]));
- const next=structuredClone(state);next.planner=plannerState(next);
- next.planner.works.find(item=>item.id===id).shootPlan={...phases,date,operator};
- await commit(next,'План съёмки сохранён');
-}
-function confirmDialog(title,text,callback){
- openDialog(title,'<p>'+e(text)+'</p>',callback);
- $('#modal button[type=submit]').textContent='Подтвердить';
-}
-function shiftDate(key,direction,mode){
- const d=new Date(ui[key]+'T12:00:00');
- if(mode==='day')d.setDate(d.getDate()+direction);
- else if(mode==='week')d.setDate(d.getDate()+7*direction);
- else if(mode==='month'){d.setDate(1);d.setMonth(d.getMonth()+direction)}
- else d.setFullYear(d.getFullYear()+direction*(mode==='decade'?10:1));
- ui[key]=dateKey(d);render();
-}
-function appearance(){
- const s=state.settings;
- const accents=[[s.accent,'Текущий цвет'],['#c86f4a','TARUSOV · Терракотовый'],['#d9b58c','TARUSOV · Тёплый песок'],['#2b3035','TARUSOV · Графит'],['#1b2a33','TARUSOV · Сине-графитовый']].filter((x,i,a)=>a.findIndex(v=>v[0]===x[0])===i);
- openDialog('Внешний вид', '<p class="appearance-dialog-intro">Эти параметры применяются ко всему рабочему пространству на этом устройстве.</p>'+field('theme','Тема',s.theme,'text',[['light','Светлая'],['dark','Тёмная']])+field('accent','Фирменный акцент',s.accent,'text',accents)+field('logoSize','Размер логотипа',s.logoSize||'large','text',[['compact','Компактный'],['standard','Стандартный'],['large','Большой']])+field('fontSize','Размер текста',s.fontSize,'text',[[13,'Компактный'],[15,'Обычный'],[17,'Крупный'],[19,'Очень крупный']])+field('navWidth','Ширина бокового меню',s.navWidth,'text',[[200,'Узкое'],[236,'Обычное'],[280,'Широкое']])+field('density','Плотность интерфейса',s.density||'comfortable','text',[['compact','Компактная'],['comfortable','Комфортная'],['spacious','Просторная']])+field('contrast','Контрастность',s.contrast||'standard','text',[['standard','Стандартная'],['high','Высокая']]),async data=>{const next=structuredClone(state);next.settings={...data,fontSize:Number(data.fontSize),navWidth:Number(data.navWidth)};await commit(next)});
-}
-async function exportBackup(){
- const json=JSON.stringify({version:2,exportedAt:new Date().toISOString(),data:state},null,2);
- download(new Blob([json],{type:'application/json'}),'studio-backup-'+dateKey()+'.json');toast('Резервная копия скачана');
-}
-function download(blob,name){
- const url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(url),10000);
-}
-function normalizeDirectoriesImport(raw){const source=raw?.directories||raw;if(!source||typeof source!=='object')throw Error('Файл справочников повреждён');const result={};for(const kind of directoryTypes){if(!Array.isArray(source[kind]))throw Error('В файле нет справочника: '+kind);const names=new Set();result[kind]=source[kind].map(item=>{const name=String(item?.name||'').trim();if(!name)throw Error('У одного из значений нет названия');const key=name.toLocaleLowerCase();if(names.has(key))throw Error('В файле есть одинаковые названия');names.add(key);const style=directoryStyle(name);return {id:typeof item.id==='string'&&item.id?item.id:uid(),name,emoji:kind==='statuses'?'':String(item.emoji||style.emoji),color:validColor(item.color)?item.color:style.color,hidden:Boolean(item.hidden)}})}return result}
-async function viewFile(id){
- const x=state.files.find(v=>v.id===id);if(!x)return;
- const source=x.data||await resolveCloudMediaUrl(x);
- let content;
- if(/^image\/(png|jpeg|gif|webp|avif|bmp)$/.test(x.type))content='<img class="preview" src="'+e(source)+'" alt="'+e(x.name)+'">';
- else if(x.type?.startsWith('video/'))content='<video class="preview" src="'+e(source)+'" controls></video>';
- else if(x.type?.startsWith('audio/'))content='<audio class="preview" src="'+e(source)+'" controls></audio>';
- else if(x.type==='application/pdf')content='<iframe class="file-preview" sandbox src="'+e(source)+'" title="Просмотр PDF"></iframe>';
- else content='<p>Для этого формата доступно скачивание.</p>';
- openDialog(x.name,content+'<div class="toolbar" style="margin-top:20px">'+b('download-file','↓ Скачать файл','data-id="'+e(id)+'"')+'</div>',null,true);
-}
-let chat=[];
-function assistant(){
- openDialog('Помощник студии','<div class="notice">Локальный помощник по командам. Например: «раздел календарь», «тёмная тема», «цвет #28745b», «проверить», «экспорт».</div><div class="assistant-log" id="assistant-log">'+chat.map(m=>'<div class="message '+(m.user?'user-message':'')+'">'+e(m.text)+'</div>').join('')+'</div>'+field('command','Ваша команда','','text',null,true),async data=>{
- const q=data.command.trim().toLowerCase();let response='Не понял команду. Попробуйте: раздел задачи, светлая тема, тёмная тема, цвет #28745b, проверить, восстановить, экспорт.';
- if(q.includes('темная')||q.includes('тёмная')||q.includes('светлая')){
- const next=structuredClone(state);next.settings.theme=q.includes('светлая')?'light':'dark';await commit(next);response='Тема изменена.';
- }else if(q.includes('цвет')){
- const color=q.match(/#[0-9a-f]{6}\b/i)?.[0];if(color){const next=structuredClone(state);next.settings.accent=color;await commit(next);response='Цвет обновлён.'}else response='Укажите цвет в формате #28745b.';
- }else if(q.includes('экспорт')){await exportBackup();response='Копия данных скачана.'}
- else if(q.includes('восстанов')){await commit(repair(state));response='Связи восстановлены.'}
- else if(q.includes('провер')||q.includes('диагност')){const errors=diagnose(state);response=errors.length?errors.join('\n'):'Проверка завершена: связи данных в порядке.'}
- else if(q.includes('раздел')){
- const match=[['глав','home'],['обзор','home'],['календар','cal'],['контент','content'],['задач','tasks'],['снаряж','gear'],['портфол','portfolio'],['аккаун','account'],['профил','account'],['финанс','account'],['настрой','settings']].find(([word])=>q.includes(word));
- if(match){navigate(match[1]);response='Раздел открыт.'}
+ for(const key of ['url','link'])if(data[key]&&!safeUrl(data[key]…4640 tokens truncated…(match[1]);response='Раздел открыт.'}
  }
  chat.push({user:true,text:data.command},{user:false,text:response});chat=chat.slice(-30);
  setTimeout(assistant,0);
@@ -271,6 +160,8 @@ document.addEventListener('click',async event=>{
  else if(action==='org-logo-remove'){const input=$('#modal [name=logo]'),preview=$('#modal [data-org-logo-preview]'),remove=$('#modal [data-org-logo-remove]'),label=$('#modal [data-org-logo-pick-label]');if(input)input.value='';if(preview)preview.innerHTML='<span>⌂</span>';if(remove)remove.hidden=true;if(label)label.textContent='Загрузить фото'}
  else if(action==='navigate')navigate(section);
  else if(action==='account-tab'){ui.accountTab=btn.dataset.tab;render();}
+ else if(action==='control-tab'){ui.controlTab=btn.dataset.tab;render();}
+ else if(action==='control-open-accounts'){ui.section='account';ui.accountTab='organizations';location.hash='account';render();}
  else if(action==='settings-tab'){ui.settingsTab=btn.dataset.tab;render();}
  else if(action==='settings-account'){ui.accountTab=btn.dataset.tab||'overview';navigate('account');}
  else if(action==='settings-nav-show-all'){const next=structuredClone(state);next.settings.hiddenNavigation=[];await commit(next,'Все разделы показаны');}
@@ -388,4 +279,5 @@ onStoreUpdate(async()=>{if(!state||busy)return;try{const latest=await openStore(
 addEventListener('planner-cloud-auth',()=>state&&render());addEventListener('planner-cloud-sync',()=>state&&render());addEventListener('planner-storage-status',()=>state&&render());
 
 document.addEventListener('keydown',event=>{if(event.key==='Escape'&&!$('#modal').open){$('#sidebar')?.classList.remove('open');$('[data-action=menu]')?.setAttribute('aria-expanded','false');}});
+
 
