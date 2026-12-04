@@ -1,8 +1,8 @@
 import {cloudConfigured} from './cloud-config.js';
-import * as cloudClient from './cloud-client.js?v=20261204-sync-recovery1';
-import {authState,signIn,signUp,signOut,refreshSession,listOrganizations,claimOrganization,loadSnapshot,uploadMedia,createSignedMediaUrl,updateProfile,publishOrganizationCatalog,unpublishOrganizationCatalog,requestPasswordRecovery,consumePasswordRecovery,updatePassword,recordActivity,listActivity} from './cloud-client.js?v=20261204-sync-recovery1';
+import * as cloudClient from './cloud-client.js?v=20261204-sync-recovery2';
+import {authState,signIn,signUp,signOut,refreshSession,listOrganizations,claimOrganization,loadSnapshot,uploadMedia,createSignedMediaUrl,updateProfile,publishOrganizationCatalog,unpublishOrganizationCatalog,requestPasswordRecovery,consumePasswordRecovery,updatePassword,recordActivity,listActivity} from './cloud-client.js?v=20261204-sync-recovery2';
 import {organizationSnapshot,mergeOrganizationSnapshot} from './cloud-state.js';
-import {pushContentEntities,loadContentEntities,mergeLoadedContentEntities} from './cloud-entities.js?v=20261204-sync-recovery1';
+import {pushContentEntities,loadContentEntities,mergeLoadedContentEntities} from './cloud-entities.js?v=20261204-sync-recovery2';
 import {normalize} from './model.js?v=20261012-cloud1';
 import {getStorageStatus,markSyncing,markCloudSaved,markSyncError} from './storage-status.js';
 
@@ -21,7 +21,8 @@ function savedRow(value){return Array.isArray(value)?value[0]:value}
 function cloudOrganizationId(localId){const map=readObject(mapKey);if(map[localId])return map[localId];map[localId]=uuidPattern.test(localId)?localId:crypto.randomUUID();writeObject(mapKey,map);return map[localId]}
 function rememberOrganization(localId,cloudId){const map=readObject(mapKey);map[localId]=cloudId;writeObject(mapKey,map)}
 export function cloudOrganizationIdFor(localId){return readObject(mapKey)[localId]||''}
-export function cloudAccessForLocalOrganization(localId){const id=cloudOrganizationIdFor(localId);return runtime.members.find(member=>member.organization_id===id)?.access||null}
+function accountMemberships(){const userId=authState().user?.id;return userId?runtime.members.filter(member=>member.user_id===userId):[]}
+export function cloudAccessForLocalOrganization(localId){const id=cloudOrganizationIdFor(localId);return accountMemberships().find(member=>member.organization_id===id)?.access||null}
 function filePath(cloudId,file){const clean=String(file.name||'file').replace(/[\\/\u0000-\u001f]/g,'_').slice(-160);return [cloudId,file.projId,file.id,clean].join('/')}
 function dataBlob(value,type){const match=String(value||'').match(/^data:([^;,]+)(?:;[^;,]+)*;base64,(.*)$/s);if(!match)throw Error('Файл не удалось подготовить для облака');const raw=atob(match[2]),bytes=new Uint8Array(raw.length);for(let i=0;i<raw.length;i++)bytes[i]=raw.charCodeAt(i);return new Blob([bytes],{type:type||match[1]||'application/octet-stream'})}
 
@@ -45,7 +46,7 @@ function auditRows(before,after,localOrganizationId,cloudOrganizationId,reason='
  return result;
 }
 
-export function cloudStatus(){const auth=authState();return {...auth,...runtime,storage:getStorageStatus(),configured:cloudConfigured(),mappedCount:Object.keys(readObject(mapKey)).length}}
+export function cloudStatus(){const auth=authState();return {...auth,...runtime,members:accountMemberships(),storage:getStorageStatus(),configured:cloudConfigured(),mappedCount:Object.keys(readObject(mapKey)).length}}
 async function loadAccount(){runtime.members=await listOrganizations();try{runtime.profile=typeof cloudClient.getProfile==='function'?await cloudClient.getProfile():null}catch{runtime.profile=null}}
 export async function cloudInitialize(){if(!cloudConfigured())return {...cloudStatus(),passwordRecovery:false};const passwordRecovery=consumePasswordRecovery();if(authState().signedIn){try{if(!passwordRecovery)await refreshSession();await loadAccount()}catch(error){update({phase:'error',message:error.message})}}return {...cloudStatus(),passwordRecovery}}
 export async function cloudRequestPasswordRecovery(email,redirectTo){return requestPasswordRecovery(email,redirectTo)}
@@ -57,7 +58,7 @@ export async function cloudSignOut(){await signOut();runtime={phase:'idle',messa
 
 export async function cloudPublishCatalog(organizationId){
  if(!authState().signedIn)throw Error('Сначала войдите в облако');
- const row=runtime.members.find(item=>item.organization_id===organizationId&&item.role==='owner');
+ const row=accountMemberships().find(item=>item.organization_id===organizationId&&item.role==='owner');
  if(!row)throw Error('Публичную ссылку может включить только владелец организации');
  const token=await publishOrganizationCatalog(organizationId);
  update({message:'Публичная ссылка включена'});
@@ -66,7 +67,7 @@ export async function cloudPublishCatalog(organizationId){
 
 export async function cloudUnpublishCatalog(organizationId){
  if(!authState().signedIn)throw Error('Сначала войдите в облако');
- const row=runtime.members.find(item=>item.organization_id===organizationId&&item.role==='owner');
+ const row=accountMemberships().find(item=>item.organization_id===organizationId&&item.role==='owner');
  if(!row)throw Error('Публичную ссылку может отключить только владелец организации');
  await unpublishOrganizationCatalog(organizationId);
  update({message:'Публичная ссылка отключена'});

@@ -159,7 +159,7 @@ export async function listActivity(organizationId,limit=60){
 }
 
 export async function listOrganizations(){
- return api('/rest/v1/organization_members?select=organization_id,role,status,job_title,access,organizations(id,name)&status=eq.active&order=created_at.asc');
+ return api('/rest/v1/organization_members?select=organization_id,user_id,role,status,job_title,access,organizations(id,name)&status=eq.active&order=created_at.asc');
 }
 
 export async function loadPlatformAdminDirectory(view, offset, organizationId){

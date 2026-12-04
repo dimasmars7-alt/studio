@@ -19,7 +19,7 @@ globalThis.fetch=async(url,options={})=>{
  if(path.endsWith('/activity_log'))return json(options.method==='POST'?JSON.parse(options.body):[]);
  if(['/projects','/project_works','/topics','/scenes','/publication_variants','/preparation_items','/media_assets'].some(table=>path.endsWith(table)||path.includes(table+'?'))){const table=['projects','project_works','topics','scenes','publication_variants','preparation_items','media_assets'].find(item=>path.includes('/'+item));if(options.method==='POST'){const rows=JSON.parse(options.body);entities.set(table,rows);return json(rows)}if(options.method==='DELETE')return json([]);return json(entities.get(table)||[])}
  if(path.includes('/storage/v1/object/project-media/'))return json({Key:'uploaded'});
- if(path.endsWith('/organization_members'))return json([{organization_id:'11111111-1111-4111-8111-111111111111',role:'owner',status:'active',organizations:{id:'11111111-1111-4111-8111-111111111111',name:'Бодрый Боцман'}}]);
+ if(path.endsWith('/organization_members'))return json([{organization_id:'11111111-1111-4111-8111-111111111111',user_id:'user-1',role:'owner',status:'active',organizations:{id:'11111111-1111-4111-8111-111111111111',name:'Бодрый Боцман'}},{organization_id:'11111111-1111-4111-8111-111111111111',user_id:'user-2',role:'photographer',status:'active',organizations:{id:'11111111-1111-4111-8111-111111111111',name:'Бодрый Боцман'}}]);
  throw Error('Unexpected request '+url);
 };
 
@@ -30,6 +30,7 @@ const state={version:2,orgs:[{id:orgId,name:'Бодрый Боцман'}],projec
 const pushed=await cloud.pushCloudState(state);
 assert.match(pushed.files[0].storagePath,/^11111111-1111-4111-8111-111111111111\//);
 assert.ok(requests.some(item=>item.url.includes('/storage/v1/object/project-media/')));
+assert.equal(cloud.cloudStatus().members.length,1);
 assert.equal(cloud.cloudStatus().members[0].role,'owner');
 
 const empty={...structuredClone(state),orgs:[],projects:[],files:[]};
