@@ -202,8 +202,8 @@ export async function loadOrganizationAccessDirectory(organizationId){
  });
 }
 
-export async function createOrganizationInvitation(organizationId,email,jobTitle,access){
- return api('/rest/v1/rpc/create_organization_invitation',{method:'POST',body:JSON.stringify({p_organization_id:organizationId,p_email:email,p_job_title:jobTitle,p_access:access})});
+export async function createOrganizationInvitation(organizationId,email,jobTitle,access,recipientName=''){
+ return api('/rest/v1/rpc/create_organization_invitation',{method:'POST',body:JSON.stringify({p_organization_id:organizationId,p_email:email,p_job_title:jobTitle,p_access:access,p_recipient_name:recipientName})});
 }
 
 export async function revokeOrganizationInvitation(invitationId){
@@ -271,3 +271,4 @@ export async function getPublicCatalog(shareToken){
  if(!catalog||!Array.isArray(catalog.projects))throw Error('Публичная ссылка не найдена или отключена');
  return catalog;
 }
+

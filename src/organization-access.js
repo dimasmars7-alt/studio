@@ -112,7 +112,7 @@ function auditMarkup(entry){
 function showAccessDialog(localId,organizationName,organizationId,members,invites,audit=[]){
  const teamMembers=members.filter(member=>member.role!=='owner');
  const memberRows=teamMembers.map(member=>memberAccessMarkup(member,organizationId,localId,organizationName)).join('');
- const pending=invites.filter(invite=>invite.status==='pending').map(invite=>'<article class="org-access-invite"><div><strong>'+e(invite.email)+'</strong><small>'+e(invite.job_title||'Команда организации')+' · доступных разделов: '+accessSummary(invite.access).length+' · действует до '+e(formatDate(invite.expires_at))+'</small></div><span class="org-access-pending">Ожидает принятия</span>'+b('org-invite-revoke','Отозвать','data-invite-id="'+e(invite.id)+'" data-local-id="'+e(localId)+'" data-organization-name="'+e(organizationName)+'"','subtle')+'</article>').join('');
+ const pending=invites.filter(invite=>invite.status==='pending').map(invite=>'<article class="org-access-invite"><div><strong>'+e(invite.recipient_name||invite.email)+'</strong><small>'+e(invite.email)+' · '+e(invite.job_title||'Команда организации')+' · доступных разделов: '+accessSummary(invite.access).length+' · действует до '+e(formatDate(invite.expires_at))+'</small></div><span class="org-access-pending">Ожидает принятия</span>'+b('org-invite-revoke','Отозвать','data-invite-id="'+e(invite.id)+'" data-local-id="'+e(localId)+'" data-organization-name="'+e(organizationName)+'"','subtle')+'</article>').join('');
   const auditRows=audit.map(auditMarkup).join('');
   const auditSection='<section class="org-access-section org-access-audit"><header><div><h3>Журнал изменений</h3><p>Последние действия с участниками и приглашениями</p></div></header>'+(auditRows||'<p class="org-access-empty">Изменений пока нет.</p>')+'</section>';
   const html='<div class="org-access-layout"><div><div class="org-access-callout"><strong>Клиенты и команда получают доступ разными способами</strong><p>Клиенту отправляется одноразовая ссылка для входа в личный кабинет клиента. Сотрудник или исполнитель получает приглашение на свой email и входит в аккаунт. Для каждого участника отдельно задаются доступные разделы.</p></div><section class="org-access-section org-access-client-panel"><header><div><h3>Клиенты</h3><p>Ссылка для входа в личный кабинет клиента: можно открыть выбранный проект или всю организацию, задать срок и права доступа.</p></div>'+b('org-invite-client-open','＋ Пригласить клиента',organizationData({orgId:organizationId,localId,organizationName}),'primary')+'</header></section><section class="org-access-section"><header><div><h3>Сотрудники и исполнители</h3><p>'+teamMembers.length+' '+(teamMembers.length===1?'участник команды':'участников команды')+' · приглашения по email действуют 7 дней</p></div>'+b('org-invite-new','＋ Пригласить в команду',organizationData({orgId:organizationId,localId,organizationName}),'primary')+'</header>'+(memberRows||empty('В команде пока никого нет','Пригласите сотрудника или исполнителя и отметьте нужные ему разделы.'))+(pending?'<div class="org-access-pending-list"><h4>Ожидают принятия</h4>'+pending+'</div>':'')+'</section>'+auditSection+'</div><aside class="org-access-right"><h3>Права команды</h3><ul>'+accessItems.map(([,label])=>'<li>'+e(label)+'</li>').join('')+'</ul><hr><p>Участник видит только эту организацию и отмеченные разделы.</p><p>Доступ можно изменить или отозвать в любой момент.</p></aside></div>';
@@ -180,13 +180,15 @@ export async function handleOrganizationAccessAction(action,dataset={}){
   const {projects}=await invitationDirectory(dataset.orgId);
   if(!projects.length){await openClientAccess(dataset);return true;}
   const projectOptions=[['','Выберите проект'],...projects.map(project=>[project.id,project.name])];
-  openDialog('Ссылка для входа в кабинет клиента',
-   field('label','Подпись доступа — имя клиента или компании','','text',null,true)+
+  openDialog('Персональное приглашение клиента',
+   field('label','Имя клиента или название компании','','text',null,true)+
    field('scope','Куда дать доступ','project','text',[['project','Один проект'],['organization','Вся организация']],true)+
    '<p class="small-note" data-client-scope-note>Клиент увидит выбранный проект.</p><div data-client-project-field>'+field('project','Проект','','text',projectOptions,true)+'</div>'+accessForm(safeAccess({}))+
    field('accessDays','Срок доступа','0','text',[['0','Постоянный доступ']],true)+
    '<div class="org-access-callout"><strong>Персональный код обязателен</strong><p>Ссылка будет работать постоянно, но при каждом новом входе клиент введёт код, который вы передадите отдельно.</p></div>',async form=>{
     const permissions=Object.entries(readAccess(form)).filter(([,enabled])=>enabled).map(([key])=>key);
+    const clientName=String(form.label||'').trim();
+    if(!clientName)throw Error('Укажите имя клиента или название компании.');
     if(!permissions.length)throw Error('Включите хотя бы один раздел.');
     const accessDays=Number(form.accessDays??0);
     if(![0,1,7,30,90,365].includes(accessDays))throw Error('Выберите срок доступа.');
@@ -198,17 +200,17 @@ export async function handleOrganizationAccessAction(action,dataset={}){
      const project=projects.find(item=>item.id===form.project);
      if(scope==='project'&&!project)throw Error('Выберите проект.');
      created={token:crypto.randomUUID().replaceAll('-','')+crypto.randomUUID().replaceAll('-',''),code:withCode?'A1B2C3D4E5F6A7B8':null};
-     demoEntry={id:created.token,label:form.label,project:scope==='organization'?'Вся организация':project.name,scope,permissions,with_code:withCode,access_days:accessDays,status:'open'};
+     demoEntry={id:created.token,label:clientName,project:scope==='organization'?'Вся организация':project.name,scope,permissions,with_code:withCode,access_days:accessDays,status:'open'};
      invitationDirectory(dataset.orgId).invitations.unshift(demoEntry);
     }else{
-     created=await createClientInvitation(dataset.orgId,scope==='project'?form.project:null,form.label,permissions,withCode,accessDays,scope);
+     created=await createClientInvitation(dataset.orgId,scope==='project'?form.project:null,clientName,permissions,withCode,accessDays,scope);
     }
     const url=new URL('./client-access.html',location.href);
     url.hash='invite='+encodeURIComponent(created.token);
     const code=created.code?.match(/.{1,4}/g).join('-');
     const selectedProject=projects.find(item=>item.id===form.project);
     const destination=scope==='organization'?'рабочее пространство организации «'+dataset.organizationName+'»':'проект «'+(selectedProject?.name||'выбранный проект')+'»';
-    const inviteMessage=['Здравствуйте, '+String(form.label||'коллега').trim()+'!','',
+    const inviteMessage=['Здравствуйте, '+clientName+'!','',
       'Для вас открыт персональный доступ в TARUSOV Planner.',
       'Вы сможете открыть '+destination+' и доступные материалы проекта.', '',
       'Ссылка для входа:',url.href,'',
@@ -228,8 +230,8 @@ export async function handleOrganizationAccessAction(action,dataset={}){
        '<button type="button" class="primary" id="copy-client-invite">Копировать ссылку</button>')+
       (code?field('inviteCode','Код приглашения',code)+'<p class="small-note">Скопируйте код сейчас и передайте его отдельно от ссылки. Позже код нельзя будет посмотреть.</p>'+
       '<button type="button" id="copy-client-code">Копировать код</button>':'')+
-      field('inviteMessage','Готовое сообщение клиенту',inviteMessage,'textarea')+
-       '<button type="button" class="primary" id="copy-client-message">Скопировать всё сообщение</button>'+
+      field('inviteMessage','Готовое персональное приглашение',inviteMessage,'textarea')+
+       '<button type="button" class="primary" id="copy-client-message">Скопировать приглашение</button>'+
       b('org-invite-client-open','К приглашениям',organizationData(dataset)),null);
      const linkInput=document.querySelector('#modal [name=inviteLink]');
      if(linkInput)linkInput.readOnly=true;
@@ -250,7 +252,7 @@ export async function handleOrganizationAccessAction(action,dataset={}){
      }
     },0);
    });
-  document.querySelector('#modal [type=submit]').textContent='Создать ссылку';
+  document.querySelector('#modal [type=submit]').textContent='Сформировать приглашение';
   const scopeSelect=document.querySelector('#modal [name=scope]'),projectField=document.querySelector('#modal [data-client-project-field]'),scopeNote=document.querySelector('#modal [data-client-scope-note]');
   const updateScope=()=>{const organization=scopeSelect?.value==='organization';if(projectField){projectField.hidden=organization;const projectSelect=projectField.querySelector('select');if(projectSelect){projectSelect.required=!organization;if(organization)projectSelect.value='';}}if(scopeNote)scopeNote.textContent=organization?'Клиент увидит все текущие активные проекты организации и проекты, добавленные позже.':'Клиент увидит только выбранный проект.';};
   scopeSelect?.addEventListener('change',updateScope);updateScope();
@@ -261,6 +263,8 @@ export async function handleOrganizationAccessAction(action,dataset={}){
   const access=Object.fromEntries(JSON.parse(dataset.permissions).map(key=>[key,true]));
   openDialog('Изменить права клиента',accessForm(safeAccess(access)),async form=>{
    const permissions=Object.entries(readAccess(form)).filter(([,enabled])=>enabled).map(([key])=>key);
+    const recipientName=String(form.recipientName||'').trim();
+    if(!recipientName)throw Error('Укажите имя получателя.');
    if(!permissions.length)throw Error('Выберите раздел или отзовите доступ.');
    if(isClientInvitationPreview()){
     const invite=invitationDirectory(dataset.orgId).invitations.find(item=>item.id===dataset.inviteId);
@@ -287,23 +291,25 @@ export async function handleOrganizationAccessAction(action,dataset={}){
  }
  if(action==='org-invite-new'){
   document.querySelector('#modal')?.close();
-  openDialog('Пригласить сотрудника или исполнителя',field('email','Email для приглашения','','email',null,true)+field('memberType','Кого приглашаем','employee','select',[['employee','Сотрудника'],['contractor','Исполнителя']],true)+field('jobTitle','Должность или специализация','','text',null,true)+'<p class="small-note">Например: фотограф, видеограф, монтажёр, SMM-специалист, дизайнер или мастер.</p>'+accessForm(),async data=>{
+  openDialog('Персональное приглашение в команду',field('recipientName','Имя получателя','','text',null,true)+field('email','Email для приглашения','','email',null,true)+field('memberType','Кого приглашаем','employee','select',[['employee','Сотрудника'],['contractor','Исполнителя']],true)+field('jobTitle','Должность или специализация','','text',null,true)+'<p class="small-note">Например: фотограф, видеограф, монтажёр, SMM-специалист, дизайнер или мастер.</p>'+accessForm(),async data=>{
    const access=readAccess(data);
+   const recipientName=String(data.recipientName||'').trim();
+   if(!recipientName)throw Error('Укажите имя получателя.');
    if(!accessSummary(access).length)throw Error('Включите хотя бы один раздел.');
    const typeLabel=data.memberType==='contractor'?'Исполнитель':'Сотрудник';
    const jobTitle=typeLabel+' · '+String(data.jobTitle||'').trim();
    let created;
    try{
-    created=await createOrganizationInvitation(dataset.orgId,data.email,jobTitle,access);
+    created=await createOrganizationInvitation(dataset.orgId,data.email,jobTitle,access,recipientName);
    }catch(error){
     if(error.message==='INVITATION_EXISTS')throw Error('Для этого email уже есть действующее приглашение. Отзовите его в списке, если нужно создать новую ссылку.');
     if(error.message==='ALREADY_MEMBER')throw Error('У этого аккаунта уже есть доступ. Измените его в списке участников.');
     throw error;
    }
    const link=new URL('./invite.html?token='+encodeURIComponent(created.token),location.href).href;
-   setTimeout(()=>openInviteCreated(created,link),0);
+   setTimeout(()=>openInviteCreated(created,link,recipientName),0);
   });
-  document.querySelector('#modal [type=submit]').textContent='Создать приглашение';
+  document.querySelector('#modal [type=submit]').textContent='Сформировать приглашение';
   bindAccessToggleFeedback();
   return true;
  }
@@ -324,10 +330,10 @@ export async function handleOrganizationAccessAction(action,dataset={}){
  return false;
 }
 
-function openInviteCreated(invite,link){
+function openInviteCreated(invite,link,recipientName=''){
  const subject='Приглашение в TARUSOV Planner — '+invite.organization_name;
  const message=[
-  'Здравствуйте!',
+  'Здравствуйте, '+(recipientName||'коллега')+'!',
   'Приглашаю вас в личный кабинет организации «'+invite.organization_name+'» в TARUSOV Planner.',
   'Войдите или создайте аккаунт с адресом '+invite.email+'.',
   'Доступные разделы: '+accessSummary(invite.access).join(', ')+'.',
@@ -336,7 +342,7 @@ function openInviteCreated(invite,link){
  ].join('\r\n\r\n');
  const mailto='mailto:'+encodeURIComponent(invite.email).replace('%40','@')+'?subject='+encodeURIComponent(subject)+'&body='+encodeURIComponent(message);
  openDialog('Приглашение готово',
-  '<div class="org-access-callout"><strong>Получатель: '+e(invite.email)+'</strong><p>Доступ: '+e(accessSummary(invite.access).join(', '))+'. Ссылка действует 7 дней.</p></div>'+
+  '<div class="org-access-callout"><strong>Получатель: '+e(recipientName||invite.email)+'</strong><p>'+e(invite.email)+' · доступ: '+e(accessSummary(invite.access).join(', '))+'. Ссылка действует 7 дней.</p></div>'+
   field('inviteLink','Личная ссылка',link)+
   '<p class="small-note">Откройте готовое письмо в своей почте и отправьте его. Для мессенджера можно скопировать текст приглашения или только ссылку.</p>'+
   '<div class="cloud-actions">'+
