@@ -11,7 +11,7 @@ const versionKey='tarusov-planner-cloud-versions';
 const lastSyncKey='tarusov-planner-cloud-last-sync';
 const conflictPauseKey='tarusov-planner-cloud-sync-conflict-paused';
 const uuidPattern=/^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
-let runtime={phase:'idle',message:'',lastSync:(()=>{try{return localStorage.getItem(lastSyncKey)||''}catch{return ''}})(),members:[],profile:null},timer=null,pendingSync=null;
+let runtime={phase:'idle',message:'',lastSync:(()=>{try{return localStorage.getItem(lastSyncKey)||''}catch{return ''}})(),members:[],profile:null},timer=null,pendingSync=null,syncInFlight=false,activeSync=null;
 const mediaUrls=new Map();
 
 function readObject(key){try{const value=JSON.parse(localStorage.getItem(key)||'{}');return value&&typeof value==='object'&&!Array.isArray(value)?value:{}}catch{return {}}}
@@ -147,15 +147,23 @@ export async function restoreCloudState(input){
 }
 
 function dispatchPendingCloudSync(onUpdated,delay){
- timer=setTimeout(async()=>{
+ clearTimeout(timer);timer=setTimeout(async()=>{
   timer=null;
+  if(syncInFlight){dispatchPendingCloudSync(onUpdated,1500);return}
   const snapshot=pendingSync;pendingSync=null;
   try{if(localStorage.getItem(conflictPauseKey)==='1'){pendingSync=null;return}}catch{}
   if(!snapshot)return;
+  syncInFlight=true;activeSync=snapshot;
+  let retryAt=0;
   try{const result=await pushCloudState(snapshot);await onUpdated(result)}catch(error){
-   if(!error.retryAt)return;
-   if(!pendingSync)pendingSync=snapshot;
-   dispatchPendingCloudSync(onUpdated,Math.max(1000,error.retryAt-Date.now())+1000);
+   if(error.retryAt){
+    retryAt=error.retryAt;
+    if(!pendingSync)pendingSync=snapshot;
+    else pendingSync={...pendingSync,previous:snapshot.previous||null};
+   }
+  }finally{
+   syncInFlight=false;activeSync=null;
+   if(pendingSync)dispatchPendingCloudSync(onUpdated,Math.max(1500,retryAt?retryAt-Date.now()+1000:0));
   }
  },delay);
 }
@@ -164,8 +172,8 @@ export function queueCloudSync(state,onUpdated,metadata={}){
  if(!authState().signedIn||!Object.keys(readObject(mapKey)).length)return;
  clearTimeout(timer);
  try{if(localStorage.getItem(conflictPauseKey)==='1'){pendingSync=null;return}}catch{}
- const previous=pendingSync?.previous||metadata.previous||null;
- pendingSync={state:structuredClone(state),previous:previous?structuredClone(previous):null,expectedVersions:pendingSync?.expectedVersions||readObject(versionKey),reason:metadata.reason||'Изменил контент-план'};
+ const previous=pendingSync?.previous||activeSync?.state||metadata.previous||null;
+ pendingSync={state:structuredClone(state),previous:previous?structuredClone(previous):null,reason:metadata.reason||'Изменил контент-план'};
  dispatchPendingCloudSync(onUpdated,1500);
 }
 
