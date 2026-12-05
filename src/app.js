@@ -166,6 +166,7 @@ function entityForm(type,id=null,date=null){
  if(type==='projects'&&!id){ui.projId=record.id;ui.accountProjectOrgId=record.orgId;ui.accountSelectedProjectId=record.id;ui.accountSelectedWorkId='';ui.archive=false;render();if(quickProject)setTimeout(()=>$('.account-project-workspace')?.scrollIntoView({behavior:'smooth',block:'start'}),0)}
  });
  if(quickProject){$('#modal').classList.add('project-quick-create');$('#modal button[type=submit]').textContent='Создать проект и добавить работы';}
+ if(type==='projects')$('#modal').classList.add('project-create-dialog');
  if(type==='orgs'){const city=$('#modal [name=city]'),custom=$('#modal [data-org-city-custom]');city?.addEventListener('change',()=>{if(custom)custom.hidden=city.value!=='__other__';if(city.value==='__other__')$('#modal [name=cityCustom]')?.focus()})}
  if(type==='tasks'){const priority=$('#modal [name=priority]');if(priority)priority.addEventListener('change',()=>{priority.className='priority-select priority-'+priority.value})}
 }
