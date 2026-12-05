@@ -1,6 +1,6 @@
 import {cloudConfigured} from './cloud-config.js';
 import * as cloudClient from './cloud-client.js?v=20261204-sync-recovery2';
-import {authState,signIn,signUp,signOut,refreshSession,listOrganizations,claimOrganization,loadSnapshot,uploadMedia,createSignedMediaUrl,updateProfile,updateOrganizationPortalSettings,publishOrganizationCatalog,unpublishOrganizationCatalog,requestPasswordRecovery,consumePasswordRecovery,updatePassword,recordActivity,listActivity} from './cloud-client.js?v=20261204-sync-recovery2';
+import {authState,signIn,signUp,signOut,refreshSession,listOrganizations,claimOrganization,loadSnapshot,uploadMedia,createSignedMediaUrl,updateProfile,updateOrganizationPortalSettings,publishOrganizationCatalog,unpublishOrganizationCatalog,requestPasswordRecovery,consumePasswordRecovery,updatePassword,recordActivity,listActivity,listClientInvitations,loadOrganizationAccessDirectory} from './cloud-client.js?v=20261204-sync-recovery2';
 import {organizationSnapshot,mergeOrganizationSnapshot} from './cloud-state.js';
 import {pushContentEntities,loadContentEntities,mergeLoadedContentEntities} from './cloud-entities.js?v=20261204-sync-recovery2';
 import {normalize} from './model.js?v=20261012-cloud1';
@@ -182,6 +182,20 @@ export async function loadOrganizationActivity(organizationId,limit=60){
  if(!authState().signedIn||!organizationId)return [];
  const cloudId=cloudOrganizationIdFor(organizationId);if(!cloudId)return [];
  try{return await listActivity(cloudId,limit)}catch(error){if([401,403,404].includes(error.status))return [];throw error;}
+}
+
+export async function loadControlOverviewData(localOrganizations=[]){
+ if(!authState().signedIn)return {available:false,members:[],invitations:[],clientInvitations:[],audit:[]};
+ const rows=await Promise.all((localOrganizations||[]).map(async org=>{
+  const cloudId=cloudOrganizationIdFor(org.id);
+  if(!cloudId)return {members:[],invitations:[],clientInvitations:[],audit:[]};
+  const [access,clients]=await Promise.all([
+   loadOrganizationAccessDirectory(cloudId).catch(()=>({members:[],invitations:[],audit:[]})),
+   listClientInvitations(cloudId).catch(()=>({invitations:[]}))
+  ]);
+  return {members:(access?.members||[]).map(item=>({...item,organization_name:org.name})),invitations:(access?.invitations||[]).map(item=>({...item,organization_name:org.name})),clientInvitations:(clients?.invitations||clients||[]).map(item=>({...item,organization_name:org.name})),audit:(access?.audit||[]).map(item=>({...item,organization_name:org.name}))};
+ }));
+ return {available:true,members:rows.flatMap(row=>row.members),invitations:rows.flatMap(row=>row.invitations),clientInvitations:rows.flatMap(row=>row.clientInvitations),audit:rows.flatMap(row=>row.audit)};
 }
 
 export async function resolveCloudMediaUrl(file){
