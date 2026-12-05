@@ -34,7 +34,7 @@ export function organizationDefaultsForm(org){
   '<div class="form-grid">'+field('approvalContact','Кто согласовывает материалы',org.approvalContact||'')+
   approvalDaysField(org.approvalDays??'')+'</div>'+
   platformFields(org.defaultContentPlatforms,'Площадки по умолчанию')+
-  '<p class="small-note">Срок и площадки подставляются в новые проекты. Их можно изменить в настройках проекта.</p></section>';
+  '<p class="small-note">Срок и площадки подставляются в новые проекты. Их можно изменить в настройках проекта.</p></details>';
 }
 
 export function projectDefaultsForm(org,project){
