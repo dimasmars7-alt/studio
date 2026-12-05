@@ -120,7 +120,21 @@ function entityForm(type,id=null,date=null){
  const projectOrg=type==='projects'?state.orgs.find(org=>org.id===(existing?.orgId||ui.orgId)):null;
  const x=existing||{},f=(name,label,value='',kind='text',options=null,required=false)=>field(name,label,x[name]??value,kind,options,required);
  let html='';
- if(['orgs','projects'].includes(type))html=type==='orgs'?orgDetailsForm(x,id?(x.type||'organization'):(ui.newOrgType||'organization')):quickProject?'<div class="quick-project-org"><span>Организация</span><strong>'+e(projectOrg?.name||'Не выбрана')+'</strong></div>'+field('name','Название проекта','','text',null,true)+field('description','Краткое описание · необязательно','','textarea')+'<p class="small-note quick-project-note">После создания добавьте работы и составьте план съёмки.</p>':f('name','Название проекта','','text',null,true)+f('description','Краткое описание','')+f('emoji','Значок проекта',x.emoji||'📁')+f('color','Цвет проекта',nextProjectColor(state.projects),'color')+f('archived','Статус проекта',x.archived?'true':'false','text',[['false','Активный'],['true','В архиве']]);
+ if(['orgs','projects'].includes(type)){
+  if(type==='orgs')html=orgDetailsForm(x,id?(x.type||'organization'):(ui.newOrgType||'organization'));
+  else{
+   const clientOptions=[['','Без клиента'],...state.orgs.filter(org=>org.type==='client').map(org=>[org.id,org.name])],clientValue=x.clientOrgId||'',context='<div class="project-context-card"><span>Организация</span><strong>'+e(projectOrg?.name||'Не выбрана')+'</strong></div>';
+   html='<div class="project-create-form">'+
+    '<section class="project-create-section project-create-basic"><h3><span>▤</span> Основная информация</h3>'+context+
+    f('name','Название проекта',x.name||'','text',null,true)+
+    f('description','Краткое описание',x.description||'','textarea')+
+    field('clientOrgId','Клиент / заказчик',clientValue,'text',clientOptions)+
+    '</section>'+
+    '<section class="project-create-section project-create-appearance"><h3><span>🎨</span> Оформление проекта</h3>'+f('emoji','Значок проекта',x.emoji||'📁')+f('color','Цвет проекта',x.color||nextProjectColor(state.projects),'color')+'</section>'+
+    '<details class="project-create-advanced"><summary><span>⚙</span> Дополнительные настройки</summary><div>'+f('archived','Статус проекта',x.archived?'true':'false','text',[['false','Активный'],['true','В архиве']])+projectDefaultsForm(projectOrg,x)+'</div></details>'+
+    '<p class="project-create-note">После создания можно добавить работы и пригласить клиента.</p></div>';
+  }
+ }
  else if(type==='tasks'){
   const projectId=x.projId||ui.projId,
    projectTopics=plannerState(state).topics.filter(t=>t.projId===projectId),
@@ -136,12 +150,11 @@ function entityForm(type,id=null,date=null){
  else if(type==='links')html=f('name','Название','','text',null,true)+f('url','URL','','url',null,true);
  else if(type==='finances')html=f('desc','Описание','','text',null,true)+'<div class="form-grid">'+f('type','Тип','income','text',[['income','Доход'],['expense','Расход']])+f('amount','Сумма, ₽','','number',null,true)+'</div>'+f('date','Дата',dateKey(),'date',null,true);
  else {const directoryPresets={rubrics:[['Новости','📰'],['Бэкстейдж','🎬'],['Кейсы','💼'],['Съёмки','📷'],['Полезное','💡'],['Личные','🌿'],['Портфолио','🎨'],['Анонсы','✨']],socials:[['Telegram','✈️'],['ВКонтакте','💬'],['Instagram','📸'],['YouTube','▶️'],['Rutube','🎞️'],['Дзен','📝']],statuses:[['Черновик',''],['На согласовании','👀'],['Готово','✅'],['Запланировано','📅'],['Опубликовано','🚀'],['Архив','📦']],gearCats:[['Камеры','📷'],['Объективы','🔭'],['Свет','💡'],['Звук','🎙️'],['Стабилизация','🎥'],['Аксессуары','🧰']],portCats:[['Фотосъёмка','📸'],['Видеосъёмка','🎬'],['Монтаж','✂️'],['Реклама','📣'],['Мероприятия','🎉'],['Другое','⭐']]},presets=directoryPresets[type]||[],presetTitle={rubrics:'Готовая рубрика',socials:'Готовая соцсеть',statuses:'Готовый статус',gearCats:'Готовая категория снаряжения',portCats:'Готовая категория портфолио'}[type]||'Готовый вариант';html=f('name','Название','','text',null,true)+(type!=='statuses'?f('emoji','Эмодзи','🏷️'):'')+(['rubrics','socials','statuses','gearCats','portCats'].includes(type)?f('color','Цвет',x.color||'#28745b','color'):'')+(presets.length?'<div class="rubric-preset-picker"><span class="field-label">'+presetTitle+'</span><small>Нажмите на вариант — название и подходящий эмодзи подставятся автоматически.</small><div class="rubric-preset-list">'+presets.map(([name,emoji])=>b('rubric-preset',(emoji?emoji+' ':'')+name,'data-name="'+e(name)+'" data-emoji="'+e(emoji)+'"','rubric-preset-button')).join('')+'</div></div>':'');}
- if(type==='projects'&&!quickProject)html+=projectDefaultsForm(projectOrg,x);
- openDialog(quickProject?'Новый проект':type==='orgs'&&!id?(ui.newOrgType==='client'?'Добавить: Клиент':'Добавить: Другая организация'):(id?'Изменить: ':'Добавить: ')+titles[type],html,async data=>{
+ openDialog(type==='projects'?(id?'Изменить проект':'Создать проект'):type==='orgs'&&!id?(ui.newOrgType==='client'?'Добавить: Клиент':'Добавить: Другая организация'):(id?'Изменить: ':'Добавить: ')+titles[type],html,async data=>{
  for(const key of Object.keys(data))if(typeof data[key]==='string')data[key]=data[key].trim();
  if(type==='tasks'&&data.customText)data.text=data.customText;
  if(type==='orgs'){readOrgWorkType(data);readOrganizationDefaults(data);}
- if(type==='projects'){if(quickProject)Object.assign(data,{emoji:'📁',color:nextProjectColor(state.projects),archived:'false',...projectDefaults(projectOrg)});else readProjectDefaults(data);}
+ if(type==='projects'){readProjectDefaults(data);if(!data.emoji)data.emoji='📁';if(!data.color)data.color=nextProjectColor(state.projects);if(!('archived' in data))data.archived='false';}
  if(type==='orgs'&&data.city==='__other__'){data.city=(data.cityCustom||'').trim();delete data.cityCustom;}
  if(type==='tasks'&&data.linkRef){const [kind,relatedId]=data.linkRef.split('|');data.linkType=kind;data.linkId=relatedId;}else if(type==='tasks'){data.linkType='';data.linkId='';}
  for(const key of ['url','link'])if(data[key]&&!safeUrl(data[key]))throw Error('Используйте ссылку с http:// или https://');
