@@ -103,7 +103,7 @@ function controlOverview(s,u={}){
 
 function controlOrganizationRows(s,actionLabel='Открыть'){return s.orgs.map(o=>{const projects=s.projects.filter(p=>p.orgId===o.id&&!p.archived),catalog=(s.planner?.catalog||[]).filter(w=>w.orgId===o.id);return '<article class="control-org-row"><div><strong>'+e(o.name)+'</strong><small>'+projects.length+' активных проектов · '+catalog.length+' работ · '+e(o.userRole||'Владелец')+'</small></div>'+b('control-open-accounts',actionLabel,'data-org-id="'+e(o.id)+'"')+'</article>'}).join('')}
 function controlAccounts(s){
- const portalCards=s.orgs.map(o=>'<article class="control-portal-card"><div><strong>'+e(o.name)+'</strong><small>Клиентские и приглашённые кабинеты · '+e(o.portalAppearance?.title||'Личный кабинет клиента')+'</small></div>'+b('client-portal-settings','Настроить кабинет','data-id="'+e(o.id)+'"','primary')+'</article>').join('');
+ const portalCards=s.orgs.map(o=>{const portal=o.portalAppearance||{},client=portal.client||portal,staff=portal.staff||{};return '<article class="control-portal-card"><div><strong>'+e(o.name)+'</strong><small>Клиент: '+e(client.title||'Личный кабинет клиента')+' · Сотрудник: '+e(staff.title||'Рабочий кабинет сотрудника')+'</small></div>'+b('client-portal-settings','Настроить кабинеты','data-id="'+e(o.id)+'"','primary')+'</article>'}).join('');
  return '<div class="control-accounts-stack"><section class="card control-panel"><div class="card-header"><div><span class="eyebrow">АККАУНТЫ И КЛИЕНТЫ</span><h2>Организации и рабочие пространства</h2><p class="subtitle">Общая сводка без дублирования настроек. Детали организации открываются в аккаунте.</p></div>'+b('control-open-accounts','Открыть раздел аккаунта','','primary')+'</div><div class="control-org-list">'+(controlOrganizationRows(s)||empty('Организаций пока нет','Создайте организацию в аккаунте.'))+'</div></section><section class="card control-panel control-portal-panel"><div class="card-header"><div><span class="eyebrow">ЛИЧНЫЕ КАБИНЕТЫ</span><h2>Кабинеты клиентов и сотрудников</h2><p class="subtitle">Настройте, какое приветствие, оформление и набор разделов увидит человек после входа по приглашению.</p></div></div><div class="control-portal-list">'+(portalCards||empty('Организаций пока нет','Сначала создайте организацию.'))+'</div></section></div>';
 }
 function controlAccess(s){
@@ -209,6 +209,7 @@ export function settings(s,u={}){
 }
 
 const navIcon=key=>icon(key);
+
 
 
 

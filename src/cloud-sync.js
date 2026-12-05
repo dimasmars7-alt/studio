@@ -193,7 +193,12 @@ export async function loadControlOverviewData(localOrganizations=[]){
    loadOrganizationAccessDirectory(cloudId).catch(()=>({members:[],invitations:[],audit:[]})),
    listClientInvitations(cloudId).catch(()=>({invitations:[]}))
   ]);
-  return {members:(access?.members||[]).map(item=>({...item,organization_name:org.name,organization_local_id:org.id,organization_cloud_id:cloudId})),invitations:(access?.invitations||[]).map(item=>({...item,organization_name:org.name})),clientInvitations:(clients?.invitations||clients||[]).map(item=>({...item,organization_name:org.name})),audit:(access?.audit||[]).map(item=>({...item,organization_name:org.name}))};
+  return {
+   members:(access?.members||[]).map(item=>({...item,organization_name:org.name,organization_local_id:org.id,organization_cloud_id:cloudId})),
+   invitations:(access?.invitations||[]).map(item=>({...item,organization_name:org.name})),
+   clientInvitations:(clients?.invitations||clients||[]).map(item=>({...item,organization_name:org.name})),
+   audit:(access?.audit||[]).map(item=>({...item,organization_name:org.name}))
+  };
  }));
  return {available:true,members:rows.flatMap(row=>row.members),invitations:rows.flatMap(row=>row.invitations),clientInvitations:rows.flatMap(row=>row.clientInvitations),audit:rows.flatMap(row=>row.audit)};
 }
@@ -208,4 +213,5 @@ export async function resolveCloudMediaUrl(file){
 export function hydrateCloudImages(root,state){
  root.querySelectorAll('[data-cloud-file]').forEach(node=>{const file=state.files.find(item=>item.id===node.dataset.cloudFile);if(!file||node.dataset.cloudLoading)return;node.dataset.cloudLoading='1';resolveCloudMediaUrl(file).then(url=>{node.src=url;node.hidden=false}).catch(()=>{node.hidden=true})});
 }
+
 
