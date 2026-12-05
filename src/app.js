@@ -44,6 +44,12 @@ function render(){
  $('#app').innerHTML=views.shell(visibleState,ui,renderers[ui.section](visibleState,ui));
  hydrateCloudImages(document,state);
 }
+function openControlActiveAccounts(){
+ const overview=ui.controlOverviewData||{},members=(overview.members||[]).filter(member=>member.status==='active'),roleLabels={owner:'Владелец аккаунта',photographer:'Команда продакшена',director:'Представитель организации',observer:'Наблюдатель'},accessLabels={projects:'Проекты',shoots:'Съёмки и расписание',content:'Контент-план',publications:'Публикации',comments:'Комментарии и согласование'};
+ if(!overview.available){openDialog('Активные аккаунты','<p class="small-note">Подключите облачный аккаунт, чтобы открыть список активных пользователей.</p>',null,true);return;}
+ const rows=members.map(member=>{const access=Object.entries(member.access||{}).filter(([,enabled])=>enabled).map(([key])=>accessLabels[key]||key).join(' · ')||'Разделы не назначены';return '<article class="control-account-dialog-row"><span class="control-account-dialog-avatar">'+e((member.email||member.user_id||'У').slice(0,1).toUpperCase())+'</span><div><strong>'+e(member.email||'Пользователь')+'</strong><small>'+e([member.organization_name||member.organizations?.name||'Организация',roleLabels[member.role]||member.role||'Участник'].join(' · '))+'</small><p>'+e(access)+'</p></div><span class="control-account-dialog-status">Активен</span></article>';}).join('');
+ openDialog('Активные аккаунты · '+members.length,(rows||'<p class="control-overview-empty">Активных аккаунтов пока нет.</p>')+'<p class="small-note">Изменение прав выполняется во вкладке «Приглашения и доступы».</p>',null,true);
+}
 async function commit(next,message='Сохранено'){
  if(busy)throw Error('Дождитесь сохранения текущего изменения');
  busy=true;try{const previous=structuredClone(state);await backupState(state,'Перед изменением данных');await persist(next);markLocalSaved();state=next;render();queueCloudSync(state,applyCloudMetadata,{previous});if(message)toast(message)}finally{busy=false}
@@ -284,6 +290,7 @@ document.addEventListener('click',async event=>{
  else if(action==='navigate')navigate(section);
  else if(action==='account-tab'){ui.accountTab=btn.dataset.tab;render();}
  else if(action==='control-tab'){ui.controlTab=btn.dataset.tab;render();}
+ else if(action==='control-active-accounts'){openControlActiveAccounts();}
  else if(action==='control-open-accounts'){ui.section='account';ui.accountTab='organizations';location.hash='account';render();}
  else if(action==='client-portal-settings')clientPortalSettings(btn.dataset.id);
  else if(action==='settings-tab'){ui.settingsTab=btn.dataset.tab;render();}
