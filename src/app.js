@@ -377,7 +377,7 @@ document.addEventListener('click',async event=>{
  else if(action==='script-template'){const text=templates[btn.dataset.template],input=btn.closest('form')?.querySelector('[name=text]');if(input&&text){input.value+=(input.value?'\n\n':'')+text;input.focus();toast('Шаблон добавлен в карточку. Нажмите «Сохранить», чтобы сохранить.')}}
  else if(action==='delete'){
  const text=['orgs','projects'].includes(type)?'Запись и все связанные проекты, посты, ссылки и файлы будут удалены. Продолжить?':'Удалить эту запись?';
- confirmDialog('Удаление',text,async()=>{await commit(removeEntity(state,type,id),'Запись удалена');if(type==='orgs'&&ui.orgId===id){ui.orgId='';ui.projId=''}if(type==='projects'&&ui.projId===id)ui.projId='';render()});
+ confirmDialog('Удаление',text,async()=>{await commit(removeEntity(state,type,id),'Запись удалена');if(type==='orgs'&&ui.orgId===id){ui.orgId='';ui.projId=''}if(type==='projects'&&ui.projId===id)ui.projId='';if(type==='projects'&&ui.accountSelectedProjectId===id){ui.accountSelectedProjectId='';ui.accountSelectedWorkId=''}render()});
  }else if(action==='day'){ui.date=date;openDialog('События · '+date,views.dayEventList(state,date)+'<div class="calendar-day-actions"><p class="small-note">Съёмки и публикации создаются внутри темы в разделе «Контент-план».</p>'+b('add','＋ Задача','data-type="tasks" data-date="'+date+'"','primary')+'</div>',null,true)}
  else if(action==='calendar-date'){ui.date=date;ui.calMode='month';navigate('cal')}
  else if(action==='calendar-year'){ui.date=year+'-01-01';ui.calMode='year';render()}
