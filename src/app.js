@@ -4,10 +4,10 @@ import {validDate,plannerState} from './planner-model.js?v=20261129-catalog1';
 import {openStore,persist,backupState,onStoreUpdate} from './storage.js?v=20261130-orgflow1';
 import {markLocalSaved} from './storage-status.js';
 import {escape as e,field,timeField,openDialog,toast,safeUrl,button as b,empty} from './ui.js?v=20261127-time4';
-import * as views from './views.js?v=20261205-account-overview1';
+import * as views from './views.js?v=20261205-account-history1';
 import {icon} from './icons.js?v=20261012-cloud1';
 import {templates} from './planning.js?v=20261127-time2';
-import {cloudInitialize,queueCloudSync,hydrateCloudImages,resolveCloudMediaUrl,cloudStatus,restoreCloudState,saveOrganizationPortalSettings,loadControlOverviewData} from './cloud-sync.js?v=20261205-control-overview1';
+import {cloudInitialize,queueCloudSync,hydrateCloudImages,resolveCloudMediaUrl,cloudStatus,restoreCloudState,saveOrganizationPortalSettings,loadControlOverviewData,loadOrganizationActivity,cloudOrganizationIdFor} from './cloud-sync.js?v=20261205-control-overview1';
 import {handleCloudAction,openPasswordRecoveryDialog} from './cloud-ui.js?v=20261204-connection-metrics1';
 import {openOrganizationAccess,handleOrganizationAccessAction,isClientInvitationPreview} from './organization-access.js?v=20261204-sync-recovery2';
 import {removeMilenaDemo} from './milena-project.js?v=20261130-projectflow2';
@@ -300,6 +300,11 @@ function assistant(){
  });
  $('#modal button[type=submit]').textContent='Отправить';
 }
+async function accountHistory(){
+ const organizations=state.orgs||[],names=new Map(organizations.map(org=>[cloudOrganizationIdFor(org.id),org.name])),rows=(await Promise.all(organizations.map(org=>loadOrganizationActivity(org.id,200).catch(()=>[])))).flat().sort((a,b)=>new Date(b.created_at||0)-new Date(a.created_at||0));
+ const actionRows=rows.map(item=>{const details=item.details&&typeof item.details==='object'?item.details:{},title=details.title||details.name||details.project||'',description=[item.action,title].filter(Boolean).join(' · '),when=item.created_at?new Date(item.created_at).toLocaleString('ru-RU',{day:'2-digit',month:'short',year:'numeric',hour:'2-digit',minute:'2-digit'}):'Дата не указана',organization=names.get(item.organization_id)||'Организация';return '<article class="account-history-row"><span class="account-history-icon">✓</span><div><strong>'+e(description||'Изменение данных')+'</strong><small>'+e(organization)+' · '+e(when)+'</small></div></article>'}).join('');
+ openDialog('Вся история изменений','<p class="small-note">Все доступные изменения, сохранённые в облачном журнале организаций.</p><div class="account-history-list">'+(actionRows||'<div class="account-history-empty"><strong>История пока пуста</strong><small>Изменения появятся здесь после синхронизации, создания проектов и действий с доступами.</small></div>')+'</div>',null,true);
+}
 document.addEventListener('click',async event=>{
  const btn=event.target.closest('[data-action]');if(!btn||!state)return;
  const {action,type,id,section,date,tab,filter,year}=btn.dataset;
@@ -313,6 +318,7 @@ document.addEventListener('click',async event=>{
  else if(action==='org-logo-remove'){const input=$('#modal [name=logo]'),preview=$('#modal [data-org-logo-preview]'),remove=$('#modal [data-org-logo-remove]'),label=$('#modal [data-org-logo-pick-label]');if(input)input.value='';if(preview)preview.innerHTML='<span>'+icon('building')+'</span>';if(remove)remove.hidden=true;if(label)label.textContent='Загрузить фото'}
  else if(action==='navigate')navigate(section);
  else if(action==='account-tab'){ui.accountTab=btn.dataset.tab;render();}
+ else if(action==='account-history'){await accountHistory();}
  else if(action==='control-tab'){ui.controlTab=btn.dataset.tab;render();}
  else if(action==='control-accounts-view'){ui.controlAccountsView=btn.dataset.view||'organizations';render();}
  else if(action==='control-stats-view'){ui.controlStatsView=btn.dataset.view||'access';render();}
