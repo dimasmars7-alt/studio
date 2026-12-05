@@ -1,7 +1,7 @@
 // Client portal entrypoint.
 import {cloudConfig} from './cloud-config.js';
 import {escape as escapeHtml,pretty} from './ui.js?v=20261127-time4';
-import {shell,calendar,tasks,portfolio,shootList,monthGrid} from './views.js?v=20261201-project-layout1';
+import {shell,calendar,tasks,portfolio,shootList,monthGrid} from './views.js?v=20261206-site-recovery1';
 import {view as plannerWorkspaceView} from './planner-view.js?v=20261130-projectflow2';
 import {dateKey} from './model.js?v=20261130-account21';
 import {generalShoots} from './project-colors.js?v=20261127-brand43';
