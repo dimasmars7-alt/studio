@@ -314,6 +314,8 @@ document.addEventListener('click',async event=>{
  else if(action==='account-tab'){ui.accountTab=btn.dataset.tab;render();}
  else if(action==='control-tab'){ui.controlTab=btn.dataset.tab;render();}
  else if(action==='control-accounts-view'){ui.controlAccountsView=btn.dataset.view||'organizations';render();}
+ else if(action==='control-stats-view'){ui.controlStatsView=btn.dataset.view||'access';render();}
+ else if(action==='control-stats-refresh'){ui.controlOverviewData=null;render();cloudInitialize().then(()=>loadControlOverviewData(state.orgs)).then(data=>{ui.controlOverviewData=data;render()}).catch(()=>toast('Не удалось обновить статистику'));}
  else if(action==='control-active-accounts'){openControlActiveAccounts();}
  else if(action==='control-active-account-edit'){await handleOrganizationAccessAction('org-member-edit',btn.dataset);}
  else if(action==='control-open-accounts'){ui.section='account';ui.accountTab='organizations';location.hash='account';render();}
