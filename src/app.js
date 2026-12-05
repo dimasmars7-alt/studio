@@ -332,6 +332,7 @@ document.addEventListener('click',async event=>{
  else if(action==='org-logo-remove'){const input=$('#modal [name=logo]'),preview=$('#modal [data-org-logo-preview]'),remove=$('#modal [data-org-logo-remove]'),label=$('#modal [data-org-logo-pick-label]');if(input)input.value='';if(preview)preview.innerHTML='<span>'+icon('building')+'</span>';if(remove)remove.hidden=true;if(label)label.textContent='Загрузить фото'}
  else if(action==='navigate')navigate(section);
  else if(action==='account-tab'){ui.accountTab=btn.dataset.tab;render();}
+ else if(action==='account-project-select'){ui.accountSelectedProjectId=id;ui.accountProjectOrgId=state.projects.find(p=>p.id===id)?.orgId||ui.accountProjectOrgId;ui.accountSelectedWorkId='';render();}
  else if(action==='account-history'){await accountHistory();}
  else if(action==='control-tab'){ui.controlTab=btn.dataset.tab;render();}
  else if(action==='control-accounts-view'){ui.controlAccountsView=btn.dataset.view||'organizations';render();}
