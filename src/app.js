@@ -4,7 +4,7 @@ import {validDate,plannerState} from './planner-model.js?v=20261129-catalog1';
 import {openStore,persist,backupState,onStoreUpdate} from './storage.js?v=20261130-orgflow1';
 import {markLocalSaved} from './storage-status.js';
 import {escape as e,field,timeField,openDialog,toast,safeUrl,button as b,empty} from './ui.js?v=20261127-time4';
-import * as views from './views.js?v=20261206-account-projects2';
+import * as views from './views.js?v=20261206-account-security1';
 import {icon} from './icons.js?v=20261012-cloud1';
 import {templates} from './planning.js?v=20261127-time2';
 import {cloudInitialize,queueCloudSync,hydrateCloudImages,resolveCloudMediaUrl,cloudStatus,restoreCloudState,saveOrganizationPortalSettings,loadControlOverviewData,loadOrganizationActivity,cloudOrganizationIdFor} from './cloud-sync.js?v=20261205-control-overview1';
@@ -335,6 +335,7 @@ document.addEventListener('click',async event=>{
  else if(action==='account-tab'){ui.accountTab=btn.dataset.tab;render();}
  else if(action==='account-project-select'){ui.accountSelectedProjectId=id;ui.accountProjectOrgId=state.projects.find(p=>p.id===id)?.orgId||ui.accountProjectOrgId;ui.accountSelectedWorkId='';render();}
  else if(action==='account-history'){await accountHistory();}
+ else if(action==='security-password'){openPasswordRecoveryDialog(render);}
  else if(action==='control-tab'){ui.controlTab=btn.dataset.tab;render();}
  else if(action==='control-accounts-view'){ui.controlAccountsView=btn.dataset.view||'organizations';render();}
  else if(action==='control-stats-view'){ui.controlStatsView=btn.dataset.view||'access';render();}
