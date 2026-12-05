@@ -1,0 +1,39 @@
+/* Final, isolated layout layer for Settings. Loaded after the global brand styles. */
+body .settings-page{display:grid;gap:18px;color:#292522}
+body .settings-page h2,body .settings-page h3,body .settings-page strong{color:#292522}
+body .settings-tabs{display:flex;align-items:center;gap:5px;overflow-x:auto;padding:5px;border:1px solid #d8d0c5;border-radius:14px;background:#eee9e2}
+body .settings-tabs button{flex:none;padding:10px 16px;border:0;border-radius:10px;background:transparent;color:#766d66;font-weight:650;min-height:40px}
+body .settings-tabs button:hover,body .settings-tabs button.active,body .settings-tabs button.active:hover{background:#fffaf5;color:#a85839;border-color:transparent;transform:none}
+body .settings-welcome,body .settings-attention-card,body .settings-general-card,body .settings-feature-card,body .settings-cloud-guide,body .settings-connection-card,body .settings-appearance-preview-card,body .settings-appearance-panel,body .settings-sections-intro,body .settings-sections-list,body .settings-directory-card,body .settings-directories-intro,body .settings-directory-manager,body .settings-data-hero,body .settings-data-card{border:1px solid #ddd4c9;border-radius:16px;background:#fffaf5;color:#292522;box-shadow:0 8px 20px rgba(41,30,22,.05)}
+body .settings-welcome{padding:22px 28px}
+body .settings-welcome p,body .settings-general-card p,body .settings-attention-card p,body .settings-connection-card p,body .settings-appearance-panel p,body .settings-sections-intro p,body .settings-directories-intro p,body .settings-data-card p{color:#81766f;line-height:1.55}
+body .settings-general-grid,body .settings-data-grid,body .settings-appearance-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+body .settings-general-card{display:grid;gap:9px;padding:20px 22px}
+body .settings-general-card button,body .settings-attention-card button,body .settings-connection-card button,body .settings-appearance-panel button,body .settings-sections-intro button,body .settings-directory-card button,body .settings-data-card button{background:#292d30;border-color:#292d30;color:#fff}
+body .settings-general-card button:hover,body .settings-attention-card button:hover,body .settings-connection-card button:hover,body .settings-appearance-panel button:hover,body .settings-sections-intro button:hover,body .settings-directory-card button:hover,body .settings-data-card button:hover{background:#3a4247;border-color:#3a4247;color:#fff}
+body .settings-attention-card{display:grid;gap:16px;padding:20px 22px}
+body .settings-attention-list{display:grid;gap:8px}
+body .settings-attention-row{display:flex;align-items:center;gap:12px;padding:12px 14px;border:1px solid #e8d5c7;border-radius:12px;background:#fff7f1}
+body .settings-attention-row>div{display:grid;gap:3px;flex:1;min-width:0}
+body .settings-attention-row small{color:#81766f}
+body .settings-attention-dot{width:9px;height:9px;flex:none;border-radius:50%;background:#c86f4a}
+body .settings-attention-ok{padding:10px 12px;border-radius:10px;background:#e8f2eb;color:#28694d}
+body .settings-storage-badge{display:inline-flex;align-items:center;gap:7px;padding:7px 11px;border-radius:999px;background:#f0eee9;color:#6d625a;font-size:12px;font-weight:700}
+body .settings-storage-badge i{width:8px;height:8px;border-radius:50%;background:#bc9a63}
+body .settings-storage-badge.connected{background:#e8f2eb;color:#28694d}body .settings-storage-badge.connected i{background:#30825f}
+body .settings-storage-badge.error{background:#fbe9e5;color:#a64035}body .settings-storage-badge.error i{background:#c65045}
+body .settings-appearance-grid{align-items:start}
+body .settings-appearance-preview-card,body .settings-appearance-panel{padding:22px}
+body .settings-appearance-heading{display:flex;justify-content:space-between;gap:16px;align-items:flex-start}
+body .settings-mini-preview{margin-top:20px;border:1px solid #ddd4c9;border-radius:14px;overflow:hidden;background:#f5f1e9;color:#292522;display:grid;grid-template-columns:140px 1fr;min-height:250px}
+body .settings-mini-preview aside{padding:18px 14px;background:#292d30;color:#fff}body .settings-mini-preview aside strong,body .settings-mini-preview aside span{display:block;color:#fff}body .settings-mini-preview aside span{margin-top:4px;font-size:10px;letter-spacing:1.5px;color:#d9b58c}
+body .settings-mini-preview nav{display:grid;gap:8px;margin-top:26px}body .settings-mini-preview nav i{padding:8px;border-radius:8px;font-style:normal;color:#d9d3ca;font-size:12px}body .settings-mini-preview nav i.is-active{background:var(--preview-accent,#c86f4a);color:#fff}
+body .settings-mini-preview main{padding:24px}body .settings-mini-preview main small{color:#b6775e;letter-spacing:1.2px}body .settings-mini-preview main h3{margin:10px 0 22px;font-size:25px}
+body .settings-mini-preview-row{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}body .settings-mini-preview-row b{height:60px;border:1px solid #ddd4c9;border-radius:10px;background:#fff}body .settings-mini-preview-row b:first-child{background:var(--preview-accent,#c86f4a);border-color:transparent}body .settings-mini-preview-line{height:10px;margin-top:24px;border-radius:99px;background:#d8d0c5}body .settings-mini-preview-line.short{width:68%;margin-top:10px}
+body .settings-appearance-summary{display:grid;gap:0;margin:20px 0;border-top:1px solid #e5ddd3;border-bottom:1px solid #e5ddd3}body .settings-appearance-summary div{display:flex;justify-content:space-between;gap:16px;padding:11px 0;border-bottom:1px solid #eee7df}body .settings-appearance-summary div:last-child{border-bottom:0}body .settings-appearance-summary dt{color:#81766f}body .settings-appearance-summary dd{margin:0;color:#292522;font-weight:700}
+body .settings-appearance-inline-controls{display:grid;gap:10px;margin-top:20px;padding-top:18px;border-top:1px solid #e5ddd3}body .settings-control-field{display:grid;grid-template-columns:1fr minmax(160px,1fr);align-items:center;gap:14px;color:#62574e}body .settings-control-field select{width:100%;background:#fff;color:#292522;border-color:#d8cfc4}
+body .settings-sections-layout,body .settings-directories-layout,body .settings-data-layout{display:grid;gap:16px}body .settings-sections-intro,body .settings-directories-intro,body .settings-data-hero{padding:22px;display:flex;justify-content:space-between;gap:20px}body .settings-sections-list,body .settings-directory-manager,body .settings-data-card{padding:18px 22px}
+body .settings-section-row,body .dictionary-row{color:#292522;border-color:#e5ddd3}body .settings-section-row strong,body .dictionary-row>span:first-child{color:#292522!important;opacity:1}
+body .settings-connection-card{padding:24px 26px;display:grid;gap:18px}body .settings-connection-card h2{color:#292522}body .settings-connection-facts{border-color:#e5ddd3}body .settings-connection-facts span{color:#81766f}body .settings-connection-facts strong{color:#292522}
+@media(max-width:760px){body .settings-general-grid,body .settings-data-grid,body .settings-appearance-grid{grid-template-columns:1fr}body .settings-welcome{padding:18px}body .settings-appearance-heading,body .settings-sections-intro,body .settings-directories-intro,body .settings-data-hero{display:grid}body .settings-mini-preview{grid-template-columns:100px 1fr}body .settings-control-field{grid-template-columns:1fr}.settings-tabs button{padding:9px 12px;font-size:13px}}
+
