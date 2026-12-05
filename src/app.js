@@ -180,6 +180,7 @@ function entityForm(type,id=null,date=null){
  });
  if(quickProject){$('#modal').classList.add('project-quick-create');$('#modal button[type=submit]').textContent='Создать проект и добавить работы';}
  if(type==='projects'){$('#modal').classList.add('project-create-dialog');$('#modal button[type=submit]').textContent=quickProject?'Создать проект и добавить работы':id?'Сохранить изменения':'Создать проект';}
+ if(type==='projects'&&id){const footer=$('#modal footer');if(footer)footer.insertAdjacentHTML('afterbegin',b('delete','Удалить проект','data-type="projects" data-id="'+e(id)+'" aria-label="Удалить проект"','danger'));}
  if(type==='orgs'){const city=$('#modal [name=city]'),custom=$('#modal [data-org-city-custom]');city?.addEventListener('change',()=>{if(custom)custom.hidden=city.value!=='__other__';if(city.value==='__other__')$('#modal [name=cityCustom]')?.focus()})}
  if(type==='tasks'){const priority=$('#modal [name=priority]');if(priority)priority.addEventListener('change',()=>{priority.className='priority-select priority-'+priority.value})}
 }
