@@ -4,7 +4,7 @@ import {validDate,plannerState} from './planner-model.js?v=20261129-catalog1';
 import {openStore,persist,backupState,onStoreUpdate} from './storage.js?v=20261130-orgflow1';
 import {markLocalSaved} from './storage-status.js';
 import {escape as e,field,timeField,openDialog,toast,safeUrl,button as b,empty} from './ui.js?v=20261127-time4';
-import * as views from './views.js?v=20261206-account-security1';
+import * as views from './views.js?v=20261206-render-shell1';
 import {icon} from './icons.js?v=20261012-cloud1';
 import {templates} from './planning.js?v=20261127-time2';
 import {cloudInitialize,queueCloudSync,hydrateCloudImages,resolveCloudMediaUrl,cloudStatus,restoreCloudState,saveOrganizationPortalSettings,loadControlOverviewData,loadOrganizationActivity,cloudOrganizationIdFor} from './cloud-sync.js?v=20261205-control-overview1';
@@ -13,6 +13,7 @@ import {openOrganizationAccess,handleOrganizationAccessAction,isClientInvitation
 import {removeMilenaDemo} from './milena-project.js?v=20261130-projectflow2';
 import {organizationDefaultsForm,projectDefaultsForm,projectDefaults,readOrganizationDefaults,readProjectDefaults} from './organization-defaults.js?v=20261206-org-accordion2';
 let state,busy=false;
+let shellKey='';
 const initialHash=location.hash.slice(1),ui={section:initialHash==='account-organizations'?'account':views.sections.some(x=>x[0]===initialHash)?initialHash:'home',accountTab:initialHash==='account-organizations'?'organizations':'overview',controlTab:'overview',controlOverviewData:null,date:dateKey(),calMode:'month',calFilter:'all',orgId:'',projId:'',archive:false,taskFilter:'all',query:'',portCat:'',gearCat:'',gearStatus:'',gearProject:'',gearView:'cards'};
 if(ui.section==='account'&&isClientInvitationPreview())ui.accountTab='organizations';
 const $=s=>document.querySelector(s);
@@ -42,7 +43,15 @@ function render(){
  const visibleState=cloud.signedIn&&!mayViewControl?{...state,profile:{...state.profile,canViewControlCenter:false}}:state;
  if(ui.section==='control'&&(!mayViewControl||state.profile.canViewControlCenter===false)){ui.section='account';location.hash='account';}
  const renderers={home:views.home,cal:views.calendar,tasks:views.tasks,gear:views.gear,portfolio:views.portfolio,account:views.account,control:views.control,settings:views.settings};
- $('#app').innerHTML=views.shell(visibleState,ui,renderers[ui.section](visibleState,ui));
+ const body=renderers[ui.section](visibleState,ui);
+ const nextShellKey=JSON.stringify({allowed:ui.allowedSections||null,hidden:visibleState.settings.hiddenNavigation||[],navigation:visibleState.settings.navigation||[],control:visibleState.profile.canViewControlCenter!==false,participant:Boolean(ui.allowedSections)});
+ if(!$('#app .shell')||shellKey!==nextShellKey){
+  $('#app').innerHTML=views.shellFrame(visibleState,ui);
+  shellKey=nextShellKey;
+ }
+ $('.main').innerHTML=views.page(visibleState,ui,body);
+ document.querySelectorAll('[data-action="navigate"]').forEach(item=>{const active=item.dataset.section===ui.section;item.classList.toggle('active',active);if(active)item.setAttribute('aria-current','page');else item.removeAttribute('aria-current');});
+ const crumb=$('.crumb b');if(crumb)crumb.textContent=views.sections.find(x=>x[0]===ui.section)?.[2]||'Обзор';
  hydrateCloudImages(document,state);
 }
 function openControlActiveAccounts(){
