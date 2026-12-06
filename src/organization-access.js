@@ -1,6 +1,6 @@
 import {escape as e,field,openDialog,toast,button as b,empty} from './ui.js?v=20261127-time4';
 import {cloudStatus,cloudOrganizationIdFor} from './cloud-sync.js?v=20261204-sync-recovery2';
-import {loadOrganizationAccessDirectory,createOrganizationInvitation,revokeOrganizationInvitation,revokeOrganizationMember,updateOrganizationMemberAccess,listClientInvitations,createClientInvitation,revokeClientInvitation,updateClientInvitation} from './cloud-client.js?v=20261203-cloudretry1';
+import {loadOrganizationAccessDirectory,createOrganizationInvitation,createOrganizationInvitationAsAdmin,revokeOrganizationInvitation,revokeOrganizationMember,updateOrganizationMemberAccess,listClientInvitations,createClientInvitation,revokeClientInvitation,updateClientInvitation} from './cloud-client.js?v=20261203-cloudretry1';
 
 const accessItems=[['projects','Проекты','Карточка выбранного проекта'],['shoots','Съёмки и расписание','Даты и ход съёмок проекта'],['content','Контент-план','Темы, сценарии и материалы проекта'],['publications','Публикации','Тексты и даты публикаций проекта'],['comments','Комментарии и согласование','Статус согласования и замечания по материалам']];
 const defaultAccess=()=>Object.fromEntries(accessItems.map(([key])=>[key,true]));
@@ -80,8 +80,8 @@ export async function openOrganizationAccess(localId,organizationName){
   const invites=directory?.invitations||[];
    const audit=directory?.audit||[];
   const self=members.find(member=>member.user_id===cloud.user?.id);
-  if(self?.role!=='owner'){openDialog('Участники и доступ','<div class="org-access-callout"><strong>Настраивает владелец организации</strong><p>Ваш доступ определён владельцем организации.</p></div>',null,true);return;}
-   showAccessDialog(localId,organizationName,organizationId,members,invites,audit);
+  if(self?.role!=='owner'&&directory?.platform_admin!==true){openDialog('Участники и доступ','<div class="org-access-callout"><strong>Настраивает владелец организации</strong><p>Ваш доступ определён владельцем организации.</p></div>',null,true);return;}
+   showAccessDialog(localId,organizationName,organizationId,members,invites,audit,directory?.platform_admin===true);
  }catch(error){openDialog('Участники и доступ','<div class="org-access-callout"><strong>Не удалось загрузить участников</strong><p>'+e(error.message)+'</p><p>Проверьте, применена ли миграция управления доступом к облачной базе.</p></div>',null,true);}
 }
 
@@ -106,16 +106,17 @@ function auditTarget(entry){
 
 function auditMarkup(entry){
  const actor=entry.actor_name||entry.actor_email||'Системное действие';
- return '<article class="org-access-audit-row"><span class="org-access-audit-icon" aria-hidden="true">↗</span><div><strong>'+e(auditLabel(entry))+'</strong><small>'+e(auditTarget(entry))+' · '+e(actor)+'</small></div><time datetime="'+e(entry.created_at||'')+'">'+e(formatDateTime(entry.created_at))+'</time></article>';
+ const acting=entry.after_data?.acting_as_name;
+ return '<article class="org-access-audit-row"><span class="org-access-audit-icon" aria-hidden="true">↗</span><div><strong>'+e(auditLabel(entry))+'</strong><small>'+e(auditTarget(entry))+' · '+e(actor)+(acting?' · от имени '+acting:'')+'</small></div><time datetime="'+e(entry.created_at||'')+'">'+e(formatDateTime(entry.created_at))+'</time></article>';
 }
 
-function showAccessDialog(localId,organizationName,organizationId,members,invites,audit=[]){
+function showAccessDialog(localId,organizationName,organizationId,members,invites,audit=[],isPlatformAdmin=false){
  const teamMembers=members.filter(member=>member.role!=='owner');
  const memberRows=teamMembers.map(member=>memberAccessMarkup(member,organizationId,localId,organizationName)).join('');
  const pending=invites.filter(invite=>invite.status==='pending').map(invite=>'<article class="org-access-invite"><div><strong>'+e(invite.recipient_name||invite.email)+'</strong><small>'+e(invite.email)+' · '+e(invite.job_title||'Команда организации')+' · доступных разделов: '+accessSummary(invite.access).length+' · действует до '+e(formatDate(invite.expires_at))+'</small></div><span class="org-access-pending">Ожидает принятия</span>'+b('org-invite-revoke','Отозвать','data-invite-id="'+e(invite.id)+'" data-local-id="'+e(localId)+'" data-organization-name="'+e(organizationName)+'"','subtle')+'</article>').join('');
   const auditRows=audit.map(auditMarkup).join('');
   const auditSection='<section class="org-access-section org-access-audit"><header><div><h3>Журнал изменений</h3><p>Последние действия с участниками и приглашениями</p></div></header>'+(auditRows||'<p class="org-access-empty">Изменений пока нет.</p>')+'</section>';
-  const html='<div class="org-access-layout"><div><div class="org-access-callout"><strong>Клиенты и команда получают доступ разными способами</strong><p>Клиенту отправляется одноразовая ссылка для входа в личный кабинет клиента. Сотрудник или исполнитель получает приглашение на свой email и входит в аккаунт. Для каждого участника отдельно задаются доступные разделы.</p></div><section class="org-access-section org-access-client-panel"><header><div><h3>Клиенты</h3><p>Ссылка для входа в личный кабинет клиента: можно открыть выбранный проект или всю организацию, задать срок и права доступа.</p></div>'+b('org-invite-client-open','＋ Пригласить клиента',organizationData({orgId:organizationId,localId,organizationName}),'primary')+'</header></section><section class="org-access-section"><header><div><h3>Сотрудники и исполнители</h3><p>'+teamMembers.length+' '+(teamMembers.length===1?'участник команды':'участников команды')+' · приглашения по email действуют 7 дней</p></div>'+b('org-invite-new','＋ Пригласить в команду',organizationData({orgId:organizationId,localId,organizationName}),'primary')+'</header>'+(memberRows||empty('В команде пока никого нет','Пригласите сотрудника или исполнителя и отметьте нужные ему разделы.'))+(pending?'<div class="org-access-pending-list"><h4>Ожидают принятия</h4>'+pending+'</div>':'')+'</section>'+auditSection+'</div><aside class="org-access-right"><h3>Права команды</h3><ul>'+accessItems.map(([,label])=>'<li>'+e(label)+'</li>').join('')+'</ul><hr><p>Участник видит только эту организацию и отмеченные разделы.</p><p>Доступ можно изменить или отозвать в любой момент.</p></aside></div>';
+  const html='<div class="org-access-layout"><div><div class="org-access-callout"><strong>Центральное управление доступом</strong><p>'+(isPlatformAdmin?'Вы вошли как главный администратор. Можно назначать доступы по всем организациям и создавать приглашения от имени директора.':'Клиенты и команда получают доступ разными способами. Права меняет владелец организации.')+'</p></div><section class="org-access-section org-access-client-panel"><header><div><h3>Клиенты</h3><p>Ссылка для входа в личный кабинет клиента: можно открыть выбранный проект или всю организацию, задать срок и права доступа.</p></div>'+b('org-invite-client-open','＋ Пригласить клиента',organizationData({orgId:organizationId,localId,organizationName}),'primary')+'</header></section><section class="org-access-section"><header><div><h3>Сотрудники и исполнители</h3><p>'+teamMembers.length+' '+(teamMembers.length===1?'участник команды':'участников команды')+' · приглашения по email действуют 7 дней</p></div>'+b('org-invite-new','＋ Пригласить в команду',organizationData({orgId:organizationId,localId,organizationName})+' data-platform-admin="'+(isPlatformAdmin?'1':'0')+'','primary')+'</header>'+(memberRows||empty('В команде пока никого нет','Пригласите сотрудника или исполнителя и отметьте нужные ему разделы.'))+(pending?'<div class="org-access-pending-list"><h4>Ожидают принятия</h4>'+pending+'</div>':'')+'</section>'+auditSection+'</div><aside class="org-access-right"><h3>Права команды</h3><ul>'+accessItems.map(([,label])=>'<li>'+e(label)+'</li>').join('')+'</ul><hr><p>Участник видит только эту организацию и отмеченные разделы.</p><p>Доступ можно изменить или отозвать в любой момент.</p></aside></div>';
  const data=organizationData({orgId:organizationId,localId,organizationName});
  openDialog('Участники и доступ · '+organizationName,
   html,null,true);
@@ -291,7 +292,10 @@ export async function handleOrganizationAccessAction(action,dataset={}){
  }
  if(action==='org-invite-new'){
   document.querySelector('#modal')?.close();
-  openDialog('Персональное приглашение в команду',field('recipientName','Имя получателя','','text',null,true)+field('email','Email для приглашения','','email',null,true)+field('memberType','Кого приглашаем','employee','select',[['employee','Сотрудника'],['contractor','Исполнителя']],true)+field('jobTitle','Должность или специализация','','text',null,true)+'<p class="small-note">Например: фотограф, видеограф, монтажёр, SMM-специалист, дизайнер или мастер.</p>'+accessForm(),async data=>{
+  const directory=dataset.platformAdmin==='1'?await loadOrganizationAccessDirectory(dataset.orgId):null;
+  const directors=(directory?.members||[]).filter(member=>member.role==='director');
+  const actingField=dataset.platformAdmin==='1'?field('actingAs','Пригласить от имени директора','', 'select',[['','Без указания директора'],...directors.map(member=>[member.user_id,member.display_name||member.email||'Директор'])],false):'';
+  openDialog('Персональное приглашение в команду',field('recipientName','Имя получателя','','text',null,true)+field('email','Email для приглашения','','email',null,true)+field('memberType','Кого приглашаем','employee','select',[['employee','Сотрудника'],['contractor','Исполнителя']],true)+field('jobTitle','Должность или специализация','','text',null,true)+actingField+'<p class="small-note">Например: фотограф, видеограф, монтажёр, SMM-специалист, дизайнер или мастер.</p>'+accessForm(),async data=>{
    const access=readAccess(data);
    const recipientName=String(data.recipientName||'').trim();
    if(!recipientName)throw Error('Укажите имя получателя.');
@@ -300,7 +304,7 @@ export async function handleOrganizationAccessAction(action,dataset={}){
    const jobTitle=typeLabel+' · '+String(data.jobTitle||'').trim();
    let created;
    try{
-    created=await createOrganizationInvitation(dataset.orgId,data.email,jobTitle,access,recipientName);
+    created=dataset.platformAdmin==='1'?await createOrganizationInvitationAsAdmin(dataset.orgId,data.email,jobTitle,access,recipientName,data.actingAs||null):await createOrganizationInvitation(dataset.orgId,data.email,jobTitle,access,recipientName);
    }catch(error){
     if(error.message==='INVITATION_EXISTS')throw Error('Для этого email уже есть действующее приглашение. Отзовите его в списке, если нужно создать новую ссылку.');
     if(error.message==='ALREADY_MEMBER')throw Error('У этого аккаунта уже есть доступ. Измените его в списке участников.');

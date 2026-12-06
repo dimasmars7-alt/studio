@@ -18,7 +18,8 @@ const opts=(list,value,placeholder)=>'<option value="">'+placeholder+'</option>'
 function shellParts(s,u){
  const title=sections.find(x=>x[0]===u.section)?.[2]||'Обзор';
  const navOrder=Array.isArray(s.settings.navigation)?s.settings.navigation:sections.map(x=>x[0]),hidden=new Set(Array.isArray(s.settings.hiddenNavigation)?s.settings.hiddenNavigation:[]);
- const visibleSections=sections.filter(x=>(s.profile.canViewControlCenter!==false||x[0]!=='control')&&(!u.allowedSections||u.allowedSections.includes(x[0]))&&(x[0]==='settings'||!hidden.has(x[0]))).sort((a,b)=>{const ai=navOrder.indexOf(a[0]),bi=navOrder.indexOf(b[0]);return (ai<0?999:ai)-(bi<0?999:bi)});
+ const cloud=cloudStatus();
+ const visibleSections=sections.filter(x=>((s.profile.canViewControlCenter!==false||cloud.platformAdmin===true)||x[0]!=='control')&&(!u.allowedSections||u.allowedSections.includes(x[0]))&&(x[0]==='settings'||!hidden.has(x[0]))).sort((a,b)=>{const ai=navOrder.indexOf(a[0]),bi=navOrder.indexOf(b[0]);return (ai<0?999:ai)-(bi<0?999:bi)});
  return {title,visibleSections};
 }
 function pageContent(s,u,body){

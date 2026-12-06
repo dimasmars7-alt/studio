@@ -1,6 +1,6 @@
 import {cloudConfigured} from './cloud-config.js';
 import * as cloudClient from './cloud-client.js?v=20261204-sync-recovery2';
-import {authState,signIn,signUp,signOut,refreshSession,listOrganizations,claimOrganization,loadSnapshot,uploadMedia,createSignedMediaUrl,updateProfile,updateOrganizationPortalSettings,publishOrganizationCatalog,unpublishOrganizationCatalog,requestPasswordRecovery,consumePasswordRecovery,updatePassword,recordActivity,listActivity,listClientInvitations,loadOrganizationAccessDirectory} from './cloud-client.js?v=20261204-sync-recovery2';
+import {authState,signIn,signUp,signOut,refreshSession,listOrganizations,claimOrganization,loadSnapshot,uploadMedia,createSignedMediaUrl,updateProfile,updateOrganizationPortalSettings,publishOrganizationCatalog,unpublishOrganizationCatalog,requestPasswordRecovery,consumePasswordRecovery,updatePassword,recordActivity,listActivity,listClientInvitations,loadOrganizationAccessDirectory,platformAdminStatus} from './cloud-client.js?v=20261204-sync-recovery2';
 import {organizationSnapshot,mergeOrganizationSnapshot} from './cloud-state.js';
 import {pushContentEntities,loadContentEntities,mergeLoadedContentEntities} from './cloud-entities.js?v=20261204-sync-recovery2';
 import {normalize} from './model.js?v=20261012-cloud1';
@@ -15,7 +15,7 @@ const versionKey='tarusov-planner-cloud-versions';
 const lastSyncKey='tarusov-planner-cloud-last-sync';
 const conflictPauseKey='tarusov-planner-cloud-sync-conflict-paused';
 const uuidPattern=/^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
-let runtime={phase:'idle',message:'',lastSync:(()=>{try{return localStorage.getItem(lastSyncKey)||''}catch{return ''}})(),members:[],profile:null},timer=null,pendingSync=null,syncInFlight=false,activeSync=null;
+let runtime={phase:'idle',message:'',lastSync:(()=>{try{return localStorage.getItem(lastSyncKey)||''}catch{return ''}})(),members:[],profile:null,platformAdmin:false},timer=null,pendingSync=null,syncInFlight=false,activeSync=null;
 const mediaUrls=new Map();
 
 function readObject(key){try{const value=JSON.parse(localStorage.getItem(key)||'{}');return value&&typeof value==='object'&&!Array.isArray(value)?value:{}}catch{return {}}}
@@ -52,13 +52,13 @@ function auditRows(before,after,localOrganizationId,cloudOrganizationId,reason='
 
 export function cloudStatus(){const auth=authState();return {...auth,...runtime,members:accountMemberships(),storage:getStorageStatus(),configured:cloudConfigured(),mappedCount:Object.keys(readObject(mapKey)).length}}
 async function loadAccount(){runtime.members=await listOrganizations();try{runtime.profile=typeof cloudClient.getProfile==='function'?await cloudClient.getProfile():null}catch{runtime.profile=null}}
-export async function cloudInitialize(){if(!cloudConfigured())return {...cloudStatus(),passwordRecovery:false};const passwordRecovery=consumePasswordRecovery();if(authState().signedIn){try{if(!passwordRecovery)await refreshSession();await loadAccount()}catch(error){update({phase:'error',message:error.message})}}return {...cloudStatus(),passwordRecovery}}
+export async function cloudInitialize(){if(!cloudConfigured())return {...cloudStatus(),passwordRecovery:false};const passwordRecovery=consumePasswordRecovery();if(authState().signedIn){try{if(!passwordRecovery)await refreshSession();await loadAccount();runtime.platformAdmin=Boolean(await platformAdminStatus())}catch(error){update({phase:'error',message:error.message})}}return {...cloudStatus(),passwordRecovery}}
 export async function cloudRequestPasswordRecovery(email,redirectTo){return requestPasswordRecovery(email,redirectTo)}
 export async function cloudUpdatePassword(password){const result=await updatePassword(password);update({phase:'ready',message:'Пароль обновлён'});return result}
-export async function cloudSignIn(email,password){update({phase:'working',message:'Входим…'});try{const result=await signIn(email,password);await loadAccount();update({phase:'ready',message:runtime.profile?'Вход выполнен':'Вход выполнен. Профиль Supabase пока недоступен'});return result}catch(error){update({phase:'error',message:error.message});throw error}}
+export async function cloudSignIn(email,password){update({phase:'working',message:'Входим…'});try{const result=await signIn(email,password);await loadAccount();runtime.platformAdmin=Boolean(await platformAdminStatus());update({phase:'ready',message:runtime.platformAdmin?'Вход выполнен: центральный администратор':'Вход выполнен'});return result}catch(error){update({phase:'error',message:error.message});throw error}}
 export async function cloudSignUp(email,password,displayName=''){update({phase:'working',message:'Создаём аккаунт…'});try{const result=await signUp(email,password,displayName);if(result.state.signedIn)await loadAccount();update({phase:result.confirmationRequired?'notice':'ready',message:result.confirmationRequired?'Подтвердите адрес по письму Supabase':'Аккаунт создан'});return result}catch(error){update({phase:'error',message:error.message});throw error}}
 export async function cloudSaveProfile(displayName){const profile=await updateProfile(displayName);update({profile,message:'Имя сохранено'});return profile}
-export async function cloudSignOut(){await signOut();runtime={phase:'idle',message:'Вы вышли из облака',lastSync:'',members:[],profile:null};dispatchEvent(new CustomEvent('planner-cloud-sync',{detail:cloudStatus()}));}
+export async function cloudSignOut(){await signOut();runtime={phase:'idle',message:'Вы вышли из облака',lastSync:'',members:[],profile:null,platformAdmin:false};dispatchEvent(new CustomEvent('planner-cloud-sync',{detail:cloudStatus()}));}
 
 export async function cloudPublishCatalog(organizationId){
  if(!authState().signedIn)throw Error('Сначала войдите в облако');

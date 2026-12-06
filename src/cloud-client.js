@@ -170,6 +170,10 @@ export async function loadPlatformAdminDirectory(view, offset, organizationId){
  });
 }
 
+export async function platformAdminStatus(){
+ return api('/rest/v1/rpc/platform_admin_status',{method:'POST',cache:'no-store',body:'{}'});
+}
+
 export async function listClientInvitations(organizationId){
  return api('/rest/v1/rpc/client_list_invitations',{
   method:'POST',cache:'no-store',body:JSON.stringify({p_org:organizationId})
@@ -204,6 +208,10 @@ export async function loadOrganizationAccessDirectory(organizationId){
 
 export async function createOrganizationInvitation(organizationId,email,jobTitle,access,recipientName=''){
  return api('/rest/v1/rpc/create_organization_invitation',{method:'POST',body:JSON.stringify({p_organization_id:organizationId,p_email:email,p_job_title:jobTitle,p_access:access,p_recipient_name:recipientName})});
+}
+
+export async function createOrganizationInvitationAsAdmin(organizationId,email,jobTitle,access,recipientName='',actingAsUserId=null){
+ return api('/rest/v1/rpc/create_organization_invitation_as_admin',{method:'POST',body:JSON.stringify({p_organization_id:organizationId,p_email:email,p_job_title:jobTitle,p_access:access,p_recipient_name:recipientName,p_acting_as_user_id:actingAsUserId})});
 }
 
 export async function revokeOrganizationInvitation(invitationId){
