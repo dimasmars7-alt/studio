@@ -599,3 +599,10 @@ dialog:not([open]){display:none!important}
 }
 @media(max-width:520px){.topbar .top-date{display:none}}
 
+/* Long section tabs stay usable on narrow screens instead of being clipped. */
+@media(max-width:620px){
+  .control-tabs,.control-inner-tabs{overflow-x:auto;overflow-y:hidden;flex-wrap:nowrap;scroll-snap-type:x proximity;-webkit-overflow-scrolling:touch;scrollbar-width:none;padding-right:12px}
+  .control-tabs::-webkit-scrollbar,.control-inner-tabs::-webkit-scrollbar{display:none}
+  .control-tabs button,.control-inner-tabs button{flex:0 0 auto;scroll-snap-align:start}
+}
+
