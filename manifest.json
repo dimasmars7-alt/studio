@@ -1,12 +1,12 @@
 {
-  "name": "Студия — рабочее пространство",
-  "short_name": "Студия",
+  "name": "TARUSOV Planner — рабочее пространство",
+  "short_name": "TARUSOV Planner",
   "id": "./",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
-  "background_color": "#0d1114",
-  "theme_color": "#0d1114",
+  "background_color": "#f4f5ff",
+  "theme_color": "#c86f4a",
   "icons": [
     {
       "src": "icon-192.png",
