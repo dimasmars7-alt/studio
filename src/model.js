@@ -51,7 +51,7 @@ export function normalize(raw){
  });
  const ids=base[k].map(x=>x.id);if(new Set(ids).size!==ids.length)throw Error('Повторяющиеся ID: '+k);
  }
- const stringFields=['name','title','text','desc','emoji','color','date','time','place','url','link','type','data','priority','orgId','projId','catId','social','rubric','status','ownerName','ownerRole','userRole','logo'];
+ const stringFields=['name','title','text','desc','emoji','color','date','time','place','url','link','type','data','priority','orgId','projId','catId','social','rubric','status','ownerName','ownerRole','userRole','logo','serial','location','note'];
  for(const key of collections)for(const row of base[key]){
  for(const field of stringFields)if(row[field]!==undefined&&typeof row[field]!=='string')throw Error('Некорректное поле '+field+' в разделе '+key);
  const label=({shoots:'title',posts:'title',tasks:'text',finances:'desc'}[key]||'name');
