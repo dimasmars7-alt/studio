@@ -6,11 +6,13 @@ import {view as plannerWorkspaceView} from './planner-view.js?v=20261130-project
 import {dateKey} from './model.js?v=20261130-account21';
 import {generalShoots} from './project-colors.js?v=20261127-brand43';
 import {errorMessage} from './error-messages.js';
+import {startImageOptimization} from './image-optimization.js';
 
 const sessionKey='planner-client-access-sessions';
 const fallbackSessionKey=sessionKey+'-tab';
 const inviteKey='planner-client-pending-invite';
 const root=document.querySelector('#client-access');
+startImageOptimization();
 const labels={projects:'Проекты',shoots:'Съёмки и расписание',content:'Контент-план',publications:'Публикации',comments:'Комментарии и согласование'};
 let sessions=[];
 let busy=false;

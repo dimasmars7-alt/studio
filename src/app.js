@@ -13,7 +13,10 @@ import {openOrganizationAccess,handleOrganizationAccessAction,isClientInvitation
 import {removeMilenaDemo} from './milena-project.js?v=20261130-projectflow2';
 import {organizationDefaultsForm,projectDefaultsForm,projectDefaults,readOrganizationDefaults,readProjectDefaults} from './organization-defaults.js?v=20261206-org-accordion2';
 import {errorMessage} from './error-messages.js';
+import {startImageOptimization,compressedImage} from './image-optimization.js';
+import {getErrorLog,clearErrorLog} from './error-log.js';
 let state,busy=false;
+startImageOptimization();
 if(typeof addEventListener==='function'){
  addEventListener('offline',()=>toast('Нет интернета. Данные сохраняются на устройстве и синхронизируются после восстановления связи.'));
  addEventListener('online',()=>toast('Соединение восстановлено. Проверяю синхронизацию…'));
@@ -428,6 +431,8 @@ document.addEventListener('click',async event=>{
  else if(action==='org-catalog-add')organizationCatalogEdit(btn.dataset.orgId);
  else if(action==='org-catalog-edit')organizationCatalogEdit(btn.dataset.orgId,id);
  else if(action==='export')await exportBackup();
+ else if(action==='error-log-export')download(new Blob([JSON.stringify(getErrorLog(),null,2)],{type:'application/json'}),'tarusov-error-log-'+dateKey()+'.json');
+ else if(action==='error-log-clear')confirmDialog('Очистить журнал ошибок','История ошибок на этом устройстве будет удалена.',async()=>{clearErrorLog();render();toast('Журнал ошибок очищен')},'Очистить');
  else if(action==='diagnose'){const errors=diagnose(state),content=errors.length?'<p>Planner нашёл следующие проблемы:</p><ul class="diagnostic-list">'+errors.map(item=>'<li>'+e(item)+'</li>').join('')+'</ul>':'<div class="notice">Проблем не найдено. Структура данных в порядке.</div>';openDialog('Проверка структуры данных',content+'<p class="small-note">Всего записей: '+Object.values(state).filter(Array.isArray).reduce((sum,list)=>sum+list.length,0)+'. Данные хранятся на этом устройстве.</p>')}
  else if(action==='repair'){const errors=diagnose(state);if(!errors.length){openDialog('Проверка структуры данных','<div class="notice">Проблем не найдено. Ничего исправлять не нужно.</div>')}else{openDialog('Устранение проблем','<p>Будут обработаны только эти записи:</p><ul class="diagnostic-list">'+errors.map(item=>'<li>'+e(item)+'</li>').join('')+'</ul><p class="small-note">Перед продолжением рекомендуется скачать резервную копию.</p>',()=>commit(repair(state),'Проблемы устранены'));$('#modal button[type=submit]').textContent='Устранить проблемы'}}
  else if(action==='reset')confirmDialog('Очистка данных','Все данные новой версии на этом устройстве будут удалены. Скачайте резервную копию перед очисткой.',async()=>{await commit(defaults(),'Данные очищены');ui.orgId='';ui.projId='';render()});
@@ -458,7 +463,7 @@ document.addEventListener('change',async event=>{
  if(target.id==='upload-files'){
  const projId=ui.projId;if(!state.projects.some(x=>x.id===projId))throw Error('Выберите проект');
  const files=Array.from(target.files);if(files.some(x=>x.size>20*1024*1024))throw Error('Один из файлов превышает 20 МБ');
- const records=await Promise.all(files.map(file=>new Promise((resolve,reject)=>{const reader=new FileReader();reader.onload=()=>resolve({id:uid(),projId,name:file.name,type:file.type,size:file.size,data:reader.result});reader.onerror=()=>reject(Error('Не удалось прочитать '+file.name));reader.readAsDataURL(file)})));
+ const records=await Promise.all(files.map(async file=>{const optimized=await compressedImage(file);return {id:uid(),projId,name:file.name,type:optimized.type,size:optimized.size,data:optimized.data};}));
  if(!state.projects.some(x=>x.id===projId))throw Error('Проект уже удалён');
  const next=structuredClone(state);next.files.push(...records);await commit(next,'Загружено файлов: '+records.length);
  }
