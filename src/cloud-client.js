@@ -222,6 +222,10 @@ export async function revokeOrganizationMember(organizationId,userId){
  return api('/rest/v1/rpc/revoke_organization_member',{method:'POST',body:JSON.stringify({p_organization_id:organizationId,p_user_id:userId})});
 }
 
+export async function deleteOrganizationEverywhere(organizationId){
+ return api('/rest/v1/rpc/delete_organization_everywhere',{method:'POST',body:JSON.stringify({p_organization_id:organizationId})});
+}
+
 export async function updateOrganizationMemberAccess(organizationId,userId,jobTitle,access){
  return api('/rest/v1/rpc/update_organization_member_access',{method:'POST',body:JSON.stringify({p_organization_id:organizationId,p_user_id:userId,p_job_title:jobTitle,p_access:access})});
 }

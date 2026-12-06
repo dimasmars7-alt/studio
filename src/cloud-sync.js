@@ -1,6 +1,6 @@
 import {cloudConfigured} from './cloud-config.js';
 import * as cloudClient from './cloud-client.js?v=20261204-sync-recovery2';
-import {authState,signIn,signUp,signOut,refreshSession,listOrganizations,claimOrganization,loadSnapshot,uploadMedia,createSignedMediaUrl,updateProfile,updateOrganizationPortalSettings,publishOrganizationCatalog,unpublishOrganizationCatalog,requestPasswordRecovery,consumePasswordRecovery,updatePassword,recordActivity,listActivity,listClientInvitations,loadOrganizationAccessDirectory,loadPlatformAdminDirectory,platformAdminStatus} from './cloud-client.js?v=20261204-sync-recovery2';
+import {authState,signIn,signUp,signOut,refreshSession,listOrganizations,claimOrganization,loadSnapshot,uploadMedia,createSignedMediaUrl,updateProfile,updateOrganizationPortalSettings,publishOrganizationCatalog,unpublishOrganizationCatalog,requestPasswordRecovery,consumePasswordRecovery,updatePassword,recordActivity,listActivity,listClientInvitations,loadOrganizationAccessDirectory,loadPlatformAdminDirectory,platformAdminStatus,deleteOrganizationEverywhere} from './cloud-client.js?v=20261204-sync-recovery2';
 import {organizationSnapshot,mergeOrganizationSnapshot} from './cloud-state.js';
 import {pushContentEntities,loadContentEntities,mergeLoadedContentEntities} from './cloud-entities.js?v=20261204-sync-recovery2';
 import {normalize} from './model.js?v=20261012-cloud1';
@@ -93,11 +93,21 @@ async function uploadSnapshotFiles(next,envelope,cloudId){
 
 async function pushCloudStateUnlocked(input){
  if(!authState().signedIn)throw Error('Сначала войдите в облако');
- if(!input.orgs.length)throw Error('Сначала добавьте организацию');
+ if(!input.orgs.length&&!input.previous?.orgs?.length)throw Error('Сначала добавьте организацию');
  update({phase:'working',message:'Сохраняем данные в облако…'});
  markSyncing();
  const next=structuredClone(input.state||input),before=input.state?input.previous:null,auditReason=input.state?input.reason:'Синхронизировал данные',versions=readObject(versionKey);let membershipChanged=false;
  try{
+  const previousOrganizations=new Map((before?.orgs||[]).map(org=>[org.id,cloudOrganizationIdFor(org.id)]));
+  const currentIds=new Set((next.orgs||[]).map(org=>org.id));
+  for(const [localId,cloudId] of previousOrganizations){
+   if(!currentIds.has(localId)&&cloudId){
+    update({phase:'working',message:'Удаляем организацию и её облачные данные…'});
+    await deleteOrganizationEverywhere(cloudId);
+    const map=readObject(mapKey);delete map[localId];writeObject(mapKey,map);
+    const versionMap=readObject(versionKey);delete versionMap[cloudId];writeObject(versionKey,versionMap);
+   }
+  }
   for(const org of next.orgs){
    const knownMap=readObject(mapKey),cloudId=cloudOrganizationId(org.id),envelope=organizationSnapshot(next,org.id),knownVersion=Number(versions[cloudId]||0);
    if(before&&knownMap[org.id]&&knownVersion&&JSON.stringify(envelope.state)===JSON.stringify(organizationSnapshot(before,org.id).state))continue;
