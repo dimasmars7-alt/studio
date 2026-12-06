@@ -1,6 +1,6 @@
 import {cloudConfigured} from './cloud-config.js';
 import * as cloudClient from './cloud-client.js?v=20261204-sync-recovery2';
-import {authState,signIn,signUp,signOut,refreshSession,listOrganizations,claimOrganization,loadSnapshot,uploadMedia,createSignedMediaUrl,updateProfile,updateOrganizationPortalSettings,publishOrganizationCatalog,unpublishOrganizationCatalog,requestPasswordRecovery,consumePasswordRecovery,updatePassword,recordActivity,listActivity,listClientInvitations,loadOrganizationAccessDirectory,platformAdminStatus} from './cloud-client.js?v=20261204-sync-recovery2';
+import {authState,signIn,signUp,signOut,refreshSession,listOrganizations,claimOrganization,loadSnapshot,uploadMedia,createSignedMediaUrl,updateProfile,updateOrganizationPortalSettings,publishOrganizationCatalog,unpublishOrganizationCatalog,requestPasswordRecovery,consumePasswordRecovery,updatePassword,recordActivity,listActivity,listClientInvitations,loadOrganizationAccessDirectory,loadPlatformAdminDirectory,platformAdminStatus} from './cloud-client.js?v=20261204-sync-recovery2';
 import {organizationSnapshot,mergeOrganizationSnapshot} from './cloud-state.js';
 import {pushContentEntities,loadContentEntities,mergeLoadedContentEntities} from './cloud-entities.js?v=20261204-sync-recovery2';
 import {normalize} from './model.js?v=20261012-cloud1';
@@ -15,7 +15,7 @@ const versionKey='tarusov-planner-cloud-versions';
 const lastSyncKey='tarusov-planner-cloud-last-sync';
 const conflictPauseKey='tarusov-planner-cloud-sync-conflict-paused';
 const uuidPattern=/^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
-let runtime={phase:'idle',message:'',lastSync:(()=>{try{return localStorage.getItem(lastSyncKey)||''}catch{return ''}})(),members:[],profile:null,platformAdmin:false},timer=null,pendingSync=null,syncInFlight=false,activeSync=null;
+let runtime={phase:'idle',message:'',lastSync:(()=>{try{return localStorage.getItem(lastSyncKey)||''}catch{return ''}})(),members:[],profile:null,platformAdmin:false,platformOrganizations:[]},timer=null,pendingSync=null,syncInFlight=false,activeSync=null;
 const mediaUrls=new Map();
 
 function readObject(key){try{const value=JSON.parse(localStorage.getItem(key)||'{}');return value&&typeof value==='object'&&!Array.isArray(value)?value:{}}catch{return {}}}
@@ -24,7 +24,7 @@ function update(patch){runtime={...runtime,...patch};dispatchEvent(new CustomEve
 function savedRow(value){return Array.isArray(value)?value[0]:value}
 function cloudOrganizationId(localId){const map=readObject(mapKey);if(map[localId])return map[localId];map[localId]=uuidPattern.test(localId)?localId:crypto.randomUUID();writeObject(mapKey,map);return map[localId]}
 function rememberOrganization(localId,cloudId){const map=readObject(mapKey);map[localId]=cloudId;writeObject(mapKey,map)}
-export function cloudOrganizationIdFor(localId){return readObject(mapKey)[localId]||''}
+export function cloudOrganizationIdFor(localId){return readObject(mapKey)[localId]||(uuidPattern.test(String(localId||''))?localId:'')}
 function accountMemberships(){const userId=authState().user?.id;return userId?runtime.members.filter(member=>member.user_id===userId):[]}
 export function cloudAccessForLocalOrganization(localId){const id=cloudOrganizationIdFor(localId);return accountMemberships().find(member=>member.organization_id===id)?.access||null}
 function filePath(cloudId,file){const clean=String(file.name||'file').replace(/[\\/\u0000-\u001f]/g,'_').slice(-160);return [cloudId,file.projId,file.id,clean].join('/')}
@@ -52,13 +52,13 @@ function auditRows(before,after,localOrganizationId,cloudOrganizationId,reason='
 
 export function cloudStatus(){const auth=authState();return {...auth,...runtime,members:accountMemberships(),storage:getStorageStatus(),configured:cloudConfigured(),mappedCount:Object.keys(readObject(mapKey)).length}}
 async function loadAccount(){runtime.members=await listOrganizations();try{runtime.profile=typeof cloudClient.getProfile==='function'?await cloudClient.getProfile():null}catch{runtime.profile=null}}
-export async function cloudInitialize(){if(!cloudConfigured())return {...cloudStatus(),passwordRecovery:false};const passwordRecovery=consumePasswordRecovery();if(authState().signedIn){try{if(!passwordRecovery)await refreshSession();await loadAccount();runtime.platformAdmin=Boolean(await platformAdminStatus())}catch(error){update({phase:'error',message:error.message})}}return {...cloudStatus(),passwordRecovery}}
+export async function cloudInitialize(){if(!cloudConfigured())return {...cloudStatus(),passwordRecovery:false};const passwordRecovery=consumePasswordRecovery();if(authState().signedIn){try{if(!passwordRecovery)await refreshSession();await loadAccount();runtime.platformAdmin=Boolean(await platformAdminStatus());if(runtime.platformAdmin)runtime.platformOrganizations=await loadPlatformAdminDirectory('organizations',0,null)}catch(error){update({phase:'error',message:error.message})}}return {...cloudStatus(),passwordRecovery}}
 export async function cloudRequestPasswordRecovery(email,redirectTo){return requestPasswordRecovery(email,redirectTo)}
 export async function cloudUpdatePassword(password){const result=await updatePassword(password);update({phase:'ready',message:'Пароль обновлён'});return result}
-export async function cloudSignIn(email,password){update({phase:'working',message:'Входим…'});try{const result=await signIn(email,password);await loadAccount();runtime.platformAdmin=Boolean(await platformAdminStatus());update({phase:'ready',message:runtime.platformAdmin?'Вход выполнен: центральный администратор':'Вход выполнен'});return result}catch(error){update({phase:'error',message:error.message});throw error}}
+export async function cloudSignIn(email,password){update({phase:'working',message:'Входим…'});try{const result=await signIn(email,password);await loadAccount();runtime.platformAdmin=Boolean(await platformAdminStatus());if(runtime.platformAdmin)runtime.platformOrganizations=await loadPlatformAdminDirectory('organizations',0,null);update({phase:'ready',message:runtime.platformAdmin?'Вход выполнен: центральный администратор':'Вход выполнен'});return result}catch(error){update({phase:'error',message:error.message});throw error}}
 export async function cloudSignUp(email,password,displayName=''){update({phase:'working',message:'Создаём аккаунт…'});try{const result=await signUp(email,password,displayName);if(result.state.signedIn)await loadAccount();update({phase:result.confirmationRequired?'notice':'ready',message:result.confirmationRequired?'Подтвердите адрес по письму Supabase':'Аккаунт создан'});return result}catch(error){update({phase:'error',message:error.message});throw error}}
 export async function cloudSaveProfile(displayName){const profile=await updateProfile(displayName);update({profile,message:'Имя сохранено'});return profile}
-export async function cloudSignOut(){await signOut();runtime={phase:'idle',message:'Вы вышли из облака',lastSync:'',members:[],profile:null,platformAdmin:false};dispatchEvent(new CustomEvent('planner-cloud-sync',{detail:cloudStatus()}));}
+export async function cloudSignOut(){await signOut();runtime={phase:'idle',message:'Вы вышли из облака',lastSync:'',members:[],profile:null,platformAdmin:false,platformOrganizations:[]};dispatchEvent(new CustomEvent('planner-cloud-sync',{detail:cloudStatus()}));}
 
 export async function cloudPublishCatalog(organizationId){
  if(!authState().signedIn)throw Error('Сначала войдите в облако');
@@ -186,8 +186,11 @@ export async function loadOrganizationActivity(organizationId,limit=60){
 
 export async function loadControlOverviewData(localOrganizations=[]){
  if(!authState().signedIn)return {available:false,members:[],invitations:[],clientInvitations:[],audit:[]};
- const rows=await Promise.all((localOrganizations||[]).map(async org=>{
-  const cloudId=cloudOrganizationIdFor(org.id);
+ const cloudOrganizations=runtime.platformAdmin&&runtime.platformOrganizations?.length?runtime.platformOrganizations.map(org=>({id:org.id,name:org.name,type:'organization',cloudOnly:true,active_members:org.active_members})):[];
+ const source=[...(localOrganizations||[])];
+ for(const org of cloudOrganizations)if(!source.some(item=>cloudOrganizationIdFor(item.id)===org.id))source.push(org);
+ const rows=await Promise.all(source.map(async org=>{
+  const cloudId=cloudOrganizationIdFor(org.id)||org.id;
   if(!cloudId)return {members:[],invitations:[],clientInvitations:[],audit:[]};
   const [access,clients]=await Promise.all([
    loadOrganizationAccessDirectory(cloudId).catch(()=>({members:[],invitations:[],audit:[]})),
@@ -200,7 +203,7 @@ export async function loadControlOverviewData(localOrganizations=[]){
    audit:(access?.audit||[]).map(item=>({...item,organization_name:org.name}))
   };
  }));
- return {available:true,members:rows.flatMap(row=>row.members),invitations:rows.flatMap(row=>row.invitations),clientInvitations:rows.flatMap(row=>row.clientInvitations),audit:rows.flatMap(row=>row.audit)};
+ return {available:true,organizations:source,members:rows.flatMap(row=>row.members),invitations:rows.flatMap(row=>row.invitations),clientInvitations:rows.flatMap(row=>row.clientInvitations),audit:rows.flatMap(row=>row.audit)};
 }
 
 export async function resolveCloudMediaUrl(file){
