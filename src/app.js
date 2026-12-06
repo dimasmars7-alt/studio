@@ -17,6 +17,9 @@ let shellKey='';
 const initialHash=location.hash.slice(1),ui={section:initialHash==='account-organizations'?'account':views.sections.some(x=>x[0]===initialHash)?initialHash:'home',accountTab:initialHash==='account-organizations'?'organizations':'overview',controlTab:'overview',controlOverviewData:null,date:dateKey(),calMode:'month',calFilter:'all',orgId:'',projId:'',archive:false,taskFilter:'all',query:'',portCat:'',gearCat:'',gearStatus:'',gearProject:'',gearView:'cards'};
 if(ui.section==='account'&&isClientInvitationPreview())ui.accountTab='organizations';
 const $=s=>document.querySelector(s);
+const sectionStyles={account:['./src/account-overview.css?v=20261206-security2','./src/organization-access.css?v=20261206-project-actions1'],settings:['./src/settings-recovery.css?v=20261206-settings-recovery1','./src/settings-polish.css?v=20261206-settings-polish1']};
+const loadedSectionStyles=new Set();
+function ensureSectionStyles(section){(sectionStyles[section]||[]).forEach(href=>{if(loadedSectionStyles.has(href)||document.querySelector('link[href="'+href+'"]'))return;const link=document.createElement('link');link.rel='stylesheet';link.href=href;document.head.append(link);loadedSectionStyles.add(href);});}
 const titles={orgs:'Организация',projects:'Проект',tasks:'Задача',gear:'Снаряжение',portfolio:'Работа в портфолио',links:'Ссылка',finances:'Финансовая операция',rubrics:'Рубрика',socials:'Соцсеть',statuses:'Статус',gearCats:'Категория снаряжения',portCats:'Категория портфолио'};
 function applyAppearance(){
  document.documentElement.dataset.theme=state.settings.theme;
@@ -28,6 +31,7 @@ function applyAppearance(){
 }
 function render(){
  if(ui.section==='content'){location.replace('./planner.html');return}
+ ensureSectionStyles(ui.section);
  applyAppearance();
  const cloud=cloudStatus(),mayViewControl=!cloud.signedIn||state.profile.canViewControlCenter===true||(cloud.members||[]).some(member=>member.role==='owner');
  const directorMemberships=(cloud.members||[]).filter(member=>member.role==='director');
