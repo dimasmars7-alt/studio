@@ -1,0 +1,46 @@
+/* Final layout corrections for Settings sections and directories. */
+body .settings-sections-tools{display:flex;align-items:center;justify-content:flex-end;flex-wrap:wrap;gap:8px}
+body .settings-sections-count{display:grid;justify-items:end;margin-right:4px;color:#a85839}
+body .settings-sections-count strong{font-size:20px;line-height:1}
+body .settings-sections-count small{color:#81766f;font-size:12px;white-space:nowrap}
+body .settings-sections-list-head{display:flex;align-items:center;justify-content:space-between;gap:12px;padding-bottom:12px;border-bottom:1px solid #e5ddd3;color:#62574e}
+body .settings-sections-list-head span{color:#81766f;font-size:12px}
+body .settings-section-row{display:grid;grid-template-columns:34px 32px minmax(0,1fr) auto auto;align-items:center;gap:10px;padding:12px 0;border-bottom:1px solid #e5ddd3;color:#292522}
+body .settings-section-row:last-child{border-bottom:0}
+body .settings-section-order{color:#a85839;font-variant-numeric:tabular-nums;font-weight:700}
+body .settings-section-copy{display:grid;gap:2px;min-width:0}
+body .settings-section-copy strong{color:#292522!important}
+body .settings-section-copy small{color:#81766f;font-size:12px}
+body .settings-section-state{padding:5px 9px;border-radius:999px;background:#e8f2eb;color:#28694d;font-size:12px;white-space:nowrap}
+body .settings-section-state.is-hidden{background:#eee7df;color:#81766f}
+body .settings-nav-actions{display:flex;align-items:center;gap:6px;white-space:nowrap}
+body .settings-nav-actions button{min-height:34px;padding:7px 10px}
+body .settings-nav-actions .icon-btn{min-width:34px;padding:7px 9px;background:#fff;color:#8f5038;border-color:#d8cfc4}
+body .settings-directories-count{display:grid;justify-items:end;flex:none;padding:10px 14px;border:1px solid #ead8c8;border-radius:12px;background:#fff;color:#a85839}
+body .settings-directories-count strong{font-size:24px;line-height:1}
+body .settings-directories-count small{margin-top:4px;color:#81766f;font-size:12px;white-space:nowrap}
+body .settings-directory-tools{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+body .settings-directory-tools input[type=search]{flex:1 1 260px;min-width:200px}
+body .settings-directory-tools select{width:auto;min-width:170px}
+body .settings-directory-tools button,body .directory-import-label{min-height:40px;padding:9px 13px}
+body .directory-import-label{display:inline-flex;align-items:center;border:1px solid #d8cfc4;border-radius:8px;background:#fff;color:#8f5038;cursor:pointer}
+body .directory-import-label:hover{border-color:#c86f4a;background:#f7eee8}
+body .directory-import-label input{display:none!important}
+body .directory-manager-note{display:block;margin-top:8px;color:#81766f;font-size:12px}
+body .settings-directory-grid-enhanced{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+body .settings-directory-card{min-width:0;padding:18px}
+body .settings-directory-card .card-header{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:start;gap:8px 12px;margin-bottom:12px}
+body .settings-directory-card .card-header>div{min-width:0}
+body .settings-directory-card .card-header h2{margin:0 0 4px;font-size:18px}
+body .settings-directory-description{display:block;color:#81766f;font-size:12px;line-height:1.4}
+body .settings-directory-total{display:block;margin-top:6px;color:#a85839;font-size:12px;font-weight:700}
+body .directory-card-tools{display:flex;align-items:center;flex-wrap:wrap;gap:6px;margin:0 0 6px}
+body .directory-card-tools button{min-height:30px;padding:6px 9px;font-size:12px}
+body .dictionary-row{display:flex;align-items:center;gap:9px;min-height:48px;padding:9px 0;border-top:1px solid #e5ddd3;color:#292522}
+body .dictionary-row>span:first-of-type{flex:1;min-width:0;color:#292522!important;opacity:1}
+body .dictionary-row .row-actions{display:flex;align-items:center;gap:6px;opacity:1}
+body .directory-color-control{display:inline-flex;align-items:center;gap:6px;padding:5px 8px;border:1px solid #e1d7cd;border-radius:9px;background:#fff;color:#8f5038;cursor:pointer;font-size:12px}
+body .directory-color-control input[type=color]{width:24px;min-width:24px;height:24px;min-height:24px;padding:0;border:0;border-radius:50%;background:transparent;cursor:pointer}
+body .directory-hidden-label{padding:4px 7px;border-radius:999px;background:#eee7df;color:#81766f;font-size:11px;white-space:nowrap}
+@media(max-width:760px){body .settings-directory-grid-enhanced{grid-template-columns:1fr}body .settings-sections-tools{justify-content:flex-start}body .settings-sections-count{justify-items:start}body .settings-section-row{grid-template-columns:28px 28px minmax(0,1fr);gap:7px}body .settings-section-state{grid-column:3;justify-self:start}body .settings-nav-actions{grid-column:3;justify-content:flex-start}body .settings-directory-tools{display:grid;grid-template-columns:1fr 1fr}body .settings-directory-tools input[type=search]{grid-column:1/-1;width:100%}body .settings-directory-tools select,body .settings-directory-tools button,body .directory-import-label{width:100%;justify-content:center}body .dictionary-row{gap:6px;flex-wrap:wrap}body .dictionary-row>span:first-of-type{flex:1 1 100%}body .dictionary-row .row-actions{margin-left:auto}}
+
