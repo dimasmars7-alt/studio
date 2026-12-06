@@ -12,7 +12,12 @@ import {handleCloudAction,openPasswordRecoveryDialog} from './cloud-ui.js?v=2026
 import {openOrganizationAccess,handleOrganizationAccessAction,isClientInvitationPreview} from './organization-access.js?v=20261204-sync-recovery2';
 import {removeMilenaDemo} from './milena-project.js?v=20261130-projectflow2';
 import {organizationDefaultsForm,projectDefaultsForm,projectDefaults,readOrganizationDefaults,readProjectDefaults} from './organization-defaults.js?v=20261206-org-accordion2';
+import {errorMessage} from './error-messages.js';
 let state,busy=false;
+if(typeof addEventListener==='function'){
+ addEventListener('offline',()=>toast('Нет интернета. Данные сохраняются на устройстве и синхронизируются после восстановления связи.'));
+ addEventListener('online',()=>toast('Соединение восстановлено. Проверяю синхронизацию…'));
+}
 let shellKey='';
 const initialHash=location.hash.slice(1),ui={section:initialHash==='account-organizations'?'account':views.sections.some(x=>x[0]===initialHash)?initialHash:'home',accountTab:initialHash==='account-organizations'?'organizations':'overview',controlTab:'overview',controlOverviewData:null,date:dateKey(),calMode:'month',calFilter:'all',orgId:'',projId:'',archive:false,taskFilter:'all',query:'',portCat:'',gearCat:'',gearStatus:'',gearProject:'',gearView:'cards'};
 if(ui.section==='account'&&isClientInvitationPreview())ui.accountTab='organizations';
@@ -429,7 +434,7 @@ document.addEventListener('click',async event=>{
  else if(action==='view-file')await viewFile(id);
  else if(action==='download-file'){const x=state.files.find(v=>v.id===id);if(x&&/^data:[^,]*;base64,/.test(x.data)){const raw=atob(x.data.split(',')[1]),bytes=Uint8Array.from(raw,c=>c.charCodeAt(0));download(new Blob([bytes],{type:x.type||'application/octet-stream'}),x.name)}else if(x?.storagePath){const a=document.createElement('a');a.href=await resolveCloudMediaUrl(x);a.target='_blank';a.rel='noopener';a.download=x.name;a.click()}else throw Error('Файл недоступен')}
  else if(action==='assistant')assistant();
- }catch(err){toast(err.message)}
+ }catch(err){toast(errorMessage(err))}
 });
 document.addEventListener('change',async event=>{
  const target=event.target;
@@ -457,7 +462,7 @@ document.addEventListener('change',async event=>{
  if(!state.projects.some(x=>x.id===projId))throw Error('Проект уже удалён');
  const next=structuredClone(state);next.files.push(...records);await commit(next,'Загружено файлов: '+records.length);
  }
- }catch(err){toast(err.message);render()}
+ }catch(err){toast(errorMessage(err));render()}
 });
 let directoryDrag=null;
 function filterDirectories(){const root=document.querySelector('.settings-directories-layout');if(!root)return;const q=root.querySelector('[data-directory-search]')?.value.trim().toLowerCase()||'',mode=root.querySelector('[data-directory-filter]')?.value||'all';root.querySelectorAll('[data-directory-item]').forEach(row=>{const matchesName=!q||row.dataset.directoryName.includes(q),isHidden=row.classList.contains('is-hidden'),matchesMode=mode==='all'||(mode==='hidden'&&isHidden)||(mode==='visible'&&!isHidden);row.hidden=!(matchesName&&matchesMode)})}

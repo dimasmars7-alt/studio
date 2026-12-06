@@ -1,4 +1,5 @@
 import {cloudConfig,cloudConfigured} from './cloud-config.js';
+import {errorMessage} from './error-messages.js';
 
 const sessionKey='tarusov-planner-cloud-session';
 let session=readSession();
@@ -32,8 +33,7 @@ async function parse(response){
  let data=null;
  try{data=text?JSON.parse(text):null;}catch{data=text;}
  if(!response.ok){
-  const message=data?.message||data?.msg||data?.error_description||data?.error||('Ошибка облака: '+response.status);
-  const error=Error(message);error.status=response.status;error.code=data?.code||'';throw error;
+  const error=Error(errorMessage({status:response.status,code:data?.code||'',message:data?.message||data?.msg||data?.error_description||data?.error||''},'Ошибка облачного сервера.'));error.status=response.status;error.code=data?.code||'';throw error;
  }
  return data;
 }
@@ -137,9 +137,9 @@ async function api(path,options={}){
  try{response=await fetch(cloudConfig.supabaseUrl+path,{
   ...options,
   headers:{apikey:cloudConfig.publishableKey,Authorization:'Bearer '+session.access_token,...(binary?{}:{'Content-Type':'application/json'}),...(options.headers||{})}
- });}catch(error){noteApiFailure(error);throw error}
+ });}catch(error){noteApiFailure(error);error.message=errorMessage(error);throw error}
  if(response.status===401&&session?.refresh_token){await refreshSession();return api(path,options);}
- try{const data=await parse(response);if(until>now)clearApiBreaker();return data}catch(error){noteApiFailure(error);throw error}
+ try{const data=await parse(response);if(until>now)clearApiBreaker();return data}catch(error){noteApiFailure(error);error.message=errorMessage(error);throw error}
 }
 
 // Used by the content-plan entity synchronizer. Keeping this wrapper here

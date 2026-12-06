@@ -5,6 +5,7 @@ import {shell,calendar,tasks,portfolio,shootList,monthGrid} from './views.js?v=2
 import {view as plannerWorkspaceView} from './planner-view.js?v=20261130-projectflow2';
 import {dateKey} from './model.js?v=20261130-account21';
 import {generalShoots} from './project-colors.js?v=20261127-brand43';
+import {errorMessage} from './error-messages.js';
 
 const sessionKey='planner-client-access-sessions';
 const fallbackSessionKey=sessionKey+'-tab';
@@ -29,7 +30,7 @@ async function post(path,body){
  const text=await response.text();
  let data=null;
  if(text){try{data=JSON.parse(text)}catch{throw Error('Сервер вернул неожиданный ответ.')}}
- if(!response.ok)throw Error(data?.message||data?.msg||data?.error_description||'Не удалось выполнить запрос.');
+ if(!response.ok){const error=Error(errorMessage({status:response.status,message:data?.message||data?.msg||data?.error_description||''},'Не удалось выполнить запрос.'));error.status=response.status;throw error;}
  return data;
 }
 
