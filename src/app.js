@@ -74,6 +74,8 @@ const cloudAdapter={getState:()=>state,applyState:applyCloudState,render:()=>sta
 function navigate(section){
  if(ui.allowedSections&&!ui.allowedSections.includes(section)){toast('Этот раздел не открыт владельцем организации');return}
  if(section==='content'){location.href='./planner.html';return}
+ $('#sidebar')?.classList.remove('open');
+ $('[data-action=menu]')?.setAttribute('aria-expanded','false');
  ui.section=section;ui.query='';location.hash=section;render();
 }
 const directoryTypes=['rubrics','socials','statuses','gearCats','portCats'];
