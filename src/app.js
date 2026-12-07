@@ -138,6 +138,12 @@ document.addEventListener('change',toggleOrgWorkType);
 function gearPhotoField(photo=''){
  return '<div class="gear-photo-field"><div class="gear-photo-preview" data-gear-photo-preview>'+(photo?'<img src="'+e(photo)+'" alt="Фото оборудования">':'<span>◈</span>')+'</div><div class="gear-photo-copy"><strong>Фото оборудования</strong><small>Добавьте изображение, чтобы быстрее находить позицию в каталоге.</small><label class="upload-button"><span data-gear-photo-label>'+(photo?'Заменить фото':'Добавить фото')+'</span><input type="file" accept="image/*" data-gear-photo-upload></label></div><input type="hidden" name="photo" value="'+e(photo)+'"></div>';
 }
+function projectCoverField(project={}){
+ const cover=project.coverFileId?state.files.find(file=>file.id===project.coverFileId):null;
+ const image=cover?.data?'<img src="'+e(cover.data)+'" alt="Фото проекта">':cover?'<img data-cloud-file="'+e(cover.id)+'" alt="Фото проекта" hidden>':'';
+ const fallback=image?'':'<span class="project-cover-fallback">Фото проекта появится здесь</span>';
+ return '<div class="project-cover-field"><label>Фото проекта</label><div class="project-cover-preview" data-project-cover-preview>'+image+fallback+'</div><div class="project-cover-actions"><label class="upload-button project-cover-upload"><span data-project-cover-pick-label>'+(cover?'Заменить фото':'Добавить фото')+'</span><input type="file" accept="image/*" data-project-cover-upload></label>'+b('project-cover-remove','Убрать фото','data-project-cover-remove '+(cover?'':'hidden'),'subtle')+'</div><small class="small-note">Фото будет отображаться на карточке проекта вместо значка. Если фото нет — используется выбранный значок.</small></div><input type="hidden" name="coverPhoto" value=""><input type="hidden" name="coverPhotoType" value=""><input type="hidden" name="coverPhotoName" value=""><input type="hidden" name="coverPhotoRemove" value="false">';
+}
 
 function orgDetailsForm(x={},typeValue='organization',showType=true){
  const known=ORG_CITIES.includes(x.city),cityValue=known||!x.city?x.city:'__other__',cityOptions=[['','Выберите город'],...ORG_CITIES.map(city=>[city,city]),['__other__','Другой город…']];
@@ -164,7 +170,7 @@ function entityForm(type,id=null,date=null){
     f('description','Краткое описание',x.description||'','textarea')+
     field('clientOrgId','Клиент / заказчик',clientValue,'text',clientOptions)+
     '</section>'+
-    '<section class="project-create-section project-create-appearance"><h3><span>🎨</span> Оформление проекта</h3>'+f('emoji','Значок проекта',x.emoji||'📁')+f('color','Цвет проекта',x.color||nextProjectColor(state.projects),'color')+'</section>'+
+    '<section class="project-create-section project-create-appearance"><h3><span>🎨</span> Оформление проекта</h3>'+projectCoverField(x)+f('emoji','Значок, если фото нет',x.emoji||'📁')+f('color','Цвет проекта',x.color||nextProjectColor(state.projects),'color')+'</section>'+
     '<details class="project-create-advanced"><summary><span>⚙</span> Дополнительные настройки</summary><div>'+f('archived','Статус проекта',x.archived?'true':'false','text',[['false','Активный'],['true','В архиве']])+projectDefaultsForm(projectOrg,x)+'</div></details>'+
     '<p class="project-create-note">После создания можно добавить работы и пригласить клиента.</p></div>';
   }
@@ -189,6 +195,11 @@ function entityForm(type,id=null,date=null){
  if(type==='tasks'&&data.customText)data.text=data.customText;
  if(type==='orgs'){readOrgWorkType(data);readOrganizationDefaults(data);}
  if(type==='projects'){readProjectDefaults(data);if(!data.emoji)data.emoji='📁';if(!data.color)data.color=nextProjectColor(state.projects);if(!('archived' in data))data.archived='false';}
+ const coverPhoto=type==='projects'?String(data.coverPhoto||''):'';
+ const coverPhotoType=type==='projects'?String(data.coverPhotoType||'image/webp'):'';
+ const coverPhotoName=type==='projects'?String(data.coverPhotoName||'Фото проекта'):'';
+ const coverPhotoRemove=type==='projects'&&data.coverPhotoRemove==='true';
+ if(type==='projects'){delete data.coverPhoto;delete data.coverPhotoType;delete data.coverPhotoName;delete data.coverPhotoRemove;}
  if(type==='orgs'&&data.city==='__other__'){data.city=(data.cityCustom||'').trim();delete data.cityCustom;}
  if(type==='tasks'&&data.linkRef){const [kind,relatedId]=data.linkRef.split('|');data.linkType=kind;data.linkId=relatedId;}else if(type==='tasks'){data.linkType='';data.linkId='';}
  for(const key of ['url','link'])if(data[key]&&!safeUrl(data[key]))throw Error('Используйте ссылку с http:// или https://');
@@ -206,6 +217,10 @@ function entityForm(type,id=null,date=null){
  if(type==='tasks'){record.done=Boolean(existing?.done);record.projId=existing?.projId||ui.projId}
  const next=structuredClone(state);
  if(id)next[type]=next[type].map(v=>v.id===id?record:v);else next[type].push(record);
+ if(type==='projects'){
+  if(coverPhoto){const coverRecord={id:uid(),projId:record.id,name:coverPhotoName||'Фото проекта',type:coverPhotoType||'image/webp',size:coverPhoto.length,data:coverPhoto};next.files.push(coverRecord);record.coverFileId=coverRecord.id;next.projects=next.projects.map(project=>project.id===record.id?record:project);}
+  else if(coverPhotoRemove){record.coverFileId='';next.projects=next.projects.map(project=>project.id===record.id?record:project);}
+ }
  const names={tasks:'Задача'};
  const messages=names[type]?(names[type]+' '+(id?'обновлена':'добавлена')):'Сохранено';
  await commit(next,messages[type]||'Сохранено');
@@ -366,6 +381,7 @@ document.addEventListener('click',async event=>{
  if(action==='emoji'){const input=btn.closest('form')?.querySelector('[name=emoji]');if(input)input.value=btn.dataset.emoji}
  else if(action==='rubric-preset'){const form=btn.closest('form'),name=form?.querySelector('[name=name]'),emoji=form?.querySelector('[name=emoji]'),color=form?.querySelector('[name=color]'),style=directoryStyle(btn.dataset.name);if(name)name.value=btn.dataset.name||'';if(emoji)emoji.value=btn.dataset.emoji||style.emoji;if(color)color.value=style.color;form?.querySelectorAll('[data-action=rubric-preset]').forEach(item=>item.classList.toggle('is-selected',item===btn));}
  else if(action==='org-logo-remove'){const input=$('#modal [name=logo]'),preview=$('#modal [data-org-logo-preview]'),remove=$('#modal [data-org-logo-remove]'),label=$('#modal [data-org-logo-pick-label]');if(input)input.value='';if(preview)preview.innerHTML='<span>'+icon('building')+'</span>';if(remove)remove.hidden=true;if(label)label.textContent='Загрузить фото'}
+ else if(action==='project-cover-remove'){const input=$('#modal [name=coverPhoto]'),typeInput=$('#modal [name=coverPhotoType]'),nameInput=$('#modal [name=coverPhotoName]'),removeInput=$('#modal [name=coverPhotoRemove]'),preview=$('#modal [data-project-cover-preview]'),remove=$('#modal [data-project-cover-remove]'),label=$('#modal [data-project-cover-pick-label]');if(input)input.value='';if(typeInput)typeInput.value='';if(nameInput)nameInput.value='';if(removeInput)removeInput.value='true';if(preview)preview.innerHTML='<span class="project-cover-fallback">Фото проекта появится здесь</span>';if(remove)remove.hidden=true;if(label)label.textContent='Добавить фото'}
  else if(action==='navigate'){document.querySelector('#modal')?.close();navigate(section);}
  else if(action==='account-tab'){ui.accountTab=btn.dataset.tab;render();}
  else if(action==='account-project-select'){ui.accountSelectedProjectId=id;ui.accountProjectOrgId=state.projects.find(p=>p.id===id)?.orgId||ui.accountProjectOrgId;ui.accountSelectedWorkId='';render();}
@@ -457,6 +473,7 @@ document.addEventListener('change',async event=>{
  if(ui.allowedSections&&target.dataset.toggleTask){target.checked=!target.checked;toast('Изменения в организации выполняет её владелец');return}
   if(target.matches('[data-org-logo-upload]')){const file=target.files?.[0];if(!file)return;if(!file.type.startsWith('image/'))throw Error('Выберите файл изображения');if(file.size>15*1024*1024)throw Error('Размер изображения не должен превышать 15 МБ');const bitmap=await createImageBitmap(file),scale=Math.min(1,640/Math.max(bitmap.width,bitmap.height)),canvas=document.createElement('canvas');canvas.width=Math.max(1,Math.round(bitmap.width*scale));canvas.height=Math.max(1,Math.round(bitmap.height*scale));canvas.getContext('2d').drawImage(bitmap,0,0,canvas.width,canvas.height);bitmap.close?.();let image=canvas.toDataURL('image/webp',.84);if(!image.startsWith('data:image/webp'))image=canvas.toDataURL('image/png');const hidden=$('#modal [name=logo]'),preview=$('#modal [data-org-logo-preview]'),remove=$('#modal [data-org-logo-remove]'),label=$('#modal [data-org-logo-pick-label]');if(hidden)hidden.value=image;if(preview)preview.innerHTML='<img src="'+e(image)+'" alt="Предпросмотр фото организации">';if(remove)remove.hidden=false;if(label)label.textContent='Заменить фото';target.value='';}
   if(target.matches('[data-gear-photo-upload]')){const file=target.files?.[0];if(!file)return;if(!file.type.startsWith('image/'))throw Error('Выберите файл изображения');if(file.size>15*1024*1024)throw Error('Размер изображения не должен превышать 15 МБ');const bitmap=await createImageBitmap(file),scale=Math.min(1,800/Math.max(bitmap.width,bitmap.height)),canvas=document.createElement('canvas');canvas.width=Math.max(1,Math.round(bitmap.width*scale));canvas.height=Math.max(1,Math.round(bitmap.height*scale));canvas.getContext('2d').drawImage(bitmap,0,0,canvas.width,canvas.height);bitmap.close?.();let image=canvas.toDataURL('image/webp',.84);if(!image.startsWith('data:image/webp'))image=canvas.toDataURL('image/png');const hidden=$('#modal [name=photo]'),preview=$('#modal [data-gear-photo-preview]'),label=$('#modal [data-gear-photo-label]');if(hidden)hidden.value=image;if(preview)preview.innerHTML='<img src="'+e(image)+'" alt="Предпросмотр фото оборудования">';if(label)label.textContent='Заменить фото';target.value='';}
+  if(target.matches('[data-project-cover-upload]')){const file=target.files?.[0];if(!file)return;if(!file.type.startsWith('image/'))throw Error('Выберите файл изображения');if(file.size>15*1024*1024)throw Error('Размер изображения не должен превышать 15 МБ');const optimized=await compressedImage(file,1600,.84),hidden=$('#modal [name=coverPhoto]'),typeInput=$('#modal [name=coverPhotoType]'),nameInput=$('#modal [name=coverPhotoName]'),removeInput=$('#modal [name=coverPhotoRemove]'),preview=$('#modal [data-project-cover-preview]'),remove=$('#modal [data-project-cover-remove]'),label=$('#modal [data-project-cover-pick-label]');if(hidden)hidden.value=optimized.data;if(typeInput)typeInput.value=optimized.type;if(nameInput)nameInput.value=file.name;if(removeInput)removeInput.value='false';if(preview)preview.innerHTML='<img src="'+e(optimized.data)+'" alt="Предпросмотр фото проекта">';if(remove)remove.hidden=false;if(label)label.textContent='Заменить фото';target.value='';}
  if(target.dataset.control){const key=target.dataset.control;ui[key]=target.value;if(key==='orgId'){ui.projId='';ui.archive=false}if(key==='accountProjectOrgId'){ui.accountSelectedProjectId='';ui.accountSelectedWorkId=''}if(key==='accountSelectedProjectId'){ui.accountSelectedWorkId='';ui.accountProjectOrgId=state.projects.find(p=>p.id===target.value)?.orgId||ui.accountProjectOrgId}render()}
  if(target.dataset.directoryColor){const type=target.dataset.type,id=target.dataset.id;if(!validColor(target.value))throw Error('Выберите корректный цвет');const next=structuredClone(state),record=next[type]?.find(item=>item.id===id);if(record){record.color=target.value;await commit(next,'Цвет сохранён')}}
  if(target.dataset.appearanceSetting){const key=target.dataset.appearanceSetting,next=structuredClone(state);next.settings={...next.settings,[key]:['fontSize','navWidth'].includes(key)?Number(target.value):target.value};await commit(next,'Оформление сохранено')}
