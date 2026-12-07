@@ -613,3 +613,14 @@ dialog:not([open]){display:none!important}
   .shell:not(:has(.home-hero)) .workspace{grid-column:auto!important;min-width:0}
 }
 
+.project-create-dialog{max-height:min(760px,calc(100vh - 32px))}
+.project-create-dialog .dialog-body{padding:16px 20px;overflow:auto}
+.project-create-dialog .project-create-form{gap:10px}
+.project-create-dialog .project-create-section{padding:13px}
+.project-create-dialog .project-cover-field{gap:6px;margin-bottom:10px}
+.project-create-dialog .project-cover-preview{height:132px;min-height:0;max-height:132px}
+.project-create-dialog .project-cover-preview img{height:132px;max-height:132px;object-fit:cover}
+.project-create-dialog .project-cover-upload{min-height:32px!important;padding:6px 10px!important}
+.project-create-dialog .project-create-appearance .toolbar{margin-bottom:10px}
+.project-create-dialog footer{padding:12px 20px}
+
