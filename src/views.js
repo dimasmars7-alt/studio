@@ -3,7 +3,7 @@ import {generalShoots,projectColor,projectName} from './project-colors.js?v=2026
 import {dateKey,diagnose} from './model.js?v=20261130-account21';
 import {plannerState} from './planner-model.js?v=20261129-catalog1';
 import {escape as e,money,pretty,button as b,empty,badge,link} from './ui.js?v=20261012-cloud1';
-import {cloudSettingsCard,cloudIndicator,cloudAccountDashboard} from './cloud-ui.js?v=20261207-owner-dialog1';
+import {cloudSettingsCard,cloudIndicator,cloudAccountDashboard} from './cloud-ui.js?v=20261207-empty-sync1';
 import {cloudStatus} from './cloud-sync.js?v=20261207-cloud-first1';
 import {getStorageStatus} from './storage-status.js';
 import {getErrorLog} from './error-log.js';
@@ -223,7 +223,7 @@ export function account(s,u){
  const cloudError=cloud.phase==='error'||['error','conflict'].includes(cloud.storage?.phase),syncing=cloud.phase==='working'||cloud.storage?.phase==='syncing';
  const cloudLabel=!cloud.configured||!cloud.signedIn?'Локально · данные на этом устройстве':cloudError?'Ошибка синхронизации':syncing?'Синхронизация с облаком…':cloud.mappedCount&&cloud.lastSync?'Синхронизация с облаком':cloud.mappedCount?'Облако подключено':'Облако подключено · данные не перенесены';
  const cloudClass=!cloud.configured||!cloud.signedIn?'local':cloudError?'error':syncing?'syncing':cloud.mappedCount&&cloud.lastSync?'synced':'connected';
- const cloudTitle=cloudError?(cloud.message||cloud.storage?.error||'Проверьте подключение и повторите синхронизацию'):cloudClass==='connected'?'Вход выполнен. Чтобы хранить данные в облаке, перенесите организации и проекты.':cloudLabel;
+ const cloudTitle=cloudError?(cloud.message||cloud.storage?.error||'Проверьте подключение и повторите синхронизацию'):cloudClass==='connected'?'Аккаунт подключён. Синхронизация доступна даже без организаций и проектов.':cloudLabel;
  return '<div class="account-page compact-account"><section class="account-heading"><div><span class="eyebrow">СТУДИЯ / АККАУНТ</span><h1>Аккаунт</h1><p class="subtitle">Личный профиль и рабочие пространства.</p></div><div class="account-heading-actions">'+'<span class="account-local-status cloud-state-'+cloudClass+'" title="'+e(cloudTitle)+'"><i></i> '+e(cloudLabel)+'</span></div></section><nav class="account-tabs" aria-label="Разделы аккаунта">'+tabs.map(([key,label])=>b('account-tab',label,'data-tab="'+key+'"',tab===key?'active':'')).join('')+'</nav>'+content+'</div>';
 }
 export function settings(s,u={}){
