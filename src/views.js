@@ -4,7 +4,7 @@ import {dateKey,diagnose} from './model.js?v=20261130-account21';
 import {plannerState} from './planner-model.js?v=20261129-catalog1';
 import {escape as e,money,pretty,button as b,empty,badge,link} from './ui.js?v=20261012-cloud1';
 import {cloudSettingsCard,cloudIndicator,cloudAccountDashboard} from './cloud-ui.js?v=20261204-connection-metrics1';
-import {cloudStatus} from './cloud-sync.js?v=20261204-sync-recovery2';
+import {cloudStatus} from './cloud-sync.js?v=20261207-cloud-first1';
 import {getStorageStatus} from './storage-status.js';
 import {getErrorLog} from './error-log.js';
 import {projectWorkArea} from './account-project-work.js?v=20261201-project-works1';

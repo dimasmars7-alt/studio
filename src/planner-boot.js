@@ -12,6 +12,6 @@ if(location.protocol==='file:'){
 }else{
  navigator.serviceWorker?.register('./sw.js?v=20261204-sync-recovery2',{updateViaCache:'none'}).catch(()=>{});
  window.addEventListener('error',event=>showFailure(event.error||event.message));window.addEventListener('unhandledrejection',event=>showFailure(event.reason));
- import('./planner-app.js?v=20261204-sync-recovery2').catch(showFailure);
+ import('./planner-app.js?v=20261207-cloud-first1').catch(showFailure);
 }
 

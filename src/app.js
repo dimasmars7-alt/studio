@@ -7,7 +7,7 @@ import {escape as e,field,timeField,openDialog,toast,safeUrl,button as b,empty} 
 import * as views from './views.js?v=20261206-render-shell1';
 import {icon} from './icons.js?v=20261012-cloud1';
 import {templates} from './planning.js?v=20261127-time2';
-import {cloudInitialize,queueCloudSync,hydrateCloudImages,resolveCloudMediaUrl,cloudStatus,restoreCloudState,saveOrganizationPortalSettings,loadControlOverviewData,loadOrganizationActivity,cloudOrganizationIdFor} from './cloud-sync.js?v=20261205-control-overview1';
+import {cloudInitialize,queueCloudSync,hydrateCloudImages,resolveCloudMediaUrl,cloudStatus,restoreCloudState,hydrateCloudFirst,saveOrganizationPortalSettings,loadControlOverviewData,loadOrganizationActivity,cloudOrganizationIdFor} from './cloud-sync.js?v=20261207-cloud-first1';
 import {handleCloudAction,openPasswordRecoveryDialog} from './cloud-ui.js?v=20261204-connection-metrics1';
 import {openOrganizationAccess,handleOrganizationAccessAction,isClientInvitationPreview} from './organization-access.js?v=20261204-sync-recovery2';
 import {removeMilenaDemo} from './milena-project.js?v=20261130-projectflow2';
@@ -500,7 +500,7 @@ async function init(){
  const fromInvite=new URLSearchParams(location.search).get('fromInvite')==='1';
  const result=await openStore();const cleaned=removeMilenaDemo(result.state);state=cleaned.state;if(cleaned.changed)await persist(state);
  if(state.orgs.length){ui.orgId=state.orgs[0].id;ui.projId=state.projects.find(x=>x.orgId===ui.orgId&&!x.archived)?.id||''}
- render();if(result.migrated)toast('Данные предыдущей версии перенесены');cloudInitialize().then(async cloud=>{if(fromInvite&&cloud.signedIn&&cloud.members?.some(member=>member.role==='director')){try{await applyCloudState(await restoreCloudState(state));ui.accountTab='organizations';}catch{}}render();if(cloud.passwordRecovery)openPasswordRecoveryDialog(render);if(cloud.signedIn){loadControlOverviewData(state.orgs).then(data=>{ui.controlOverviewData=data;render()}).catch(()=>{ui.controlOverviewData={available:false,members:[],invitations:[],clientInvitations:[],audit:[]};render()})}}).catch(()=>render());
+ render();if(result.migrated)toast('Данные предыдущей версии перенесены');cloudInitialize().then(async cloud=>{if(cloud.signedIn&&!fromInvite){try{const hydrated=await hydrateCloudFirst(state);if(hydrated.source==='cloud')await applyCloudState(hydrated.state);else if(hydrated.source==='needs-transfer')toast('Локальные данные готовы к явному переносу в облако')}catch(error){toast(error.message||'Не удалось загрузить данные из облака')}}if(fromInvite&&cloud.signedIn&&cloud.members?.some(member=>member.role==='director')){try{await applyCloudState(await restoreCloudState(state));ui.accountTab='organizations';}catch{}}render();if(cloud.passwordRecovery)openPasswordRecoveryDialog(render);if(cloud.signedIn){loadControlOverviewData(state.orgs).then(data=>{ui.controlOverviewData=data;render()}).catch(()=>{ui.controlOverviewData={available:false,members:[],invitations:[],clientInvitations:[],audit:[]};render()})}}).catch(()=>render());
  if('serviceWorker' in navigator)navigator.serviceWorker.register('./sw.js').catch(()=>toast('Офлайн-кеш недоступен. Приложение продолжает работать онлайн.'));
  }catch(err){$('#app').innerHTML='<div class="boot"><h1>Не удалось открыть хранилище</h1><p>'+e(err.message)+'</p><p>Откройте приложение через локальный сервер в обычном окне браузера.</p><button onclick="location.reload()">Повторить</button></div>'}
 }

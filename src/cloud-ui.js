@@ -1,5 +1,5 @@
 import {escape as e,field,openDialog,toast,button as b} from './ui.js?v=20261012-cloud1';
-import {cloudStatus,cloudInitialize,cloudSignIn,cloudSignUp,cloudSignOut,cloudSaveProfile,pushCloudState,restoreCloudState,cloudPublishCatalog,cloudUnpublishCatalog,cloudRequestPasswordRecovery,cloudUpdatePassword} from './cloud-sync.js?v=20261204-sync-recovery2';
+import {cloudStatus,cloudInitialize,cloudSignIn,cloudSignUp,cloudSignOut,cloudSaveProfile,pushCloudState,restoreCloudState,cloudPublishCatalog,cloudUnpublishCatalog,cloudRequestPasswordRecovery,cloudUpdatePassword} from './cloud-sync.js?v=20261207-cloud-first1';
 
 const roleNames={owner:'Владелец',photographer:'Фотограф',director:'Директор',observer:'Наблюдатель'};
 function formatTime(value){return value?new Date(value).toLocaleString('ru-RU',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'}):'ещё не выполнялась'}

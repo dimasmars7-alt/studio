@@ -152,9 +152,31 @@ export async function restoreCloudState(input){
    next=mergeOrganizationSnapshot(next,remote.payload);const localId=remote.payload.organizationId||remote.payload.state?.orgs?.[0]?.id;if(localId)map[localId]=cloudId;
    versions[cloudId]=Number(remote.version||1);restored++;
   }
-  if(!restored)throw Error('В облаке пока нет сохранённых данных');
+  if(!restored&&rows.length){
+   for(const row of rows||[]){
+    const cloudId=row.organization_id;
+    if(!cloudId||next.orgs.some(item=>map[item.id]===cloudId))continue;
+    const localOrg={id:crypto.randomUUID(),name:row.organizations?.name||'Организация',type:'organization'};
+    next.orgs.push(localOrg);map[localOrg.id]=cloudId;
+   }
+  }
+  if(!restored&&!rows.length)throw Error('В облаке пока нет сохранённых данных');
   writeObject(mapKey,map);writeObject(versionKey,versions);try{localStorage.removeItem(conflictPauseKey)}catch{}runtime.members=rows;const lastSync=new Date().toISOString();try{localStorage.setItem(lastSyncKey,lastSync)}catch{}update({phase:'ready',message:'Данные восстановлены из облака',lastSync});markCloudSaved();return normalize(next);
  }catch(error){update({phase:'error',message:error.message});markSyncError(error,error.code==='40001');throw error}
+}
+
+function cloudFirstBase(input){
+ const next=structuredClone(input);
+ next.orgs=[];next.projects=[];next.posts=[];next.shoots=[];next.tasks=[];next.gear=[];next.portfolio=[];next.links=[];next.files=[];next.finances=[];
+ next.planner={...(next.planner||{}),topics:[],works:[],folders:[]};
+ return next;
+}
+
+export async function hydrateCloudFirst(input){
+ if(!authState().signedIn)return {state:normalize(input),source:'local'};
+ const rows=await listOrganizations();
+ if(!rows.length)return {state:normalize(input),source:input.orgs?.length?'needs-transfer':'empty'};
+ return {state:await restoreCloudState(cloudFirstBase(input)),source:'cloud'};
 }
 
 function dispatchPendingCloudSync(onUpdated,delay){
