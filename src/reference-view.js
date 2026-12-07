@@ -10,7 +10,7 @@ import {plannerState,moscowDate,addDays,platforms} from './planner-model.js?v=20
 import {scopeFolders} from './folder-model.js?v=20261014-planner2';
 import {projectOverview} from './project-overview.js?v=20261203-calendar6';
 import {icon} from './icons.js?v=20261012-cloud1';
-import {cloudStatus} from './cloud-sync.js?v=20261207-cloud-first1';
+import {cloudStatus} from './cloud-sync.js?v=20261207-empty-sync4';
 const date=d=>d?new Date(d+'T12:00Z').toLocaleDateString('ru-RU',{day:'numeric',month:'short',timeZone:'Europe/Moscow'}):'Без даты';
 const pick=(key,label,id,items,add)=>'<label class="field">'+label+'<select data-select="'+key+'" aria-label="'+label+'"><option value="">Выберите</option>'+items.map(x=>'<option value="'+e(x.id)+'" '+(x.id===id?'selected':'')+'>'+e(x.name)+'</option>').join('')+'<option value="__add__">＋ '+add+'</option></select></label>';
 const channel=t=>[...new Set(t.variants.map(v=>v.platform))].filter(Boolean);
@@ -20,7 +20,7 @@ const createMenu=(label='＋ Создать')=>'<details class="create-menu"><su
 function miniCover(s,project){
  const file=s.files.find(x=>x.id===project?.coverFileId);
  const picture=file&&/^data:image\/(png|jpeg|webp|gif|avif);base64,/i.test(file.data||'')?'<img src="'+e(file.data)+'" alt="">':file?.storagePath&&/^image\//.test(file.type||'')?'<img data-cloud-file="'+e(file.id)+'" alt="" hidden>':'';
- return '<span class="project-mini-cover">'+picture+icon('camera')+'</span>';
+ return '<span class="project-mini-cover">'+(picture||icon('camera'))+'</span>';
 }
 function projectPicker(s,u,org,projects,project){
  const cloud=cloudStatus(),connected=cloud.signedIn,when=cloud.lastSync?new Date(cloud.lastSync).toLocaleTimeString('ru-RU',{hour:'2-digit',minute:'2-digit'}):'';
@@ -70,4 +70,5 @@ export function view(s,u){
 }
 
 function scenarioMenu(u,mode){const selected=['scripts','boards'].includes(mode)?mode:u.scenarioView,label=selected==='scripts'?'Сценарии':selected==='boards'?'Раскадровки':'Сценарии и раскадровки';return '<details class="scenario-view-menu '+(['scripts','boards'].includes(mode)?'active':'')+'"><summary aria-label="'+label+' · выбрать раздел">'+label+' <span aria-hidden="true">⌄</span></summary><div>'+b('view','▤ Сценарии','data-view="scripts" aria-pressed="'+(mode==='scripts')+'"')+b('view','▧ Раскадровки','data-view="boards" aria-pressed="'+(mode==='boards')+'"')+'</div></details>';}
+
 

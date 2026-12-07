@@ -15,8 +15,8 @@ import {topicEditor} from './topic-editor-entry.js?v=20261203-editor-entry2';
 import {view} from './reference-view.js?v=20261204-sync-recovery2';
 import {scope,owner,scopeFolders,moveToFolder} from './folder-model.js?v=20261014-planner2';
 import {platforms,plannerState,newTopic,importLegacy,saveTopic,moscowDate,addDays,validDate} from './planner-model.js?v=20261129-catalog1';
-import {cloudInitialize,queueCloudSync,hydrateCloudImages,resolveCloudMediaUrl,loadOrganizationActivity} from './cloud-sync.js?v=20261207-cloud-first1';
-import {handleCloudAction} from './cloud-ui.js?v=20261204-sync-recovery2';
+import {cloudInitialize,queueCloudSync,hydrateCloudImages,resolveCloudMediaUrl,loadOrganizationActivity} from './cloud-sync.js?v=20261207-empty-sync4';
+import {handleCloudAction} from './cloud-ui.js?v=20261207-empty-sync1';
 import {removeMilenaDemo} from './milena-project.js?v=20261130-projectflow2';
 import {readProjectPackage,mergeProjectPackage} from './project-package.js?v=20261018-import1';
 import {projectPhotoManager,topicMediaManager,fileRecords} from './media-manager.js?v=20261015-v2';
@@ -274,5 +274,6 @@ addEventListener('planner-cloud-auth',()=>state&&render());addEventListener('pla
 document.addEventListener('keydown',event=>{const node=event.target.closest('[role=tab][data-action=editor-tab]');if(!node||!['ArrowLeft','ArrowRight','Home','End'].includes(event.key))return;event.preventDefault();const tabs=[...node.closest('[role=tablist]').querySelectorAll('[role=tab]')],i=tabs.indexOf(node),target=event.key==='Home'?0:event.key==='End'?tabs.length-1:(i+(event.key==='ArrowRight'?1:-1)+tabs.length)%tabs.length;tabs[target].click();});
 document.addEventListener('input',event=>{const el=event.target;if(!el.classList.contains('project-picker-search'))return;const q=el.value.toLowerCase().trim();document.querySelectorAll('.project-picker-card').forEach(card=>{card.hidden=!card.dataset.projectSearch.includes(q);});});
 document.addEventListener('click',event=>{const menuSummary=event.target.closest('.topic-row-menu>summary');if(menuSummary){document.querySelectorAll('.topic-row-menu[open]').forEach(menu=>{if(menu!==menuSummary.parentElement)menu.removeAttribute('open');});return;}if(event.target.closest('summary,details'))return;document.querySelectorAll('details[open]').forEach(details=>{if(!details.contains(event.target))details.removeAttribute('open');});});
+
 
 

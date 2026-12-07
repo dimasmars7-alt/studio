@@ -52,10 +52,10 @@ function auditRows(before,after,localOrganizationId,cloudOrganizationId,reason='
 
 export function cloudStatus(){const auth=authState();return {...auth,...runtime,members:accountMemberships(),storage:getStorageStatus(),configured:cloudConfigured(),mappedCount:Object.keys(readObject(mapKey)).length}}
 async function loadAccount(){runtime.members=await listOrganizations();try{runtime.profile=typeof cloudClient.getProfile==='function'?await cloudClient.getProfile():null}catch{runtime.profile=null}}
-export async function cloudInitialize(){if(!cloudConfigured())return {...cloudStatus(),passwordRecovery:false};const passwordRecovery=consumePasswordRecovery();if(authState().signedIn){try{if(!passwordRecovery)await refreshSession();await loadAccount();runtime.platformAdmin=Boolean(await platformAdminStatus());if(runtime.platformAdmin)runtime.platformOrganizations=await loadPlatformAdminDirectory('organizations',0,null)}catch(error){update({phase:'error',message:error.message})}}return {...cloudStatus(),passwordRecovery}}
+export async function cloudInitialize(){if(!cloudConfigured())return {...cloudStatus(),passwordRecovery:false};const passwordRecovery=consumePasswordRecovery();if(authState().signedIn){try{if(!passwordRecovery)await refreshSession();await loadAccount();runtime.platformAdmin=false;runtime.platformOrganizations=[]}catch(error){update({phase:'error',message:error.message})}}return {...cloudStatus(),passwordRecovery}}
 export async function cloudRequestPasswordRecovery(email,redirectTo){return requestPasswordRecovery(email,redirectTo)}
 export async function cloudUpdatePassword(password){const result=await updatePassword(password);update({phase:'ready',message:'Пароль обновлён'});return result}
-export async function cloudSignIn(email,password){update({phase:'working',message:'Входим…'});try{const result=await signIn(email,password);await loadAccount();runtime.platformAdmin=Boolean(await platformAdminStatus());if(runtime.platformAdmin)runtime.platformOrganizations=await loadPlatformAdminDirectory('organizations',0,null);update({phase:'ready',message:runtime.platformAdmin?'Вход выполнен: центральный администратор':'Вход выполнен'});return result}catch(error){update({phase:'error',message:error.message});throw error}}
+export async function cloudSignIn(email,password){update({phase:'working',message:'Входим…'});try{const result=await signIn(email,password);await loadAccount();runtime.platformAdmin=false;runtime.platformOrganizations=[];update({phase:'ready',message:'Вход выполнен'});return result}catch(error){update({phase:'error',message:error.message});throw error}}
 export async function cloudSignUp(email,password,displayName=''){update({phase:'working',message:'Создаём аккаунт…'});try{const result=await signUp(email,password,displayName);if(result.state.signedIn)await loadAccount();update({phase:result.confirmationRequired?'notice':'ready',message:result.confirmationRequired?'Подтвердите адрес по письму Supabase':'Аккаунт создан'});return result}catch(error){update({phase:'error',message:error.message});throw error}}
 export async function cloudSaveProfile(displayName){const profile=await updateProfile(displayName);update({profile,message:'Имя сохранено'});return profile}
 export async function cloudSignOut(){await signOut();runtime={phase:'idle',message:'Вы вышли из облака',lastSync:'',members:[],profile:null,platformAdmin:false,platformOrganizations:[]};dispatchEvent(new CustomEvent('planner-cloud-sync',{detail:cloudStatus()}));}
@@ -93,7 +93,6 @@ async function uploadSnapshotFiles(next,envelope,cloudId){
 
 async function pushCloudStateUnlocked(input){
  if(!authState().signedIn)throw Error('Сначала войдите в облако');
- if(!input.orgs.length&&!input.previous?.orgs?.length)throw Error('Сначала добавьте организацию');
  update({phase:'working',message:'Сохраняем данные в облако…'});
  markSyncing();
  const next=structuredClone(input.state||input),before=input.state?input.previous:null,auditReason=input.state?input.reason:'Синхронизировал данные',versions=readObject(versionKey);let membershipChanged=false;
@@ -176,14 +175,18 @@ export async function hydrateCloudFirst(input){
  if(!authState().signedIn)return {state:normalize(input),source:'local'};
  const rows=await listOrganizations();
  if(!rows.length){
-  if(input.orgs?.length){
-   update({phase:'working',message:'Первый запуск: сохраняем рабочее пространство в облако…'});
-   const uploaded=await pushCloudState(input);
-   return {state:normalize(uploaded),source:'uploaded'};
-  }
-  return {state:normalize(input),source:'empty'};
+  update({phase:'working',message:'Первый запуск: синхронизируем аккаунт…'});
+  const uploaded=await pushCloudState(input);
+  return {state:normalize(uploaded),source:'uploaded'};
  }
- return {state:await restoreCloudState(cloudFirstBase(input)),source:'cloud'};
+ try{return {state:await restoreCloudState(cloudFirstBase(input)),source:'cloud'};}
+ catch(error){
+  if([401,403].includes(error.status)){
+   update({phase:'ready',message:'Аккаунт синхронизирован'});
+   return {state:normalize(input),source:'local'};
+  }
+  throw error;
+ }
 }
 
 function dispatchPendingCloudSync(onUpdated,delay){
@@ -209,7 +212,7 @@ function dispatchPendingCloudSync(onUpdated,delay){
 }
 
 export function queueCloudSync(state,onUpdated,metadata={}){
- if(!authState().signedIn||!Object.keys(readObject(mapKey)).length)return;
+ if(!authState().signedIn)return;
  clearTimeout(timer);
  try{if(localStorage.getItem(conflictPauseKey)==='1'){pendingSync=null;return}}catch{}
  const previous=pendingSync?.previous||activeSync?.state||metadata.previous||null;
@@ -253,7 +256,8 @@ export async function resolveCloudMediaUrl(file){
 }
 
 export function hydrateCloudImages(root,state){
- root.querySelectorAll('[data-cloud-file]').forEach(node=>{const file=state.files.find(item=>item.id===node.dataset.cloudFile);if(!file||node.dataset.cloudLoading)return;node.dataset.cloudLoading='1';resolveCloudMediaUrl(file).then(url=>{node.src=url;node.hidden=false}).catch(()=>{node.hidden=true})});
+ root.querySelectorAll('[data-cloud-file]').forEach(node=>{const file=state.files.find(item=>item.id===node.dataset.cloudFile);if(!file||node.dataset.cloudLoading)return;node.dataset.cloudLoading='1';resolveCloudMediaUrl(file).then(url=>{node.src=url;node.hidden=false;const fallback=node.parentElement?.querySelector('.project-cover-fallback');if(fallback)fallback.hidden=true}).catch(()=>{node.hidden=true})});
 }
+
 
 
