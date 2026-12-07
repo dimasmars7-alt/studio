@@ -44,3 +44,21 @@ body .directory-color-control input[type=color]{width:24px;min-width:24px;height
 body .directory-hidden-label{padding:4px 7px;border-radius:999px;background:#eee7df;color:#81766f;font-size:11px;white-space:nowrap}
 @media(max-width:760px){body .settings-directory-grid-enhanced{grid-template-columns:1fr}body .settings-sections-tools{justify-content:flex-start}body .settings-sections-count{justify-items:start}body .settings-section-row{grid-template-columns:28px 28px minmax(0,1fr);gap:7px}body .settings-section-state{grid-column:3;justify-self:start}body .settings-nav-actions{grid-column:3;justify-content:flex-start}body .settings-directory-tools{display:grid;grid-template-columns:1fr 1fr}body .settings-directory-tools input[type=search]{grid-column:1/-1;width:100%}body .settings-directory-tools select,body .settings-directory-tools button,body .directory-import-label{width:100%;justify-content:center}body .dictionary-row{gap:6px;flex-wrap:wrap}body .dictionary-row>span:first-of-type{flex:1 1 100%}body .dictionary-row .row-actions{margin-left:auto}}
 
+/* Settings must keep readable contrast when the Planner uses its dark theme. */
+[data-theme=dark] body .settings-page{color:#f4f1ea}
+[data-theme=dark] body .settings-page h2,[data-theme=dark] body .settings-page h3,[data-theme=dark] body .settings-page strong{color:#f4f1ea}
+[data-theme=dark] body .settings-tabs{border-color:#39434a;background:#151a1e}
+[data-theme=dark] body .settings-tabs button{color:#b8bdc0}
+[data-theme=dark] body .settings-tabs button:hover,[data-theme=dark] body .settings-tabs button.active{background:#292d30;color:#f4f1ea}
+[data-theme=dark] body .settings-welcome,[data-theme=dark] body .settings-attention-card,[data-theme=dark] body .settings-general-card,[data-theme=dark] body .settings-feature-card,[data-theme=dark] body .settings-cloud-guide,[data-theme=dark] body .settings-connection-card,[data-theme=dark] body .settings-appearance-preview-card,[data-theme=dark] body .settings-appearance-panel,[data-theme=dark] body .settings-sections-intro,[data-theme=dark] body .settings-sections-list,[data-theme=dark] body .settings-directory-card,[data-theme=dark] body .settings-directories-intro,[data-theme=dark] body .settings-directory-manager,[data-theme=dark] body .settings-data-hero,[data-theme=dark] body .settings-data-card{border-color:#39434a;background:#151a1e;color:#f4f1ea;box-shadow:0 8px 20px rgba(0,0,0,.18)}
+[data-theme=dark] body .settings-welcome p,[data-theme=dark] body .settings-general-card p,[data-theme=dark] body .settings-attention-card p,[data-theme=dark] body .settings-connection-card p,[data-theme=dark] body .settings-appearance-panel p,[data-theme=dark] body .settings-sections-intro p,[data-theme=dark] body .settings-directories-intro p,[data-theme=dark] body .settings-data-card p,[data-theme=dark] body .settings-directory-description,[data-theme=dark] body .settings-data-warning{color:#b8bdc0}
+[data-theme=dark] body .settings-section-row,[data-theme=dark] body .dictionary-row{color:#f4f1ea;border-color:#39434a}
+[data-theme=dark] body .settings-section-copy strong,[data-theme=dark] body .dictionary-row>span:first-of-type{color:#f4f1ea!important}
+[data-theme=dark] body .settings-section-copy small,[data-theme=dark] body .settings-sections-list-head,[data-theme=dark] body .settings-sections-list-head span,[data-theme=dark] body .settings-directory-manager-note{color:#b8bdc0}
+[data-theme=dark] body .settings-directory-tools input,[data-theme=dark] body .settings-directory-tools select,[data-theme=dark] body .settings-control-field select{background:#0b0d0f;color:#f4f1ea;border-color:#39434a}
+[data-theme=dark] body .settings-directories-count{background:#292d30;color:#f4f1ea;border-color:#39434a}
+[data-theme=dark] body .settings-appearance-summary,[data-theme=dark] body .settings-appearance-summary div{border-color:#39434a}
+[data-theme=dark] body .settings-appearance-summary dt,[data-theme=dark] body .settings-control-field{color:#b8bdc0}
+[data-theme=dark] body .settings-appearance-summary dd,[data-theme=dark] body .settings-connection-card h2,[data-theme=dark] body .settings-connection-facts strong{color:#f4f1ea}
+[data-theme=dark] body .settings-connection-facts span{color:#b8bdc0}
+
