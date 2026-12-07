@@ -9,7 +9,7 @@ import {icon} from './icons.js?v=20261012-cloud1';
 import {templates} from './planning.js?v=20261127-time2';
 import {cloudInitialize,queueCloudSync,hydrateCloudImages,resolveCloudMediaUrl,cloudStatus,restoreCloudState,hydrateCloudFirst,saveOrganizationPortalSettings,loadControlOverviewData,loadOrganizationActivity,cloudOrganizationIdFor} from './cloud-sync.js?v=20261207-cloud-first1';
 import {handleCloudAction,openPasswordRecoveryDialog} from './cloud-ui.js?v=20261204-connection-metrics1';
-import {openOrganizationAccess,handleOrganizationAccessAction,isClientInvitationPreview} from './organization-access.js?v=20261204-sync-recovery2';
+import {openOrganizationAccess,handleOrganizationAccessAction,isClientInvitationPreview} from './organization-access.js?v=20261207-invite1';
 import {removeMilenaDemo} from './milena-project.js?v=20261130-projectflow2';
 import {organizationDefaultsForm,projectDefaultsForm,projectDefaults,readOrganizationDefaults,readProjectDefaults} from './organization-defaults.js?v=20261206-org-accordion2';
 import {errorMessage} from './error-messages.js';
@@ -362,7 +362,7 @@ document.addEventListener('click',async event=>{
  if(ui.allowedSections&&['add','edit','delete','archive','toggle-archive','profile','org-profile','org-catalog-add','org-catalog-edit','account-project-create','account-work-create','account-work-edit','account-work-plan-save','appearance','reset','repair'].includes(action)){toast('Изменения в организации выполняет её владелец');return}
  if(action.startsWith('cloud-')){await handleCloudAction(action,cloudAdapter,btn.dataset);return}
  if(action==='org-access'){await openOrganizationAccess(btn.dataset.localId,btn.dataset.organizationName);return}
- if(action.startsWith('org-invite-')||action.startsWith('org-member-')){await handleOrganizationAccessAction(action,btn.dataset);return}
+ if(action.startsWith('org-invite-')||action.startsWith('org-member-')){try{await handleOrganizationAccessAction(action,btn.dataset)}catch(error){toast(errorMessage(error)||error?.message||'Не удалось открыть приглашение клиента.')}return}
  if(action==='emoji'){const input=btn.closest('form')?.querySelector('[name=emoji]');if(input)input.value=btn.dataset.emoji}
  else if(action==='rubric-preset'){const form=btn.closest('form'),name=form?.querySelector('[name=name]'),emoji=form?.querySelector('[name=emoji]'),color=form?.querySelector('[name=color]'),style=directoryStyle(btn.dataset.name);if(name)name.value=btn.dataset.name||'';if(emoji)emoji.value=btn.dataset.emoji||style.emoji;if(color)color.value=style.color;form?.querySelectorAll('[data-action=rubric-preset]').forEach(item=>item.classList.toggle('is-selected',item===btn));}
  else if(action==='org-logo-remove'){const input=$('#modal [name=logo]'),preview=$('#modal [data-org-logo-preview]'),remove=$('#modal [data-org-logo-remove]'),label=$('#modal [data-org-logo-pick-label]');if(input)input.value='';if(preview)preview.innerHTML='<span>'+icon('building')+'</span>';if(remove)remove.hidden=true;if(label)label.textContent='Загрузить фото'}
