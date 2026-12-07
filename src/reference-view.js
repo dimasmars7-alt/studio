@@ -20,7 +20,7 @@ const createMenu=(label='＋ Создать')=>'<details class="create-menu"><su
 function miniCover(s,project){
  const file=s.files.find(x=>x.id===project?.coverFileId);
  const picture=file&&/^data:image\/(png|jpeg|webp|gif|avif);base64,/i.test(file.data||'')?'<img src="'+e(file.data)+'" alt="">':file?.storagePath&&/^image\//.test(file.type||'')?'<img data-cloud-file="'+e(file.id)+'" alt="" hidden>':'';
- return '<span class="project-mini-cover">'+picture+icon('camera')+'</span>';
+ return '<span class="project-mini-cover">'+(picture||icon('camera'))+'</span>';
 }
 function projectPicker(s,u,org,projects,project){
  const cloud=cloudStatus(),connected=cloud.signedIn,when=cloud.lastSync?new Date(cloud.lastSync).toLocaleTimeString('ru-RU',{hour:'2-digit',minute:'2-digit'}):'';
@@ -70,4 +70,5 @@ export function view(s,u){
 }
 
 function scenarioMenu(u,mode){const selected=['scripts','boards'].includes(mode)?mode:u.scenarioView,label=selected==='scripts'?'Сценарии':selected==='boards'?'Раскадровки':'Сценарии и раскадровки';return '<details class="scenario-view-menu '+(['scripts','boards'].includes(mode)?'active':'')+'"><summary aria-label="'+label+' · выбрать раздел">'+label+' <span aria-hidden="true">⌄</span></summary><div>'+b('view','▤ Сценарии','data-view="scripts" aria-pressed="'+(mode==='scripts')+'"')+b('view','▧ Раскадровки','data-view="boards" aria-pressed="'+(mode==='boards')+'"')+'</div></details>';}
+
 
