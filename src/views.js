@@ -8,7 +8,7 @@ import {cloudStatus} from './cloud-sync.js?v=20261207-cloud-first1';
 import {getStorageStatus} from './storage-status.js';
 import {getErrorLog} from './error-log.js';
 import {projectWorkArea} from './account-project-work.js?v=20261201-project-works1';
-export const sections=[['home','◈','Главная'],['cal','▦','Календарь'],['content','▤','Контент-план'],['tasks','✓','Задачи'],['gear','▣','Снаряжение'],['portfolio','▧','Портфолио'],['account','◎','Аккаунт'],['control','▰','Центр управления'],['settings','⚙','Настройки']];
+export const sections=[['home','◈','Главная'],['cal','▦','Календарь'],['content','▤','Контент-план'],['tasks','✓','Задачи'],['gear','▣','Снаряжение'],['portfolio','▧','Портфолио'],['account','◎','Аккаунт'],['settings','⚙','Настройки']];
 const edit=(type,id)=>b('edit','Изменить','data-type="'+type+'" data-id="'+e(id)+'"')+b('delete','×','data-type="'+type+'" data-id="'+e(id)+'" aria-label="Удалить"','danger');
 const add=(type,text='Добавить')=>b('add','＋ '+text,'data-type="'+type+'"','primary');
 const card=(title,body,action='')=>'<section class="card"><div class="card-header"><h2>'+title+'</h2>'+action+'</div>'+body+'</section></div>';
@@ -17,7 +17,7 @@ const stat=(label,value,note,section)=>section.startsWith('account-')?b('account
 const taskStat=(label,value,note,filter,active=false)=>b('task-filter','<div class="stat-top"><span>'+label+'</span><span>↗</span></div><div class="stat-value">'+value+'</div><div class="stat-note">'+note+'</div>','data-filter="'+filter+'"','stat'+(active?' stat-selected':''));
 const opts=(list,value,placeholder)=>'<option value="">'+placeholder+'</option>'+list.filter(x=>!x.hidden).map(x=>'<option value="'+e(x.id)+'" '+(x.id===value?'selected':'')+'>'+e((x.emoji||'')+' '+x.name)+'</option>').join('');
 function shellParts(s,u){
- const title=sections.find(x=>x[0]===u.section)?.[2]||'Обзор';
+ const title=sections.find(x=>x[0]===u.section)?.[2]||(u.section==='control'?'Центр управления':'Обзор');
  const navOrder=Array.isArray(s.settings.navigation)?s.settings.navigation:sections.map(x=>x[0]),hidden=new Set(Array.isArray(s.settings.hiddenNavigation)?s.settings.hiddenNavigation:[]);
  const cloud=cloudStatus();
  const visibleSections=sections.filter(x=>((s.profile.canViewControlCenter!==false||cloud.platformAdmin===true)||x[0]!=='control')&&(!u.allowedSections||u.allowedSections.includes(x[0]))&&x[0]!=='control'&&(x[0]==='settings'||!hidden.has(x[0]))).sort((a,b)=>{const ai=navOrder.indexOf(a[0]),bi=navOrder.indexOf(b[0]);return (ai<0?999:ai)-(bi<0?999:bi)});
