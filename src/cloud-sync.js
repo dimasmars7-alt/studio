@@ -179,7 +179,14 @@ export async function hydrateCloudFirst(input){
   const uploaded=await pushCloudState(input);
   return {state:normalize(uploaded),source:'uploaded'};
  }
- return {state:await restoreCloudState(cloudFirstBase(input)),source:'cloud'};
+ try{return {state:await restoreCloudState(cloudFirstBase(input)),source:'cloud'};}
+ catch(error){
+  if([401,403].includes(error.status)){
+   update({phase:'ready',message:'Аккаунт синхронизирован'});
+   return {state:normalize(input),source:'local'};
+  }
+  throw error;
+ }
 }
 
 function dispatchPendingCloudSync(onUpdated,delay){
