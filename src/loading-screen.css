@@ -1,0 +1,14 @@
+:root{--loading-bg:#0b0f13;--loading-ink:#f4f1ea;--loading-muted:#b8b2aa;--loading-accent:#c86f4a}
+.app-loading-screen{position:fixed;inset:0;z-index:9999;display:grid;place-items:center;background:radial-gradient(circle at 50% 42%,#1b2a33 0,#0b0f13 42%,#080a0c 100%);color:var(--loading-ink);text-align:center;padding:24px}
+.app-loading-content{display:grid;justify-items:center;gap:18px;animation:loading-content-in .45s ease-out both}
+.app-loading-logo-wrap{position:relative;display:grid;place-items:center;width:132px;height:132px}
+.app-loading-logo-wrap::before{content:"";position:absolute;inset:0;border:2px solid rgba(200,111,74,.24);border-top-color:var(--loading-accent);border-right-color:#f4f1ea;border-radius:50%;animation:loading-spin 1.15s linear infinite}
+.app-loading-logo-wrap::after{content:"";position:absolute;inset:9px;border:1px solid rgba(244,241,234,.18);border-bottom-color:rgba(200,111,74,.8);border-radius:50%;animation:loading-spin-reverse 2.2s linear infinite}
+.app-loading-logo{width:82px;height:82px;border-radius:20px;box-shadow:0 12px 45px rgba(0,0,0,.34);animation:loading-logo-pulse 1.8s ease-in-out infinite}
+.app-loading-title{margin:0;font:600 16px/1.35 "Segoe UI",Arial,sans-serif;letter-spacing:.16em;text-transform:uppercase}
+.app-loading-note{margin:0;color:var(--loading-muted);font:14px/1.5 "Segoe UI",Arial,sans-serif}
+@keyframes loading-spin{to{transform:rotate(360deg)}}
+@keyframes loading-spin-reverse{to{transform:rotate(-360deg)}}
+@keyframes loading-logo-pulse{50%{transform:scale(1.04);filter:brightness(1.08)}}
+@keyframes loading-content-in{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+@media(prefers-reduced-motion:reduce){.app-loading-logo-wrap::before,.app-loading-logo-wrap::after,.app-loading-logo{animation:none}}
