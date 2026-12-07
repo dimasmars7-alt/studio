@@ -7,7 +7,7 @@ globalThis.dispatchEvent=()=>true;
 
 localStorage.setItem('tarusov-planner-cloud-session',JSON.stringify({access_token:'access-token',refresh_token:'refresh-token',user:{id:'user-1',email:'owner@example.test'}}));
 
-let storedSnapshot=null,remoteExists=false,requests=[],entities=new Map();
+let storedSnapshot=null,remoteExists=false,membershipsAvailable=true,requests=[],entities=new Map();
 const json=(body,status=200)=>new Response(JSON.stringify(body),{status,headers:{'content-type':'application/json'}});
 globalThis.fetch=async(url,options={})=>{
  requests.push({url:String(url),options});
@@ -19,7 +19,7 @@ globalThis.fetch=async(url,options={})=>{
  if(path.endsWith('/activity_log'))return json(options.method==='POST'?JSON.parse(options.body):[]);
  if(['/projects','/project_works','/topics','/scenes','/publication_variants','/preparation_items','/media_assets'].some(table=>path.endsWith(table)||path.includes(table+'?'))){const table=['projects','project_works','topics','scenes','publication_variants','preparation_items','media_assets'].find(item=>path.includes('/'+item));if(options.method==='POST'){const rows=JSON.parse(options.body);entities.set(table,rows);return json(rows)}if(options.method==='DELETE')return json([]);return json(entities.get(table)||[])}
  if(path.includes('/storage/v1/object/project-media/'))return json({Key:'uploaded'});
- if(path.endsWith('/organization_members'))return json([{organization_id:'11111111-1111-4111-8111-111111111111',user_id:'user-1',role:'owner',status:'active',organizations:{id:'11111111-1111-4111-8111-111111111111',name:'Бодрый Боцман'}},{organization_id:'11111111-1111-4111-8111-111111111111',user_id:'user-2',role:'photographer',status:'active',organizations:{id:'11111111-1111-4111-8111-111111111111',name:'Бодрый Боцман'}}]);
+ if(path.endsWith('/organization_members'))return json(membershipsAvailable?[{organization_id:'11111111-1111-4111-8111-111111111111',user_id:'user-1',role:'owner',status:'active',organizations:{id:'11111111-1111-4111-8111-111111111111',name:'Бодрый Боцман'}},{organization_id:'11111111-1111-4111-8111-111111111111',user_id:'user-2',role:'photographer',status:'active',organizations:{id:'11111111-1111-4111-8111-111111111111',name:'Бодрый Боцман'}}]:[]);
  throw Error('Unexpected request '+url);
 };
 
@@ -27,14 +27,20 @@ const cloud=await import('../src/cloud-sync.js?test=1');
 const orgId='11111111-1111-4111-8111-111111111111',projectId='22222222-2222-4222-8222-222222222222';
 const state={version:2,orgs:[{id:orgId,name:'Бодрый Боцман'}],projects:[{id:projectId,orgId,name:'Катер',archived:false}],posts:[],shoots:[],tasks:[],gear:[],portfolio:[],links:[],files:[{id:'33333333-3333-4333-8333-333333333333',projId:projectId,name:'frame.txt',type:'text/plain',size:2,data:'data:text/plain;base64,b2s='}],finances:[],profile:{name:'Тест',email:'',org:''},settings:{theme:'light',accent:'#7561df',fontSize:15,navWidth:236},rubrics:[],socials:[],statuses:[],gearCats:[],portCats:[],planner:{version:1,topics:[],works:[],folders:[]}};
 
+membershipsAvailable=false;remoteExists=false;storedSnapshot=null;
+const firstCloud=await cloud.hydrateCloudFirst(state);
+assert.equal(firstCloud.source,'uploaded');
+assert.equal(firstCloud.state.projects[0].name,'Катер');
+membershipsAvailable=true;
+
 const pushed=await cloud.pushCloudState(state);
 assert.match(pushed.files[0].storagePath,/^11111111-1111-4111-8111-111111111111\//);
 assert.ok(requests.some(item=>item.url.includes('/storage/v1/object/project-media/')));
-assert.equal(cloud.cloudStatus().members.length,1);
-assert.equal(cloud.cloudStatus().members[0].role,'owner');
 
 const empty={...structuredClone(state),orgs:[],projects:[],files:[]};
 const restored=await cloud.restoreCloudState(empty);
+assert.equal(cloud.cloudStatus().members.length,1);
+assert.equal(cloud.cloudStatus().members[0].role,'owner');
 assert.equal(restored.orgs[0].name,'Бодрый Боцман');
 assert.equal(restored.projects[0].name,'Катер');
 assert.equal(restored.files[0].storagePath,pushed.files[0].storagePath);

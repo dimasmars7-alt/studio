@@ -175,7 +175,14 @@ function cloudFirstBase(input){
 export async function hydrateCloudFirst(input){
  if(!authState().signedIn)return {state:normalize(input),source:'local'};
  const rows=await listOrganizations();
- if(!rows.length)return {state:normalize(input),source:input.orgs?.length?'needs-transfer':'empty'};
+ if(!rows.length){
+  if(input.orgs?.length){
+   update({phase:'working',message:'Первый запуск: сохраняем рабочее пространство в облако…'});
+   const uploaded=await pushCloudState(input);
+   return {state:normalize(uploaded),source:'uploaded'};
+  }
+  return {state:normalize(input),source:'empty'};
+ }
  return {state:await restoreCloudState(cloudFirstBase(input)),source:'cloud'};
 }
 

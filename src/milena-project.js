@@ -26,6 +26,10 @@ export function ensureMilenaProject(input){
 }
 
 export function removeMilenaDemo(input){
+ // Never delete user data during application startup. Cleanup of old demo data
+ // must be an explicit, reversible action rather than an implicit migration.
+ return {state:structuredClone(input),changed:false};
+ /*
  const state=structuredClone(input),demo=state.projects.filter(p=>p.name?.trim().toLowerCase()==='милена 7950'&&p.description==='Тюнинг и восстановление катера. Прибыл 14 октября 2026 года.'&&p.version==='2.0');
  let changed=false;
  const ids=new Set(demo.map(p=>p.id));
@@ -48,5 +52,5 @@ export function removeMilenaDemo(input){
  ]);
  const orphanIds=new Set(state.orgs.filter(o=>o.name?.trim().toLowerCase()==='бодрый боцман'&&Object.keys(o).every(k=>['id','name','type'].includes(k))&&!referencedIds.has(o.id)).map(o=>o.id));
  if(orphanIds.size){state.orgs=state.orgs.filter(o=>!orphanIds.has(o.id));changed=true;}
- return {state,changed};
+ return {state,changed}; */
 }
