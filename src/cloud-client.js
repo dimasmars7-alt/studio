@@ -174,6 +174,10 @@ export async function platformAdminStatus(){
  return api('/rest/v1/rpc/platform_admin_status',{method:'POST',cache:'no-store',body:'{}'});
 }
 
+export async function loadAdminSnapshot(organizationId){
+ return api('/rest/v1/rpc/load_workspace_snapshot_as_admin',{method:'POST',cache:'no-store',body:JSON.stringify({p_organization_id:organizationId})});
+}
+
 export async function listClientInvitations(organizationId){
  return api('/rest/v1/rpc/client_list_invitations',{
   method:'POST',cache:'no-store',body:JSON.stringify({p_org:organizationId})
