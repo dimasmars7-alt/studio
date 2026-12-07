@@ -15,7 +15,7 @@
 <link rel="stylesheet" href="./src/planner-v3.css?v=20261015-v2">
 <link rel="stylesheet" href="./src/planner-reference.css?v=20261018-import1">
 <link rel="stylesheet" href="./src/topic-editor-v2.css?v=20261017-topic2">
-<link rel="stylesheet" href="./src/tarusov-brand.css?v=20261207-project-compact1">
+<link rel="stylesheet" href="./src/tarusov-brand.css?v=20261207-project-modal1">
 <link rel="stylesheet" href="./src/ai-scenario.css?v=20261129-ai2">
 </head>
 <body>
@@ -26,6 +26,7 @@
 <script>
 setTimeout(()=>{const root=document.querySelector('#planner');if(!root?.querySelector('.loading'))return;const local=location.hostname==='127.0.0.1'||location.hostname==='localhost';const panel=document.createElement('section');panel.className='empty-panel';const note=document.createElement('p');note.setAttribute('role','status');note.textContent=local?'Локальный сервер загружается дольше обычного. Оставьте окно открытым.':'Контент-план загружается дольше обычного. Не закрывайте страницу: она откроется после завершения загрузки.';const button=document.createElement('button');button.type='button';button.className='primary';button.textContent='Повторить загрузку';button.onclick=()=>location.reload();panel.append(note,button);root.append(panel)},15000)
 </script>
-<script src="./src/planner-boot.js?v=20261207-project-unified1"></script>
+<script src="./src/planner-boot.js?v=20261207-planner-boot2"></script>
 </body>
 </html>
+
