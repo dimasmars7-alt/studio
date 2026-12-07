@@ -72,6 +72,14 @@ function openControlActiveAccounts(){
  const rows=members.map(member=>{const access=Object.entries(member.access||{}).filter(([,enabled])=>enabled).map(([key])=>accessLabels[key]||key).join(' · ')||'Разделы не назначены',name=member.display_name||member.email||'Пользователь',editable=member.role!=='owner',attrs='data-user-id="'+e(member.user_id||'')+'" data-job-title="'+e(member.job_title||'')+'" data-access="'+e(JSON.stringify(member.access||{}))+'" data-org-id="'+e(member.organization_cloud_id||'')+'" data-local-id="'+e(member.organization_local_id||'')+'" data-organization-name="'+e(member.organization_name||'Организация')+'"';return (editable?'<button type="button" class="control-account-dialog-row control-account-dialog-row-button" data-action="control-active-account-edit" '+attrs+'>':'<article class="control-account-dialog-row">')+'<span class="control-account-dialog-avatar">'+e(name.slice(0,1).toUpperCase())+'</span><div><strong>'+e(name)+'</strong><small>'+e([member.email&&member.display_name?member.email:'',member.organization_name||member.organizations?.name||'Организация',roleLabels[member.role]||member.role||'Участник'].filter(Boolean).join(' · '))+'</small><p>'+e(access)+'</p></div><span class="control-account-dialog-status">'+(editable?'Нажмите для редактирования':'Владелец')+'</span>'+(editable?'</button>':'</article>');}).join('');
  openDialog('Активные аккаунты · '+members.length,(rows||'<p class="control-overview-empty">Активных аккаунтов пока нет.</p>')+'<p class="small-note">Изменение прав выполняется во вкладке «Приглашения и доступы».</p>',null,true);
 }
+function openControlOrganizations(){
+ const orgs=state.orgs||[],rows=orgs.map(org=>{const projects=state.projects.filter(item=>item.orgId===org.id&&!item.archived).length,works=(plannerState(state).catalog||[]).filter(item=>item.orgId===org.id).length;return '<article class="control-dialog-list-row"><div><strong>'+e(org.name)+'</strong><small>'+e(org.ownerName||(org.type==='own'?'Дмитрий Тарусов':'Владелец не указан'))+' · '+projects+' проектов · '+works+' работ</small></div><div class="control-dialog-actions">'+b('org-profile','Редактировать','data-id="'+e(org.id)+'"','subtle')+b('delete','Удалить','data-type="orgs" data-id="'+e(org.id)+'"','danger')+'</div></article>'}).join('');
+ openDialog('Организации · '+orgs.length,(rows||'<p class="control-overview-empty">Организаций пока нет.</p>')+'<p class="small-note">Здесь можно сразу открыть настройки или удалить рабочее пространство.</p>',null,true);
+}
+function openControlClients(){
+ const overview=ui.controlOverviewData||{},clients=(overview.clientInvitations||[]).filter(item=>['open','accepted'].includes(item.status)),rows=clients.map(invite=>{const name=invite.label||invite.recipient_name||invite.email||'Клиент',org=state.orgs.find(item=>item.id===invite.organization_local_id),permissions=invite.permissions||[],attrs='data-org-id="'+e(invite.organization_cloud_id||'')+'" data-local-id="'+e(invite.organization_local_id||'')+'" data-organization-name="'+e(invite.organization_name||org?.name||'Организация')+'" data-invite-id="'+e(invite.id||'')+'" data-permissions="'+e(JSON.stringify(permissions))+'"';return '<article class="control-dialog-list-row"><div><strong>'+e(name)+'</strong><small>'+e([invite.email,invite.organization_name||org?.name||'Организация',invite.status==='open'?'Ожидает входа':'Активен'].filter(Boolean).join(' · '))+'</small></div><div class="control-dialog-actions">'+b('org-invite-client-update','Редактировать',attrs,'subtle')+b('org-invite-client-revoke','Отозвать',attrs,'danger')+'</div></article>'}).join('');
+ openDialog('Клиенты · '+clients.length,(rows||'<p class="control-overview-empty">Клиентов пока нет.</p>')+'<p class="small-note">Редактирование меняет права клиента, а отзыв закрывает ссылку и доступ.</p>',null,true);
+}
 async function commit(next,message='Сохранено'){
  if(busy)throw Error('Дождитесь сохранения текущего изменения');
  busy=true;try{const previous=structuredClone(state);await backupState(state,'Перед изменением данных');await persist(next);markLocalSaved();state=next;render();queueCloudSync(state,applyCloudMetadata,{previous});if(message)toast(message)}finally{busy=false}
@@ -369,6 +377,8 @@ document.addEventListener('click',async event=>{
  else if(action==='control-stats-refresh'){ui.controlOverviewData=null;render();cloudInitialize().then(()=>loadControlOverviewData(state.orgs)).then(data=>{ui.controlOverviewData=data;render()}).catch(()=>toast('Не удалось обновить статистику'));}
  else if(action==='control-journal-reset'){ui.journalOrgId='';ui.journalActor='';ui.journalAction='';ui.journalPeriod='all';render();}
  else if(action==='control-active-accounts'){openControlActiveAccounts();}
+ else if(action==='control-organizations'){openControlOrganizations();}
+ else if(action==='control-clients'){openControlClients();}
  else if(action==='control-active-account-edit'){await handleOrganizationAccessAction('org-member-edit',btn.dataset);}
  else if(action==='control-open-accounts'){ui.section='account';ui.accountTab='organizations';location.hash='account';render();}
  else if(action==='client-portal-settings')clientPortalSettings(btn.dataset.id);
@@ -499,5 +509,6 @@ onStoreUpdate(async()=>{if(!state||busy)return;try{const latest=await openStore(
 addEventListener('planner-cloud-auth',()=>state&&render());addEventListener('planner-cloud-sync',()=>state&&render());addEventListener('planner-storage-status',()=>state&&render());
 
 document.addEventListener('keydown',event=>{if(event.key==='Escape'&&!$('#modal').open){$('#sidebar')?.classList.remove('open');$('[data-action=menu]')?.setAttribute('aria-expanded','false');}});
+
 
 
