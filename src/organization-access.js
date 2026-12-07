@@ -1,5 +1,5 @@
 import {escape as e,field,openDialog,toast,button as b,empty} from './ui.js?v=20261127-time4';
-import {cloudStatus,cloudOrganizationIdFor} from './cloud-sync.js?v=20261207-cloud-first1';
+import {cloudStatus,cloudOrganizationIdFor} from './cloud-sync.js?v=20261207-empty-sync1';
 import {loadOrganizationAccessDirectory,createOrganizationInvitation,createOrganizationInvitationAsAdmin,revokeOrganizationInvitation,revokeOrganizationMember,updateOrganizationMemberAccess,listClientInvitations,createClientInvitation,revokeClientInvitation,updateClientInvitation} from './cloud-client.js?v=20261203-cloudretry1';
 
 const accessItems=[['projects','Проекты','Карточка выбранного проекта'],['shoots','Съёмки и расписание','Даты и ход съёмок проекта'],['content','Контент-план','Темы, сценарии и материалы проекта'],['publications','Публикации','Тексты и даты публикаций проекта'],['comments','Комментарии и согласование','Статус согласования и замечания по материалам']];
@@ -369,4 +369,5 @@ function bindAccessToggleFeedback(){
 
 function copyText(value){if(navigator.clipboard?.writeText){navigator.clipboard.writeText(value).then(()=>toast('Ссылка скопирована')).catch(()=>fallbackCopy(value));return;}fallbackCopy(value)}
 function fallbackCopy(value){const input=document.querySelector('#modal [name=inviteLink]');if(input){input.value=value;input.select();toast('Выделите ссылку и скопируйте её');return;}toast('Не удалось скопировать ссылку')}
+
 
