@@ -253,7 +253,8 @@ export async function resolveCloudMediaUrl(file){
 }
 
 export function hydrateCloudImages(root,state){
- root.querySelectorAll('[data-cloud-file]').forEach(node=>{const file=state.files.find(item=>item.id===node.dataset.cloudFile);if(!file||node.dataset.cloudLoading)return;node.dataset.cloudLoading='1';resolveCloudMediaUrl(file).then(url=>{node.src=url;node.hidden=false}).catch(()=>{node.hidden=true})});
+ root.querySelectorAll('[data-cloud-file]').forEach(node=>{const file=state.files.find(item=>item.id===node.dataset.cloudFile);if(!file||node.dataset.cloudLoading)return;node.dataset.cloudLoading='1';resolveCloudMediaUrl(file).then(url=>{node.src=url;node.hidden=false;const fallback=node.parentElement?.querySelector('.project-cover-fallback');if(fallback)fallback.hidden=true}).catch(()=>{node.hidden=true})});
 }
+
 
 
