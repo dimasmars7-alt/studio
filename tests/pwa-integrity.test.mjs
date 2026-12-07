@@ -21,7 +21,7 @@ async function walk(dir,relative=''){
  for(const entry of await readdir(dir,{withFileTypes:true})){
   const next=path.join(dir,entry.name),nextRelative=path.join(relative,entry.name);
   if(entry.isDirectory())result.push(...await walk(next,nextRelative));
-  else if(/\.(?:css|html|js|png)$/i.test(entry.name))result.push(nextRelative.replaceAll('\\','/'));
+  else if(/\.(?:css|html|js|webp)$/i.test(entry.name))result.push(nextRelative.replaceAll('\\','/'));
  }
  return result;
 }
