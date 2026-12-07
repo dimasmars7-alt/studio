@@ -307,6 +307,12 @@ dialog{background:var(--brand-white);color:var(--ink);border-color:var(--brand-l
 #modal.topic-wizard-dialog .topic-wizard-steps b{display:grid;place-items:center;flex:0 0 34px;box-sizing:border-box}
 @media(max-width:600px){#modal.topic-wizard-dialog .topic-wizard-steps{grid-template-columns:repeat(3,minmax(0,1fr))!important}#modal.topic-wizard-dialog .topic-wizard-steps span{white-space:normal}}
 
+#modal.topic-wizard-dialog .content-type-picker{display:grid!important;grid-template-columns:repeat(4,minmax(0,1fr))!important;align-items:stretch;width:100%;min-width:0}
+#modal.topic-wizard-dialog .content-type-picker label{display:block;position:relative;min-width:0}
+#modal.topic-wizard-dialog .content-type-picker input{position:absolute;width:1px;height:1px;margin:-1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0;padding:0}
+#modal.topic-wizard-dialog .content-type-picker label span{width:100%;box-sizing:border-box;text-align:center}
+@media(max-width:600px){#modal.topic-wizard-dialog .content-type-picker{grid-template-columns:repeat(2,minmax(0,1fr))!important}}
+
 /* Shot-list helper: quick presets feed the editable shot-plan field. */
 #modal.topic-wizard-dialog .shot-preset-field{display:grid;gap:6px;margin:0 0 10px;color:#514a46;font-size:13px;font-weight:700}
 #modal.topic-wizard-dialog .shot-preset-field select{min-height:42px!important;padding:8px 34px 8px 11px!important;border:1px solid #d8cfc6!important;border-radius:10px!important;background:#fffaf5!important;color:#514a46!important;font-size:13px!important}
