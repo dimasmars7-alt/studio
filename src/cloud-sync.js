@@ -175,12 +175,9 @@ export async function hydrateCloudFirst(input){
  if(!authState().signedIn)return {state:normalize(input),source:'local'};
  const rows=await listOrganizations();
  if(!rows.length){
-  if(input.orgs?.length){
-   update({phase:'working',message:'Первый запуск: сохраняем рабочее пространство в облако…'});
-   const uploaded=await pushCloudState(input);
-   return {state:normalize(uploaded),source:'uploaded'};
-  }
-  return {state:normalize(input),source:'empty'};
+  update({phase:'working',message:'Первый запуск: синхронизируем аккаунт…'});
+  const uploaded=await pushCloudState(input);
+  return {state:normalize(uploaded),source:'uploaded'};
  }
  return {state:await restoreCloudState(cloudFirstBase(input)),source:'cloud'};
 }
@@ -208,7 +205,7 @@ function dispatchPendingCloudSync(onUpdated,delay){
 }
 
 export function queueCloudSync(state,onUpdated,metadata={}){
- if(!authState().signedIn||!Object.keys(readObject(mapKey)).length)return;
+ if(!authState().signedIn)return;
  clearTimeout(timer);
  try{if(localStorage.getItem(conflictPauseKey)==='1'){pendingSync=null;return}}catch{}
  const previous=pendingSync?.previous||activeSync?.state||metadata.previous||null;
