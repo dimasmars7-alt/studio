@@ -1,6 +1,5 @@
-import {startImageOptimization} from './image-optimization.js';
 const container=document.querySelector('#planner');
-startImageOptimization();
+import('./image-optimization.js').then(({startImageOptimization})=>startImageOptimization()).catch(()=>{});
 function showFailure(error){if(!container.querySelector('.loading'))return;console.error('Не удалось запустить контент-план:',error);container.replaceChildren();const panel=document.createElement('section');panel.className='empty-panel';const title=document.createElement('h1');title.textContent='Не удалось загрузить контент-план';const note=document.createElement('p');note.textContent='Повторите загрузку. Сохранённые материалы остаются на этом устройстве.';const details=document.createElement('p');details.className='small-note';const message=error instanceof Error?error.message:String(error||'Неизвестная ошибка');details.textContent='Причина: '+message;const button=document.createElement('button');button.type='button';button.className='primary';button.textContent='Повторить загрузку';button.onclick=()=>location.reload();panel.append(title,note,details,button);container.append(panel);}
 if(location.protocol==='file:'){
  container.replaceChildren();
