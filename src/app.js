@@ -4,7 +4,7 @@ import {validDate,plannerState} from './planner-model.js?v=20261129-catalog1';
 import {openStore,persist,backupState,onStoreUpdate} from './storage.js?v=20261130-orgflow1';
 import {markLocalSaved} from './storage-status.js';
 import {escape as e,field,timeField,openDialog,toast,safeUrl,button as b,empty} from './ui.js?v=20261127-time4';
-import * as views from './views.js?v=20261206-render-shell1';
+import * as views from './views.js?v=20261207-admin2';
 import {icon} from './icons.js?v=20261012-cloud1';
 import {templates} from './planning.js?v=20261127-time2';
 import {cloudInitialize,queueCloudSync,hydrateCloudImages,resolveCloudMediaUrl,cloudStatus,restoreCloudState,hydrateCloudFirst,saveOrganizationPortalSettings,loadControlOverviewData,loadOrganizationActivity,cloudOrganizationIdFor} from './cloud-sync.js?v=20261207-cloud-first1';
@@ -366,7 +366,7 @@ document.addEventListener('click',async event=>{
  if(action==='emoji'){const input=btn.closest('form')?.querySelector('[name=emoji]');if(input)input.value=btn.dataset.emoji}
  else if(action==='rubric-preset'){const form=btn.closest('form'),name=form?.querySelector('[name=name]'),emoji=form?.querySelector('[name=emoji]'),color=form?.querySelector('[name=color]'),style=directoryStyle(btn.dataset.name);if(name)name.value=btn.dataset.name||'';if(emoji)emoji.value=btn.dataset.emoji||style.emoji;if(color)color.value=style.color;form?.querySelectorAll('[data-action=rubric-preset]').forEach(item=>item.classList.toggle('is-selected',item===btn));}
  else if(action==='org-logo-remove'){const input=$('#modal [name=logo]'),preview=$('#modal [data-org-logo-preview]'),remove=$('#modal [data-org-logo-remove]'),label=$('#modal [data-org-logo-pick-label]');if(input)input.value='';if(preview)preview.innerHTML='<span>'+icon('building')+'</span>';if(remove)remove.hidden=true;if(label)label.textContent='Загрузить фото'}
- else if(action==='navigate')navigate(section);
+ else if(action==='navigate'){document.querySelector('#modal')?.close();navigate(section);}
  else if(action==='account-tab'){ui.accountTab=btn.dataset.tab;render();}
  else if(action==='account-project-select'){ui.accountSelectedProjectId=id;ui.accountProjectOrgId=state.projects.find(p=>p.id===id)?.orgId||ui.accountProjectOrgId;ui.accountSelectedWorkId='';render();}
  else if(action==='account-history'){await accountHistory();}
@@ -509,5 +509,6 @@ onStoreUpdate(async()=>{if(!state||busy)return;try{const latest=await openStore(
 addEventListener('planner-cloud-auth',()=>state&&render());addEventListener('planner-cloud-sync',()=>state&&render());addEventListener('planner-storage-status',()=>state&&render());
 
 document.addEventListener('keydown',event=>{if(event.key==='Escape'&&!$('#modal').open){$('#sidebar')?.classList.remove('open');$('[data-action=menu]')?.setAttribute('aria-expanded','false');}});
+
 
 
