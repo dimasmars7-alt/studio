@@ -93,7 +93,6 @@ async function uploadSnapshotFiles(next,envelope,cloudId){
 
 async function pushCloudStateUnlocked(input){
  if(!authState().signedIn)throw Error('Сначала войдите в облако');
- if(!input.orgs.length&&!input.previous?.orgs?.length)throw Error('Сначала добавьте организацию');
  update({phase:'working',message:'Сохраняем данные в облако…'});
  markSyncing();
  const next=structuredClone(input.state||input),before=input.state?input.previous:null,auditReason=input.state?input.reason:'Синхронизировал данные',versions=readObject(versionKey);let membershipChanged=false;
