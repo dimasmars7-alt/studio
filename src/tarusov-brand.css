@@ -606,3 +606,10 @@ dialog:not([open]){display:none!important}
   .control-tabs button,.control-inner-tabs button{flex:0 0 auto;scroll-snap-align:start}
 }
 
+/* Keep the Planner navigation visible on every desktop section. */
+@media(min-width:781px){
+  .shell:not(:has(.home-hero)){grid-template-columns:var(--sidebar) minmax(0,1fr)!important}
+  .shell:not(:has(.home-hero)) .sidebar{position:sticky!important;left:auto!important;top:0;bottom:auto;width:auto!important;height:100vh;box-shadow:none!important}
+  .shell:not(:has(.home-hero)) .workspace{grid-column:auto!important;min-width:0}
+}
+
