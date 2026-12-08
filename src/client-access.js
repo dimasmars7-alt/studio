@@ -25,10 +25,18 @@ let clientTopicId='';
 let ui={section:'home',date:dateKey(),calMode:'month',calFilter:'all',orgId:'',projId:'',archive:false,query:'',taskFilter:'all',portCat:'',gearCat:'',allowedSections:[]};
 
 async function post(path,body){
- const response=await fetch(cloudConfig.supabaseUrl+path,{
-  method:'POST',headers:{apikey:cloudConfig.publishableKey,'Content-Type':'application/json'},
-  body:JSON.stringify(body),cache:'no-store',referrerPolicy:'no-referrer',
- });
+ const controller=new AbortController();
+ const timeout=setTimeout(()=>controller.abort(),12000);
+ let response;
+ try{
+  response=await fetch(cloudConfig.supabaseUrl+path,{
+   method:'POST',headers:{apikey:cloudConfig.publishableKey,'Content-Type':'application/json'},
+   body:JSON.stringify(body),cache:'no-store',referrerPolicy:'no-referrer',signal:controller.signal,
+  });
+ }catch(error){
+  if(error?.name==='AbortError')throw Error('Сервер отвечает слишком долго. Проверьте интернет и повторите загрузку.');
+  throw Error('Не удалось подключиться к серверу. Проверьте интернет и повторите загрузку.');
+ }finally{clearTimeout(timeout)}
  const text=await response.text();
  let data=null;
  if(text){try{data=JSON.parse(text)}catch{throw Error('Сервер вернул неожиданный ответ.')}}
