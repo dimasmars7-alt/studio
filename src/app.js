@@ -22,7 +22,7 @@ if(typeof addEventListener==='function'){
  addEventListener('online',()=>toast('Соединение восстановлено. Проверяю синхронизацию…'));
 }
 let shellKey='';
-const initialHash=location.hash.slice(1),ui={section:initialHash==='account-organizations'?'account':views.sections.some(x=>x[0]===initialHash)?initialHash:'home',accountTab:initialHash==='account-organizations'?'organizations':'overview',controlTab:'overview',controlOverviewData:null,date:dateKey(),calMode:'month',calFilter:'all',orgId:'',projId:'',archive:false,taskFilter:'all',query:'',portCat:'',gearCat:'',gearStatus:'',gearProject:'',gearView:'cards'};
+const initialHash=location.hash.slice(1),ui={section:initialHash==='account-organizations'?'account':initialHash==='control'?'control':views.sections.some(x=>x[0]===initialHash)?initialHash:'home',accountTab:initialHash==='account-organizations'?'organizations':'overview',controlTab:'overview',controlAccountsView:'organizations',controlOverviewData:null,date:dateKey(),calMode:'month',calFilter:'all',orgId:'',projId:'',archive:false,taskFilter:'all',query:'',portCat:'',gearCat:'',gearStatus:'',gearProject:'',gearView:'cards'};
 if(ui.section==='account'&&isClientInvitationPreview())ui.accountTab='organizations';
 const $=s=>document.querySelector(s);
 const sectionStyles={account:['./src/account-overview.css?v=20261206-security2','./src/organization-access.css?v=20261206-project-actions1'],settings:['./src/settings-recovery.css?v=20261206-settings-recovery1','./src/settings-polish.css?v=20261206-settings-polish1']};
@@ -511,7 +511,7 @@ document.addEventListener('input',event=>{
  const value=event.target.value,position=event.target.selectionStart;
  clearTimeout(searchTimer);searchTimer=setTimeout(()=>{ui.query=value;render();const input=$('[data-control=query]');input?.focus();input?.setSelectionRange(position,position)},180);
 });
-window.addEventListener('hashchange',()=>{const section=location.hash.slice(1);if(section==='content'){location.href='./planner.html';return}if(!state)return;if(section==='account-organizations'){ui.section='account';ui.accountTab='organizations';ui.query='';render();return}if(views.sections.some(x=>x[0]===section)&&ui.section!==section){ui.section=section;ui.query='';render()}});
+window.addEventListener('hashchange',()=>{const section=location.hash.slice(1);if(section==='content'){location.href='./planner.html';return}if(!state)return;if(section==='account-organizations'){ui.section='account';ui.accountTab='organizations';ui.query='';render();return}if(section==='control'||views.sections.some(x=>x[0]===section)){if(ui.section!==section){ui.section=section;ui.query='';render()}}});
 async function init(){
  try{
  const fromInvite=new URLSearchParams(location.search).get('fromInvite')==='1';
