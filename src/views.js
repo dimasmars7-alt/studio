@@ -188,7 +188,7 @@ function controlJournal(s,u={}){
 }
 export function control(s,u){
  const tab=['overview','accounts','access','stats','journal'].includes(u.controlTab)?u.controlTab:'overview';
- const bodies={overview:controlOverview(s,u),accounts:controlAccounts(s),access:controlAccess(s,u),stats:controlStats(s,u),journal:controlJournal(s)};
+      const bodies={overview:controlOverview(s,u),accounts:controlAccounts(s,u),access:controlAccess(s,u),stats:controlStats(s,u),journal:controlJournal(s)};
  const tabs=[['overview','Обзор'],['accounts','Аккаунты и клиенты'],['access','Приглашения и доступы'],['stats','Статистика'],['journal','Журнал']];
  return '<div class="control-page"><section class="control-hero"><div><span class="eyebrow">ЛИЧНЫЙ ЦЕНТР УПРАВЛЕНИЯ</span><h1>Центр управления</h1><p>Общая картина по организациям, аккаунтам и доступам.</p></div><span class="control-owner-badge">Только для владельца аккаунта</span></section><nav class="control-tabs" aria-label="Разделы центра управления">'+tabs.map(([key,label])=>b('control-tab',label,'data-tab="'+key+'"',tab===key?'active':'')).join('')+'</nav>'+bodies[tab]+'</div>';
 }
