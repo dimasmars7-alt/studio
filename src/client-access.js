@@ -208,10 +208,9 @@ async function hydrateClientMedia(state){
 async function loadAccess(message=''){
  sessions=readSessions();
  if(sessions.length){
-  const [portal,identity]=await Promise.all([
-   post('/rest/v1/rpc/client_portal_data',{p_sessions:sessions}),
-   post('/rest/v1/rpc/client_portal_identity',{p_sessions:sessions}),
-  ]);
+  const portal=await post('/rest/v1/rpc/client_portal_data',{p_sessions:sessions});
+  let identity=[];
+  try{identity=await post('/rest/v1/rpc/client_portal_identity',{p_sessions:sessions})}catch{}
   rows=portal||[];identityRows=identity||[];
   rows=rows.map(row=>({...row,client_name:identityRows.find(item=>item.project_id===projectId(row))?.client_name||''}));
  }else{rows=[];identityRows=[];}
