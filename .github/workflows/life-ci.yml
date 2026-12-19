@@ -2,9 +2,9 @@ name: МОЙ ШТАБ 3.0 — проверка прототипа
 on:
   push:
     branches: [feature/moy-shtab-3]
-    paths: ['life/**', 'tests/life-prototype.test.mjs', 'supabase/migrations/202612190001_life_shtab.sql', '.github/workflows/life-ci.yml']
+    paths: ['life/**', 'tests/life-prototype.test.mjs', 'life/supabase/migrations/202612190001_life_shtab.sql', '.github/workflows/life-ci.yml']
   pull_request:
-    paths: ['life/**', 'tests/life-prototype.test.mjs', 'supabase/migrations/202612190001_life_shtab.sql', '.github/workflows/life-ci.yml']
+    paths: ['life/**', 'tests/life-prototype.test.mjs', 'life/supabase/migrations/202612190001_life_shtab.sql', '.github/workflows/life-ci.yml']
 permissions:
   contents: read
 jobs:
