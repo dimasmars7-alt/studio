@@ -11,7 +11,7 @@ assert.match(source,/life-data-change/);
 assert.match(source,/cloud-ui\.js/);
 assert.match(source,/window\.lifeApp=\{/);
 assert.match(source,/class="form" id="transaction-form"/);
-const sql=readFileSync(new URL('../supabase/migrations/202612190001_life_shtab.sql',import.meta.url),'utf8');
+const sql=readFileSync(new URL('../life/supabase/migrations/202612190001_life_shtab.sql',import.meta.url),'utf8');
 assert.match(sql,/enable row level security/i);
 assert.match(sql,/REVISION_CONFLICT/);
 assert.match(sql,/life_telegram_links/);
