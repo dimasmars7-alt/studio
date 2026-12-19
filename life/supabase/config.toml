@@ -1,0 +1,10 @@
+project_id = "moy-shtab-personal-local"
+
+[functions.life-telegram-connect]
+verify_jwt = true
+
+[functions.life-telegram-webhook]
+verify_jwt = false
+
+[functions.life-telegram-digest]
+verify_jwt = false
