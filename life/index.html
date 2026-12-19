@@ -1,0 +1,114 @@
+<!doctype html>
+<html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#081923">
+<title>МОЙ ШТАБ 3.0 — личный планер (прототип)</title>
+<style>
+:root{color-scheme:dark;--bg:#081923;--side:#0b1c28;--card:#122935;--border:#294754;--fg:#e9f4f7;--muted:#a9bec8;--accent:#24d9d3;--accent2:#128b9b}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--fg);font:15px/1.45 system-ui,-apple-system,Segoe UI,sans-serif}
+button,input,select,textarea{font:inherit}button{cursor:pointer}button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+#shell{display:grid;grid-template-columns:235px minmax(0,1fr);min-height:100vh}
+aside{background:var(--side);border-right:1px solid var(--border);padding:22px 14px;display:flex;flex-direction:column;gap:12px}
+.brand{font-size:20px;font-weight:800;letter-spacing:.03em;color:var(--fg);padding:10px}.brand b{color:var(--accent)}
+.nav{display:grid;gap:5px}.nav button{background:transparent;color:var(--muted);border:0;border-radius:12px;text-align:left;padding:11px 13px}.nav button[aria-current="page"]{background:linear-gradient(100deg,#096781,#138b99);color:white;font-weight:700}
+main{padding:22px clamp(14px,3vw,40px);max-width:1550px;width:100%;margin:auto}
+header{display:flex;align-items:center;justify-content:space-between;gap:15px;flex-wrap:wrap;border-bottom:1px solid var(--border);padding-bottom:18px;margin-bottom:22px}
+header h1{font-size:clamp(23px,3vw,34px);margin:0}header p{margin:4px 0;color:var(--muted)}
+.top-actions{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.btn{border:1px solid var(--border);background:#193644;color:var(--fg);border-radius:11px;padding:10px 14px;min-height:43px}.btn.primary{background:linear-gradient(95deg,#0f98a6,#21b9b4);color:#00181b;border:0;font-weight:800}
+.grid{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:15px}.card{background:var(--card);border:1px solid var(--border);border-radius:18px;padding:18px;min-width:0}.card h2{margin:0 0 15px;font-size:17px}.card p{color:var(--muted)}
+.span-4{grid-column:span 4}.span-6{grid-column:span 6}.span-8{grid-column:span 8}.span-12{grid-column:span 12}
+.kpi{font-size:clamp(24px,3vw,35px);font-weight:800;color:var(--accent)}.sub{font-size:13px;color:var(--muted)}.row{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}.list{list-style:none;padding:0;margin:0;display:grid;gap:8px}.list li{background:#0d222e;border:1px solid #274552;border-radius:11px;padding:10px 12px}.list label{display:flex;gap:10px;align-items:center}.list input[type="checkbox"]{accent-color:var(--accent);width:18px;height:18px}
+.pill{display:inline-flex;align-items:center;gap:5px;border:1px solid #306a76;border-radius:30px;padding:4px 10px;font-size:12px;color:#91efea}.progress{height:9px;background:#344b56;border-radius:20px;overflow:hidden}.progress>i{display:block;height:100%;background:var(--accent);border-radius:20px}
+.form{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.form label{display:grid;gap:5px;color:var(--muted)}.form input,.form select,.form textarea{background:#0c202a;border:1px solid #375563;border-radius:10px;padding:11px;color:var(--fg);width:100%;min-width:0}.form .wide{grid-column:1/-1}
+.tabs{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px}.tabs button{border:1px solid var(--border);border-radius:9px;background:#17323f;color:var(--fg);padding:8px 13px}.tabs button.active{background:#007f92;border-color:var(--accent)}
+.hidden{display:none!important}.helper{font-size:13px;color:var(--muted);margin:9px 0}.notice{border-left:3px solid var(--accent);padding:10px;background:#0d2934;border-radius:8px}
+.mini{font-size:13px;color:var(--muted)}.cut{max-width:100%;overflow-wrap:anywhere}.text-right{text-align:right}
+.footer{font-size:12px;color:var(--muted);margin-top:22px}
+@media(max-width:1100px){.span-4,.span-6,.span-8{grid-column:span 6}}
+@media(max-width:760px){#shell{display:block}aside{padding:10px 12px;position:static}.brand{font-size:17px}.nav{display:flex;overflow-x:auto;gap:5px}.nav button{white-space:nowrap;min-height:44px}main{padding:18px 12px}.span-4,.span-6,.span-8{grid-column:span 12}.form{grid-template-columns:1fr}}
+</style></head>
+<body><div id="shell">
+<aside><div class="brand"><b>◇</b> МОЙ ШТАБ 3.0</div><nav class="nav" id="nav" aria-label="Основное меню">
+<button data-page="home" aria-current="page">⌂ Главная</button>
+<button data-page="calendar">▦ Календарь</button>
+<button data-page="tasks">☑ Ежедневник и задачи</button>
+<button data-page="goals">◎ Цели и проекты</button>
+<button data-page="finance">₽ Финансы</button>
+<button data-page="habits">♡ Привычки</button>
+<button data-page="homeProjects">⌂ Дом и автомобиль</button>
+<button data-page="purchases">◇ Покупки</button>
+<button data-page="settings">⚙ Настройки и Telegram</button>
+</nav><div class="footer">Личный прототип · данные пока только на этом устройстве</div></aside>
+<main><header><div><h1 id="page-title">Мой день</h1><p id="subtitle">Твои задачи и основные показатели в одном месте</p></div><div class="top-actions"><span class="pill" id="today-label"></span><button class="btn primary" id="quick-add">+ Задача</button></div></header>
+<section id="page-home" class="grid">
+<div class="card span-6"><h2>Главные задачи на сегодня</h2><ul class="list" id="home-tasks"></ul><div class="helper" id="today-task-summary"></div></div>
+<div class="card span-6"><h2>Финансы</h2><div class="kpi" id="home-balance">—</div><p>Фактический баланс · вводится только пользователем</p><div id="home-finance-summary" class="sub"></div></div>
+<div class="card span-4"><h2>Ближайшие события</h2><ul class="list" id="home-events"></ul></div>
+<div class="card span-4"><h2>Цели и прогресс</h2><div id="home-goals"></div></div>
+<div class="card span-4"><h2>Привычки сегодня</h2><div id="home-habits"></div></div>
+<div class="card span-12"><h2>Твоя система</h2><p>Задачи, календарь, бюджеты и привычки объединены в одном прототипе. Следующий производственный этап — защищённый аккаунт и синхронизация.</p></div>
+</section>
+<section id="page-calendar" class="grid hidden"><div class="card span-12"><div class="row"><h2>Календарь событий и задач</h2><label>Дата <input type="date" id="calendar-date"></label></div><p class="helper">Задачи с датой автоматически отображаются здесь. События не считаются выполненными без отметки пользователя.</p><ul class="list" id="calendar-list"></ul></div></section>
+<section id="page-tasks" class="grid hidden"><div class="card span-6"><h2>Добавить задачу</h2><form class="form" id="task-form"><label class="wide">Название<input id="task-title" required maxlength="140"></label><label>Дата<input type="date" id="task-date"></label><label>Время<input type="time" id="task-time"></label><label class="wide">Направление<select id="task-category"><option>Личное</option><option>Дом</option><option>Автомобиль</option><option>Здоровье</option><option>Финансы</option><option>Отдых</option></select></label><button class="btn primary wide" type="submit">Сохранить задачу</button></form></div><div class="card span-6"><h2>Все задачи</h2><ul class="list" id="all-tasks"></ul></div></section>
+<section id="page-goals" class="grid hidden"><div class="card span-6"><h2>Новая цель</h2><form class="form" id="goal-form"><label class="wide">Цель<input id="goal-title" required maxlength="140"></label><label>Этапов всего<input id="goal-total" type="number" min="1" max="1000" value="4" required></label><label>Завершено этапов<input id="goal-done" type="number" min="0" max="1000" value="0" required></label><button class="btn primary wide" type="submit">Добавить цель</button></form></div><div class="card span-6"><h2>Цели 2027</h2><ul class="list" id="goals-list"></ul></div></section>
+<section id="page-finance" class="grid hidden"><div class="card span-4"><h2>Текущий баланс</h2><div class="kpi" id="balance">—</div><p>Фактические операции без плановых списаний</p><div class="mini" id="finance-totals"></div></div><div class="card span-8"><h2>Ввод исходного остатка</h2><form class="form" id="balance-form"><label class="wide">Подтверждённый исходный баланс, ₽<input type="number" id="opening-balance" step="0.01" min="0" required placeholder="Введите реальную сумму"></label><button class="btn primary wide" type="submit">Установить исходный баланс</button></form><p class="helper">Не устанавливай остаток повторно после внесения операций — сначала экспортируй данные. Никаких предзаполненных персональных сумм нет.</p></div><div class="card span-6"><h2>Новая операция</h2><form class="form" id="transaction-form"><label>Тип<select id="tx-type"><option value="expense">Расход</option><option value="income">Доход</option></select></label><label>Сумма, ₽<input type="number" id="tx-amount" min="0.01" step="0.01" required></label><label>Категория<select id="tx-category"><option>Продукты</option><option>Коммунальные</option><option>Автомобиль</option><option>Коты</option><option>Здоровье</option><option>Отдых</option><option>Покупки</option><option>Зарплата</option><option>Пенсия</option><option>Прочее</option></select></label><label>Дата<input type="date" id="tx-date" required></label><label class="wide">Комментарий<input id="tx-note" maxlength="160"></label><button class="btn primary wide" type="submit">Записать операцию</button></form></div><div class="card span-6"><h2>Журнал операций</h2><ul class="list" id="transactions"></ul></div></section>
+<section id="page-habits" class="grid hidden"><div class="card span-6"><h2>Мои привычки</h2><ul class="list" id="habits-list"></ul><p class="helper">Отмечай только реально выполненное; отметка действует на выбранный календарный день.</p></div><div class="card span-6"><h2>Добавить привычку</h2><form class="form" id="habit-form"><label class="wide">Название<input id="habit-title" maxlength="100" required></label><button type="submit" class="btn primary wide">Создать привычку</button></form></div></section>
+<section id="page-homeProjects" class="grid hidden"><div class="card span-6"><h2>Дом и квартира</h2><p>Используй задачи категории «Дом» для замеров, мебели, спальни, кухни и котов.</p><ul class="list" id="home-project-tasks"></ul></div><div class="card span-6"><h2>Автомобиль</h2><p>Задачи обслуживания, уровень масла, лампы, диагностика рулевого управления.</p><ul class="list" id="car-tasks"></ul></div></section>
+<section id="page-purchases" class="grid hidden"><div class="card span-6"><h2>Список желаний</h2><form class="form" id="purchase-form"><label class="wide">Что купить<input id="purchase-title" required maxlength="140"></label><label>Плановая стоимость, ₽<input type="number" id="purchase-cost" min="0" step="0.01" value="0" required></label><label>Приоритет<select id="purchase-priority"><option>Когда-нибудь</option><option>Нужно</option><option>Важно</option></select></label><button type="submit" class="btn primary wide">Добавить в список</button></form><p class="helper">Желаемая покупка не уменьшает баланс. Реальную оплату вноси отдельно в финансы.</p></div><div class="card span-6"><h2>Планируемые покупки</h2><ul class="list" id="purchases-list"></ul></div></section>
+<section id="page-settings" class="grid hidden"><div class="card span-6"><h2>Экспорт и очистка</h2><p>На этом этапе данные сохраняются в localStorage конкретного браузера. Это прототип, а не защищённое облако.</p><button class="btn primary" id="export-data">Скачать JSON-копию</button> <button class="btn" id="import-button">Импортировать JSON</button><input id="import-file" class="hidden" type="file" accept=".json,application/json"><hr style="border:0;border-top:1px solid var(--border);margin:22px 0"><button class="btn" id="reset-data">Удалить локальные данные</button></div><div class="card span-6"><h2>Уведомления Telegram</h2><div class="notice"><strong>Интеграция запланирована, отправка ещё не подключена.</strong></div><p>Для безопасных уведомлений потребуется серверная функция, бот через @BotFather, привязка аккаунта и расписание доставки. Токен бота никогда не вводится в код браузера.</p><div class="list"><div class="pill">Утренний план</div><div class="pill">Напоминания о задачах</div><div class="pill">Вечерние итоги</div><div class="pill">Ближайшие события</div></div></div></section>
+<footer class="footer">МОЙ ШТАБ 3.0 · отдельный личный прототип · рабочий Tarusov Planner не изменён</footer></main></div>
+<script>
+(function(){
+"use strict";
+var KEY="moy-shtab-3-prototype-v1";
+var empty={opening:null,tasks:[],goals:[],habits:[{id:"walk",name:"Прогулка"},{id:"sleep",name:"Режим сна"}],checks:{},transactions:[],purchases:[]};
+function read(){try{var x=JSON.parse(localStorage.getItem(KEY));if(!x||typeof x!=="object")return structuredClone(empty);var out=structuredClone(empty);Object.keys(out).forEach(function(k){if(Object.prototype.hasOwnProperty.call(x,k))out[k]=x[k]});["tasks","goals","habits","transactions","purchases"].forEach(function(k){if(!Array.isArray(out[k]))out[k]=[]});if(!out.checks||typeof out.checks!=="object")out.checks={};return out}catch(e){return structuredClone(empty)}}
+var data=read();
+var q=function(id){return document.getElementById(id)};
+var today=(function(){var d=new Date();return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0")})();
+q("today-label").textContent=new Date().toLocaleDateString("ru-RU",{day:"numeric",month:"long",year:"numeric"});
+q("calendar-date").value=today;q("task-date").value=today;q("tx-date").value=today;
+function save(){try{localStorage.setItem(KEY,JSON.stringify(data))}catch(e){alert("Не удалось сохранить данные на этом устройстве. Экспортируйте их вручную.")}render()}
+function money(n){return Number(n||0).toLocaleString("ru-RU",{maximumFractionDigits:2})+" ₽"}
+function node(tag,text){var el=document.createElement(tag);el.textContent=String(text);return el}
+function clear(id){q(id).replaceChildren()}
+function li(id,content){var el=document.createElement("li");el.append(content);q(id).append(el);return el}
+function small(text){var e=node("span",text);e.className="sub";return e}
+function taskLine(t){var box=document.createElement("label"),cb=document.createElement("input");cb.type="checkbox";cb.checked=!!t.done;cb.addEventListener("change",function(){t.done=cb.checked;save()});box.append(cb,node("span",t.title+(t.time?" · "+t.time:"")));return box}
+function renderTaskList(id,arr){clear(id);if(!arr.length){li(id,small("Здесь пока пусто"));return}arr.forEach(function(t){li(id,taskLine(t))})}
+function pct(done,total){return total?Math.round(done/total*100):0}
+function renderGoals(id){clear(id);if(!data.goals.length){if(id==="home-goals")q(id).textContent="Добавь первую цель на 2027 год";else li(id,small("Целей пока нет"));return}data.goals.forEach(function(g){var wrap=document.createElement("div");wrap.style.marginBottom="15px";wrap.append(node("strong",g.title+" · "+pct(g.done,g.total)+"%"));var bar=document.createElement("div");bar.className="progress";var b=document.createElement("i");b.style.width=pct(g.done,g.total)+"%";bar.append(b);wrap.append(bar);if(id==="goals-list"){var row=document.createElement("div");row.className="row";var plus=node("button","+ Этап");plus.className="btn";plus.type="button";plus.addEventListener("click",function(){g.done=Math.min(g.total,g.done+1);save()});row.append(small(g.done+" из "+g.total+" этапов"),plus);wrap.append(row);li(id,wrap)}else q(id).append(wrap)})}
+function renderHabits(id){clear(id);data.habits.forEach(function(h){var key=today+":"+h.id;var row=document.createElement("label"),cb=document.createElement("input");cb.type="checkbox";cb.checked=!!data.checks[key];cb.addEventListener("change",function(){data.checks[key]=cb.checked;save()});row.append(cb,node("span",h.name));if(id==="home-habits"){row.style.display="flex";row.style.gap="10px";row.style.marginBottom="12px";q(id).append(row)}else li(id,row)})}
+function render(){var tasks=data.tasks.slice().sort(function(a,b){return (a.date||"").localeCompare(b.date||"") || (a.time||"").localeCompare(b.time||"")});var todays=tasks.filter(function(t){return t.date===today});renderTaskList("home-tasks",todays);q("today-task-summary").textContent="Выполнено "+todays.filter(function(t){return t.done}).length+" из "+todays.length;renderTaskList("all-tasks",tasks);
+var cal=q("calendar-date").value;renderTaskList("calendar-list",tasks.filter(function(t){return t.date===cal}));
+renderTaskList("home-events",tasks.filter(function(t){return !t.done&&t.date>=today}).slice(0,4));
+renderTaskList("home-project-tasks",tasks.filter(function(t){return t.category==="Дом"}));
+renderTaskList("car-tasks",tasks.filter(function(t){return t.category==="Автомобиль"}));
+renderGoals("goals-list");renderGoals("home-goals");renderHabits("habits-list");renderHabits("home-habits");
+var inc=data.transactions.filter(function(x){return x.type==="income"}).reduce(function(s,x){return s+x.amount},0),exp=data.transactions.filter(function(x){return x.type==="expense"}).reduce(function(s,x){return s+x.amount},0);
+var bal=data.opening===null?null:data.opening+inc-exp;
+q("home-balance").textContent=q("balance").textContent=bal===null?"Не задан":money(bal);
+q("opening-balance").value=data.opening===null?"":data.opening;
+q("finance-totals").textContent="Доходы: "+money(inc)+" · Расходы: "+money(exp);
+q("home-finance-summary").textContent=bal===null?"Установи исходный баланс в разделе Финансы":"Учтено операций: "+data.transactions.length;
+clear("transactions");data.transactions.slice().reverse().forEach(function(t){li("transactions",node("div",t.date+" · "+t.category+" · "+(t.type==="income"?"+":"−")+money(t.amount)+(t.note?" · "+t.note:"")))});
+if(!data.transactions.length)li("transactions",small("Операций пока нет"));
+clear("purchases");data.purchases.forEach(function(p){li("purchases",node("div",p.title+" · "+money(p.cost)+" · "+p.priority))});if(!data.purchases.length)li("purchases",small("Список пуст"))}
+function ident(){return String(Date.now())+"-"+Math.random().toString(36).slice(2,8)}
+function onForm(id,fn){q(id).addEventListener("submit",function(e){e.preventDefault();fn();q(id).reset();save()})}
+onForm("task-form",function(){data.tasks.push({id:ident(),title:q("task-title").value.trim(),date:q("task-date").value||today,time:q("task-time").value,category:q("task-category").value,done:false})});
+onForm("goal-form",function(){var total=Number(q("goal-total").value),done=Number(q("goal-done").value);if(done>total){alert("Завершённых этапов не может быть больше общего числа");return}data.goals.push({id:ident(),title:q("goal-title").value.trim(),total:total,done:done})});
+onForm("habit-form",function(){data.habits.push({id:ident(),name:q("habit-title").value.trim()})});
+onForm("balance-form",function(){if(data.transactions.length&&!confirm("Операции уже записаны. Изменить исходную сумму, не удаляя операции?"))return;data.opening=Number(q("opening-balance").value)});
+onForm("transaction-form",function(){data.transactions.push({id:ident(),type:q("tx-type").value,amount:Number(q("tx-amount").value),category:q("tx-category").value,date:q("tx-date").value||today,note:q("tx-note").value.trim()})});
+onForm("purchase-form",function(){data.purchases.push({id:ident(),title:q("purchase-title").value.trim(),cost:Number(q("purchase-cost").value),priority:q("purchase-priority").value})});
+q("calendar-date").addEventListener("change",render);
+function go(page){document.querySelectorAll("section[id^=page-]").forEach(function(x){x.classList.toggle("hidden",x.id!=="page-"+page)});document.querySelectorAll("#nav button").forEach(function(x){if(x.dataset.page===page)x.setAttribute("aria-current","page");else x.removeAttribute("aria-current")});var captions={home:["Мой день","Задачи, расписание и прогресс"],calendar:["Календарь","События и задачи по датам"],tasks:["Ежедневник","Быстрое планирование и контроль выполнения"],goals:["Цели и проекты","Годовые результаты и этапы"],finance:["Финансы","Только подтверждённые операции"],habits:["Привычки","Отмечай реальные действия"],homeProjects:["Дом и автомобиль","Текущие дела по дому и машине"],purchases:["Покупки","Планы без автоматического списания денег"],settings:["Настройки и Telegram","Данные и безопасность"]};q("page-title").textContent=captions[page][0];q("subtitle").textContent=captions[page][1];location.hash=page}
+q("nav").addEventListener("click",function(e){var button=e.target.closest("button[data-page]");if(button)go(button.dataset.page)});
+q("quick-add").addEventListener("click",function(){go("tasks");q("task-title").focus()});
+q("export-data").addEventListener("click",function(){var blob=new Blob([JSON.stringify({version:1,exportedAt:new Date().toISOString(),data:data},null,2)],{type:"application/json"}),url=URL.createObjectURL(blob),a=document.createElement("a");a.href=url;a.download="moy-shtab-backup.json";a.click();setTimeout(function(){URL.revokeObjectURL(url)},1000)});
+q("import-button").addEventListener("click",function(){q("import-file").click()});
+q("import-file").addEventListener("change",async function(){var f=q("import-file").files[0];if(!f)return;try{var parsed=JSON.parse(await f.text());if(parsed.version!==1||!parsed.data||!Array.isArray(parsed.data.tasks)||!Array.isArray(parsed.data.transactions))throw Error("Неверный формат");if(confirm("Заменить текущие локальные данные импортированными?")){data=parsed.data;save()}}catch(e){alert("Не удалось импортировать: "+e.message)}q("import-file").value=""});
+q("reset-data").addEventListener("click",function(){if(confirm("Удалить ВСЕ локальные данные этого прототипа?")){data=structuredClone(empty);save()}});
+var hash=location.hash.slice(1);go(["home","calendar","tasks","goals","finance","habits","homeProjects","purchases","settings"].includes(hash)?hash:"home");render();
+})();
+</script></body></html>
