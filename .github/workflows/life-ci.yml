@@ -1,0 +1,23 @@
+name: МОЙ ШТАБ 3.0 — проверка прототипа
+on:
+  push:
+    branches: [feature/moy-shtab-3]
+    paths: ['life/**', 'tests/life-prototype.test.mjs', 'supabase/migrations/202612190001_life_shtab.sql', '.github/workflows/life-ci.yml']
+  pull_request:
+    paths: ['life/**', 'tests/life-prototype.test.mjs', 'supabase/migrations/202612190001_life_shtab.sql', '.github/workflows/life-ci.yml']
+permissions:
+  contents: read
+jobs:
+  checks:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: |
+          node --check life/cloud.js
+          node --check life/cloud-config.js
+          node --check life/cloud-ui.js
+          node --check life/sw.js
+          node tests/life-prototype.test.mjs
