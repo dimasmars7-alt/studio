@@ -26,6 +26,17 @@ header h1{font-size:clamp(23px,3vw,34px);margin:0}header p{margin:4px 0;color:va
 @media(max-width:1100px){.span-4,.span-6,.span-8{grid-column:span 6}}
 @media(max-width:760px){#shell{display:block}aside{padding:10px 12px;position:static}.brand{font-size:17px}.nav{display:flex;overflow-x:auto;gap:5px}.nav button{white-space:nowrap;min-height:44px}main{padding:18px 12px}.span-4,.span-6,.span-8{grid-column:span 12}.form{grid-template-columns:1fr}}
 [hidden]{display:none!important}
+.calendar-scroll{width:100%;overflow-x:auto;margin-top:18px;border:1px solid var(--border);border-radius:14px}
+.calendar-board{padding:10px;display:grid;gap:7px;min-height:180px}
+.calendar-grid{grid-template-columns:repeat(7,minmax(100px,1fr));min-width:750px}
+.calendar-day{grid-template-columns:1fr}
+.calendar-cell{background:#0b222d;color:var(--fg);border:1px solid #264653;border-radius:10px;text-align:left;padding:10px 7px;min-height:120px;display:flex;flex-direction:column;gap:7px;overflow:hidden}
+.calendar-cell strong{font-size:12px}.calendar-cell small{color:var(--muted)}
+.calendar-selected{outline:2px solid var(--accent)}
+.calendar-other{opacity:.42}
+.calendar-event{display:block;color:#a7eef0;background:#163f51;border-radius:7px;padding:5px 7px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:12px}
+.tabs button[aria-pressed="true"]{background:#007f92;border-color:var(--accent)}
+
 </style></head>
 <body><div id="shell">
 <aside><div class="brand"><b>◇</b> МОЙ ШТАБ 3.0</div><nav class="nav" id="nav" aria-label="Основное меню">
@@ -48,7 +59,17 @@ header h1{font-size:clamp(23px,3vw,34px);margin:0}header p{margin:4px 0;color:va
 <div class="card span-4"><h2>Привычки сегодня</h2><div id="home-habits"></div></div>
 <div class="card span-12"><h2>Твоя система</h2><p>Задачи, календарь, бюджеты и привычки объединены в одном прототипе. Следующий производственный этап — защищённый аккаунт и синхронизация.</p></div>
 </section>
-<section id="page-calendar" class="grid hidden"><div class="card span-12"><div class="row"><h2>Календарь событий и задач</h2><label>Дата <input type="date" id="calendar-date"></label></div><p class="helper">Задачи с датой автоматически отображаются здесь. События не считаются выполненными без отметки пользователя.</p><ul class="list" id="calendar-list"></ul></div></section>
+<section id="page-calendar" class="grid hidden"><div class="card span-12">
+<div class="row"><h2>Календарь событий и задач</h2><div class="top-actions">
+<button type="button" class="btn" id="calendar-prev" aria-label="Предыдущий период">←</button>
+<strong id="calendar-period"></strong>
+<button type="button" class="btn" id="calendar-next" aria-label="Следующий период">→</button>
+</div></div>
+<div class="tabs"><button type="button" data-calendar-mode="day">День</button><button type="button" data-calendar-mode="week">Неделя</button><button type="button" data-calendar-mode="month">Месяц</button></div>
+<div class="row"><label>Выбранная дата <input type="date" id="calendar-date"></label><button class="btn primary" type="button" id="calendar-add-task">+ Задача на этот день</button></div>
+<div class="calendar-scroll"><div class="calendar-board" id="calendar-board"></div></div>
+<h2 style="margin-top:22px">Задачи выбранного дня</h2><ul class="list" id="calendar-list"></ul>
+</div></section>
 <section id="page-tasks" class="grid hidden"><div class="card span-6"><h2>Добавить задачу</h2><form class="form" id="task-form"><label class="wide">Название<input id="task-title" required maxlength="140"></label><label>Дата<input type="date" id="task-date"></label><label>Время<input type="time" id="task-time"></label><label class="wide">Направление<select id="task-category"><option>Личное</option><option>Дом</option><option>Автомобиль</option><option>Здоровье</option><option>Финансы</option><option>Отдых</option></select></label><button class="btn primary wide" type="submit">Сохранить задачу</button></form></div><div class="card span-6"><h2>Все задачи</h2><ul class="list" id="all-tasks"></ul></div></section>
 <section id="page-goals" class="grid hidden"><div class="card span-6"><h2>Новая цель</h2><form class="form" id="goal-form"><label class="wide">Цель<input id="goal-title" required maxlength="140"></label><label>Этапов всего<input id="goal-total" type="number" min="1" max="1000" value="4" required></label><label>Завершено этапов<input id="goal-done" type="number" min="0" max="1000" value="0" required></label><button class="btn primary wide" type="submit">Добавить цель</button></form></div><div class="card span-6"><h2>Цели 2027</h2><ul class="list" id="goals-list"></ul></div></section>
 <section id="page-finance" class="grid hidden"><div class="card span-4"><h2>Текущий баланс</h2><div class="kpi" id="balance">—</div><p>Фактические операции без плановых списаний</p><div class="mini" id="finance-totals"></div></div><div class="card span-8"><h2>Ввод исходного остатка</h2><form class="form" id="balance-form"><label class="wide">Подтверждённый исходный баланс, ₽<input type="number" id="opening-balance" step="0.01" min="0" required placeholder="Введите реальную сумму"></label><button class="btn primary wide" type="submit">Установить исходный баланс</button></form><p class="helper">Не устанавливай остаток повторно после внесения операций — сначала экспортируй данные. Никаких предзаполненных персональных сумм нет.</p></div><div class="card span-6"><h2>Новая операция</h2><form class="form" id="transaction-form"><label>Тип<select id="tx-type"><option value="expense">Расход</option><option value="income">Доход</option></select></label><label>Сумма, ₽<input type="number" id="tx-amount" min="0.01" step="0.01" required></label><label>Категория<select id="tx-category"><option>Продукты</option><option>Коммунальные</option><option>Автомобиль</option><option>Коты</option><option>Здоровье</option><option>Отдых</option><option>Покупки</option><option>Зарплата</option><option>Пенсия</option><option>Прочее</option></select></label><label>Дата<input type="date" id="tx-date" required></label><label class="wide">Комментарий<input id="tx-note" maxlength="160"></label><button class="btn primary wide" type="submit">Записать операцию</button></form></div><div class="card span-6"><h2>Журнал операций</h2><ul class="list" id="transactions"></ul></div></section>
@@ -144,8 +165,8 @@ q("export-data").addEventListener("click",function(){var blob=new Blob([JSON.str
 q("import-button").addEventListener("click",function(){q("import-file").click()});
 q("import-file").addEventListener("change",async function(){var f=q("import-file").files[0];if(!f)return;try{var parsed=JSON.parse(await f.text());if(parsed.version!==1||!parsed.data||!Array.isArray(parsed.data.tasks)||!Array.isArray(parsed.data.transactions))throw Error("Неверный формат");if(confirm("Заменить текущие локальные данные импортированными?")){data=parsed.data;save()}}catch(e){alert("Не удалось импортировать: "+e.message)}q("import-file").value=""});
 q("reset-data").addEventListener("click",function(){if(confirm("Удалить ВСЕ локальные данные этого прототипа?")){data=structuredClone(empty);save()}});
-window.lifeApp={getState:function(){return JSON.parse(JSON.stringify(data))},replaceState:function(next){if(!next||typeof next!=="object"||!Array.isArray(next.tasks)||!Array.isArray(next.transactions))throw Error("Некорректный формат данных");data=next;save()}};
+window.lifeApp={openPage:go,getState:function(){return JSON.parse(JSON.stringify(data))},replaceState:function(next){if(!next||typeof next!=="object"||!Array.isArray(next.tasks)||!Array.isArray(next.transactions))throw Error("Некорректный формат данных");data=next;save()}};
 var hash=location.hash.slice(1);go(["home","calendar","tasks","goals","finance","habits","homeProjects","purchases","settings"].includes(hash)?hash:"home");render();
 })();
-</script><script type="module" src="./cloud-ui.js"></script><script type="module" src="./telegram-ui.js"></script>
+</script><script type="module" src="./calendar.js"></script><script type="module" src="./cloud-ui.js"></script><script type="module" src="./telegram-ui.js"></script>
 <script>if("serviceWorker" in navigator && location.protocol==="https:"){navigator.serviceWorker.register("./sw.js").catch(()=>{});}</script></body></html>
