@@ -64,3 +64,17 @@ export async function writeState(payload,expectedRevision){
   if(!rows?.length)throw Error('Сервер не подтвердил сохранение');
   return rows[0]
 }
+
+export async function invokeFunction(name,body){
+  if(!['life-telegram-connect'].includes(name))throw Error('Неизвестная функция');
+  const accessToken=await token();
+  return result(await fetch(lifeCloudConfig.url+'/functions/v1/'+name,{
+    method:'POST',
+    headers:{
+      apikey:lifeCloudConfig.publishableKey,
+      Authorization:'Bearer '+accessToken,
+      'Content-Type':'application/json'
+    },
+    body:JSON.stringify(body)
+  }))
+}
