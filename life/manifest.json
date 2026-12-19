@@ -1,0 +1,19 @@
+{
+  "name": "МОЙ ШТАБ 3.0 — личный центр жизни",
+  "short_name": "МОЙ ШТАБ",
+  "id": "./",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#081923",
+  "theme_color": "#081923",
+  "lang": "ru",
+  "icons": [
+    {
+      "src": "./icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    }
+  ]
+}
