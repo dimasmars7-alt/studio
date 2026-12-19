@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#081923">
+<html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#081923"><link rel="manifest" href="./manifest.json"><link rel="icon" type="image/svg+xml" href="./icon.svg">
 <title>МОЙ ШТАБ 3.0 — личный планер (прототип)</title>
 <style>
 :root{color-scheme:dark;--bg:#081923;--side:#0b1c28;--card:#122935;--border:#294754;--fg:#e9f4f7;--muted:#a9bec8;--accent:#24d9d3;--accent2:#128b9b}
@@ -25,6 +25,7 @@ header h1{font-size:clamp(23px,3vw,34px);margin:0}header p{margin:4px 0;color:va
 .footer{font-size:12px;color:var(--muted);margin-top:22px}
 @media(max-width:1100px){.span-4,.span-6,.span-8{grid-column:span 6}}
 @media(max-width:760px){#shell{display:block}aside{padding:10px 12px;position:static}.brand{font-size:17px}.nav{display:flex;overflow-x:auto;gap:5px}.nav button{white-space:nowrap;min-height:44px}main{padding:18px 12px}.span-4,.span-6,.span-8{grid-column:span 12}.form{grid-template-columns:1fr}}
+[hidden]{display:none!important}
 </style></head>
 <body><div id="shell">
 <aside><div class="brand"><b>◇</b> МОЙ ШТАБ 3.0</div><nav class="nav" id="nav" aria-label="Основное меню">
@@ -54,7 +55,31 @@ header h1{font-size:clamp(23px,3vw,34px);margin:0}header p{margin:4px 0;color:va
 <section id="page-habits" class="grid hidden"><div class="card span-6"><h2>Мои привычки</h2><ul class="list" id="habits-list"></ul><p class="helper">Отмечай только реально выполненное; отметка действует на выбранный календарный день.</p></div><div class="card span-6"><h2>Добавить привычку</h2><form class="form" id="habit-form"><label class="wide">Название<input id="habit-title" maxlength="100" required></label><button type="submit" class="btn primary wide">Создать привычку</button></form></div></section>
 <section id="page-homeProjects" class="grid hidden"><div class="card span-6"><h2>Дом и квартира</h2><p>Используй задачи категории «Дом» для замеров, мебели, спальни, кухни и котов.</p><ul class="list" id="home-project-tasks"></ul></div><div class="card span-6"><h2>Автомобиль</h2><p>Задачи обслуживания, уровень масла, лампы, диагностика рулевого управления.</p><ul class="list" id="car-tasks"></ul></div></section>
 <section id="page-purchases" class="grid hidden"><div class="card span-6"><h2>Список желаний</h2><form class="form" id="purchase-form"><label class="wide">Что купить<input id="purchase-title" required maxlength="140"></label><label>Плановая стоимость, ₽<input type="number" id="purchase-cost" min="0" step="0.01" value="0" required></label><label>Приоритет<select id="purchase-priority"><option>Когда-нибудь</option><option>Нужно</option><option>Важно</option></select></label><button type="submit" class="btn primary wide">Добавить в список</button></form><p class="helper">Желаемая покупка не уменьшает баланс. Реальную оплату вноси отдельно в финансы.</p></div><div class="card span-6"><h2>Планируемые покупки</h2><ul class="list" id="purchases-list"></ul></div></section>
-<section id="page-settings" class="grid hidden"><div class="card span-6"><h2>Экспорт и очистка</h2><p>На этом этапе данные сохраняются в localStorage конкретного браузера. Это прототип, а не защищённое облако.</p><button class="btn primary" id="export-data">Скачать JSON-копию</button> <button class="btn" id="import-button">Импортировать JSON</button><input id="import-file" class="hidden" type="file" accept=".json,application/json"><hr style="border:0;border-top:1px solid var(--border);margin:22px 0"><button class="btn" id="reset-data">Удалить локальные данные</button></div><div class="card span-6"><h2>Уведомления Telegram</h2><div class="notice"><strong>Интеграция запланирована, отправка ещё не подключена.</strong></div><p>Для безопасных уведомлений потребуется серверная функция, бот через @BotFather, привязка аккаунта и расписание доставки. Токен бота никогда не вводится в код браузера.</p><div class="list"><div class="pill">Утренний план</div><div class="pill">Напоминания о задачах</div><div class="pill">Вечерние итоги</div><div class="pill">Ближайшие события</div></div></div><div class="card span-12" id="cloud-panel"><h2>☁️ Аккаунт и облачная синхронизация</h2>
+<section id="page-settings" class="grid hidden"><div class="card span-6"><h2>Экспорт и очистка</h2><p>На этом этапе данные сохраняются в localStorage конкретного браузера. Это прототип, а не защищённое облако.</p><button class="btn primary" id="export-data">Скачать JSON-копию</button> <button class="btn" id="import-button">Импортировать JSON</button><input id="import-file" class="hidden" type="file" accept=".json,application/json"><hr style="border:0;border-top:1px solid var(--border);margin:22px 0"><button class="btn" id="reset-data">Удалить локальные данные</button></div><div class="card span-6"><h2>✈ Уведомления Telegram</h2>
+<p id="telegram-status" role="status" aria-live="polite">Telegram-бот пока не подключён.</p>
+<div id="telegram-controls" hidden>
+<div class="row"><span id="telegram-connected" class="pill">Не подключён</span>
+<button type="button" class="btn" id="telegram-refresh">↻ Проверить</button></div>
+<div class="top-actions" style="margin:14px 0">
+<button type="button" class="btn primary" id="telegram-connect">Привязать Telegram</button>
+<a class="btn" id="telegram-start-link" href="#" target="_blank" rel="noopener noreferrer" hidden>Открыть Telegram ↗</a>
+<button type="button" class="btn" id="telegram-disconnect">Отключить</button>
+</div>
+<form id="telegram-preference-form" class="form"><div id="telegram-preferences" class="form wide" hidden>
+<label class="wide">Часовой пояс
+<select id="telegram-timezone">
+<option value="Europe/Berlin">Европа / Берлин</option>
+<option value="Europe/Moscow">Москва</option>
+<option value="UTC">UTC</option>
+</select></label>
+<label>Утренний план<input type="time" id="telegram-morning-time" value="09:00"></label>
+<label>Вечерние итоги<input type="time" id="telegram-evening-time" value="21:00"></label>
+<label class="wide"><input type="checkbox" id="telegram-morning"> Отправлять утренний план</label>
+<label class="wide"><input type="checkbox" id="telegram-evening"> Отправлять вечерние итоги</label>
+<button type="submit" class="btn primary wide">Сохранить настройки</button>
+</div></form></div>
+<p class="helper">Бот не отправляет финансовые суммы и медицинские данные. Для реальной доставки требуются серверные функции и cron; пока они не развёрнуты, сообщения не приходят.</p>
+</div><div class="card span-12" id="cloud-panel"><h2>☁️ Аккаунт и облачная синхронизация</h2>
 <p id="cloud-status" role="status" aria-live="polite">Проверяем настройки…</p>
 <p id="cloud-unavailable" class="notice" hidden>Облачный проект пока не подключён. Для безопасного подключения нужна отдельная база Supabase, выполненная миграция и публичные настройки в <code>life/cloud-config.js</code>. Секреты в браузер не вставлять.</p>
 <form class="form" id="cloud-login-form" hidden>
@@ -122,4 +147,5 @@ q("reset-data").addEventListener("click",function(){if(confirm("Удалить �
 window.lifeApp={getState:function(){return JSON.parse(JSON.stringify(data))},replaceState:function(next){if(!next||typeof next!=="object"||!Array.isArray(next.tasks)||!Array.isArray(next.transactions))throw Error("Некорректный формат данных");data=next;save()}};
 var hash=location.hash.slice(1);go(["home","calendar","tasks","goals","finance","habits","homeProjects","purchases","settings"].includes(hash)?hash:"home");render();
 })();
-</script><script type="module" src="./cloud-ui.js"></script></body></html>
+</script><script type="module" src="./cloud-ui.js"></script><script type="module" src="./telegram-ui.js"></script>
+<script>if("serviceWorker" in navigator && location.protocol==="https:"){navigator.serviceWorker.register("./sw.js").catch(()=>{});}</script></body></html>
