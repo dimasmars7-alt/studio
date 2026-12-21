@@ -35,3 +35,33 @@
 #app .account-org-actions-menu>summary{width:32px;min-width:32px;height:32px;min-height:32px;padding:0;border-radius:8px;font-size:18px}
 #app .account-org-actions-menu>summary::after{content:none!important;display:none!important}
 #app .account-org-actions-menu[open]>summary{background:#fff}
+
+/* Компактная форма настроек проекта */
+#modal.project-create-dialog .dialog-body{padding:14px 18px}
+#modal.project-create-dialog .project-create-form{gap:9px}
+#modal.project-create-dialog .project-create-section{padding:12px;border-radius:12px}
+#modal.project-create-dialog .project-create-section h3{margin-bottom:9px;font-size:16px}
+#modal.project-create-dialog .project-create-section h3>span{width:26px;height:26px;border-radius:8px;font-size:14px}
+#modal.project-create-dialog .project-create-basic{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px 12px}
+#modal.project-create-dialog .project-create-basic>h3,#modal.project-create-dialog .project-create-basic>.project-context-card,#modal.project-create-dialog .project-create-basic>.field:nth-child(4){grid-column:1/-1}
+#modal.project-create-dialog .project-create-basic>.project-context-card{margin:0;padding:8px 11px}
+#modal.project-create-dialog .project-create-basic>.field:nth-child(3){grid-column:1;grid-row:3}
+#modal.project-create-dialog .project-create-basic>.field:nth-child(5){grid-column:2;grid-row:3}
+#modal.project-create-dialog .project-create-basic>.field:nth-child(4){grid-row:4}
+#modal.project-create-dialog .project-create-basic>.field{margin:0}
+#modal.project-create-dialog .project-create-basic textarea{min-height:66px}
+#modal.project-create-dialog .project-create-appearance>.field{margin-bottom:6px}
+#modal.project-create-dialog .project-cover-field{gap:5px;margin-bottom:6px}
+#modal.project-create-dialog .project-cover-preview,#modal.project-create-dialog .project-cover-preview img{height:88px;min-height:88px;max-height:88px}
+#modal.project-create-dialog .project-cover-preview{border-radius:9px}
+#modal.project-create-dialog .project-cover-actions{gap:6px;margin-top:6px}
+#modal.project-create-dialog .project-cover-upload{min-height:30px!important;padding:5px 9px!important}
+#modal.project-create-dialog .project-create-advanced>summary{padding:10px 12px;font-size:14px}
+#modal.project-create-dialog .project-create-advanced>div{gap:9px;padding:0 12px 12px}
+#modal.project-create-dialog .project-danger-zone{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:2px;padding:11px 12px;border:1px solid #e8c3b9;border-radius:10px;background:#fff3ef}
+#modal.project-create-dialog .project-danger-zone>div{display:grid;gap:3px;min-width:0}
+#modal.project-create-dialog .project-danger-zone strong{color:#8f3823;font-size:13px}
+#modal.project-create-dialog .project-danger-zone small{color:#795c54;font-size:11px;line-height:1.35}
+#modal.project-create-dialog .project-danger-zone>.button{flex:none;min-height:32px;padding:6px 9px;font-size:11px}
+#modal.project-create-dialog .project-create-note{font-size:11px}
+@media(max-width:620px){#modal.project-create-dialog .dialog-body{padding:11px}#modal.project-create-dialog .project-create-basic{grid-template-columns:1fr}#modal.project-create-dialog .project-create-basic>h3,#modal.project-create-dialog .project-create-basic>.project-context-card,#modal.project-create-dialog .project-create-basic>.field:nth-child(3),#modal.project-create-dialog .project-create-basic>.field:nth-child(4),#modal.project-create-dialog .project-create-basic>.field:nth-child(5){grid-column:1;grid-row:auto}#modal.project-create-dialog .project-danger-zone{align-items:flex-start;flex-direction:column}#modal.project-create-dialog .project-danger-zone>.button{width:100%}}

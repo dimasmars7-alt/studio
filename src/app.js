@@ -15,7 +15,7 @@ import {organizationDefaultsForm,projectDefaultsForm,projectDefaults,readOrganiz
 import {errorMessage} from './error-messages.js';
 import {startImageOptimization,compressedImage} from './image-optimization.js';
 import {getErrorLog,clearErrorLog} from './error-log.js';
-const RELEASE_NOTICE_VERSION='2.0.17';
+const RELEASE_NOTICE_VERSION='2.0.18';
 const RELEASE_NOTICE_KEY='tarusov-planner-seen-release';
 const RELEASE_NOTICE_ITEMS=['Прогресс проекта теперь считается по завершённым работам.','Вкладка «Проекты» показывает работы и план съёмки выбранной работы; повторяющие и пустые блоки убраны.'];
 function seenReleaseVersion(){try{return localStorage.getItem(RELEASE_NOTICE_KEY)||''}catch{return ''}}
@@ -185,8 +185,8 @@ function entityForm(type,id=null,date=null){
     field('clientOrgId','Клиент / заказчик',clientValue,'text',clientOptions)+
     '</section>'+
     '<section class="project-create-section project-create-appearance"><h3><span>🎨</span> Оформление проекта</h3>'+projectCoverField(x)+f('emoji','Значок, если фото нет',x.emoji||'📁')+f('color','Цвет проекта',x.color||nextProjectColor(state.projects),'color')+'</section>'+
-    '<details class="project-create-advanced"><summary><span>⚙</span> Дополнительные настройки</summary><div>'+f('archived','Статус проекта',x.archived?'true':'false','text',[['false','Активный'],['true','В архиве']])+projectDefaultsForm(projectOrg,x)+'</div></details>'+
-    '<p class="project-create-note">После создания можно добавить работы и пригласить клиента.</p></div>';
+    '<details class="project-create-advanced"><summary><span>⚙</span> Дополнительные настройки</summary><div>'+f('archived','Статус проекта',x.archived?'true':'false','text',[['false','Активный'],['true','В архиве']])+projectDefaultsForm(projectOrg,x)+(id?'<div class="project-danger-zone"><div><strong>Опасная зона</strong><small>Удаление проекта и связанных данных необратимо.</small></div>'+b('delete','Удалить проект','data-type="projects" data-id="'+e(id)+'" aria-label="Удалить проект"','danger')+'</div>':'')+'</div></details>'+
+    '<p class="project-create-note">'+(id?'Работы и план съёмки доступны во вкладке «Проекты».':'После создания можно добавить работы и пригласить клиента.')+'</p></div>';
   }
  }
  else if(type==='tasks'){
@@ -244,7 +244,6 @@ function entityForm(type,id=null,date=null){
  if(type==='gear'){$('#modal')?.classList.add('gear-dialog');const submit=$('#modal button[type=submit]');if(submit)submit.textContent=id?'Сохранить изменения':'Добавить оборудование';}
  if(quickProject){$('#modal').classList.add('project-quick-create');$('#modal button[type=submit]').textContent='Создать проект и добавить работы';}
  if(type==='projects'){$('#modal').classList.add('project-create-dialog');$('#modal button[type=submit]').textContent=quickProject?'Создать проект и добавить работы':id?'Сохранить изменения':'Создать проект';}
- if(type==='projects'&&id){const footer=$('#modal footer');if(footer)footer.insertAdjacentHTML('afterbegin',b('delete','Удалить проект','data-type="projects" data-id="'+e(id)+'" aria-label="Удалить проект"','danger'));}
  if(type==='orgs'){const city=$('#modal [name=city]'),custom=$('#modal [data-org-city-custom]');city?.addEventListener('change',()=>{if(custom)custom.hidden=city.value!=='__other__';if(city.value==='__other__')$('#modal [name=cityCustom]')?.focus()})}
  if(type==='tasks'){const priority=$('#modal [name=priority]');if(priority)priority.addEventListener('change',()=>{priority.className='priority-select priority-'+priority.value})}
 }
@@ -541,7 +540,7 @@ async function init(){
  if('serviceWorker' in navigator){
   const hadController=Boolean(navigator.serviceWorker.controller);
   navigator.serviceWorker.addEventListener('controllerchange',()=>{if(hadController&&!showReleaseAtStartup)openUpdateReady()});
-  navigator.serviceWorker.register('./sw.js?v=20261222-projects-refresh1',{updateViaCache:'none'}).then(registration=>registration.update().catch(()=>{})).catch(()=>toast('Офлайн-кеш недоступен. Приложение продолжает работать онлайн.'));
+  navigator.serviceWorker.register('./sw.js?v=20261222-project-dialog-compact1',{updateViaCache:'none'}).then(registration=>registration.update().catch(()=>{})).catch(()=>toast('Офлайн-кеш недоступен. Приложение продолжает работать онлайн.'));
  }
  }catch(err){$('#app').innerHTML='<div class="boot"><h1>Не удалось открыть хранилище</h1><p>'+e(err.message)+'</p><p>Откройте приложение через локальный сервер в обычном окне браузера.</p><button onclick="location.reload()">Повторить</button></div>'}
 }
