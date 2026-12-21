@@ -15,13 +15,13 @@ import {organizationDefaultsForm,projectDefaultsForm,projectDefaults,readOrganiz
 import {errorMessage} from './error-messages.js';
 import {startImageOptimization,compressedImage} from './image-optimization.js';
 import {getErrorLog,clearErrorLog} from './error-log.js';
-const RELEASE_NOTICE_VERSION='2.0.1';
+const RELEASE_NOTICE_VERSION='2.0.2';
 const RELEASE_NOTICE_KEY='tarusov-planner-seen-release';
 const RELEASE_NOTICE_ITEMS=['Обзор аккаунта стал компактнее: убраны повторяющие вкладки карточки и лишний блок профиля.','Показатели и проверка рабочего плана занимают меньше места.','Последние проекты показывают фактическую дату изменения.'];
 function seenReleaseVersion(){try{return localStorage.getItem(RELEASE_NOTICE_KEY)||''}catch{return ''}}
 function openReleaseNotes(){
  const dialog=$('#modal');if(dialog?.open)return;
- openDialog('Что нового', '<p class="small-note">Версия '+e(RELEASE_NOTICE_VERSION)+'</p><ul class="release-note-list">'+RELEASE_NOTICE_ITEMS.map(item=>'<li>'+e(item)+'</li>').join('')+'</ul><p class="small-note">Это сообщение появится один раз для этой версии. Посмотреть изменения снова можно в «Настройки» → «Общие».</p>');
+ openDialog('Что нового', '<p class="small-note">Версия '+e(RELEASE_NOTICE_VERSION)+'</p><ul class="release-note-list">'+RELEASE_NOTICE_ITEMS.map(item=>'<li>'+e(item)+'</li>').join('')+'</ul><p class="small-note">Это сообщение появится один раз для этой версии. Посмотреть изменения снова можно в «Настройки» → «Общие».</p><div class="dialog-actions">'+b('release-accept','Хорошо','','primary')+'</div>');
  dialog.addEventListener('close',()=>{try{localStorage.setItem(RELEASE_NOTICE_KEY,RELEASE_NOTICE_VERSION)}catch{}},{once:true});
 }
 function openUpdateReady(){
@@ -388,6 +388,7 @@ document.addEventListener('click',async event=>{
  const {action,type,id,section,date,tab,filter,year}=btn.dataset;
  try{
  if(action==='release-notes'){openReleaseNotes();return}
+ if(action==='release-accept'){$('#modal').close();return}
  if(action==='release-reload'){location.reload();return}
  if(ui.allowedSections&&['add','edit','delete','archive','toggle-archive','profile','org-profile','org-catalog-add','org-catalog-edit','account-project-create','account-work-create','account-work-edit','account-work-plan-save','appearance','reset','repair'].includes(action)){toast('Изменения в организации выполняет её владелец');return}
  if(action.startsWith('cloud-')){await handleCloudAction(action,cloudAdapter,btn.dataset);return}
@@ -536,7 +537,7 @@ async function init(){
  if('serviceWorker' in navigator){
   const hadController=Boolean(navigator.serviceWorker.controller);
   navigator.serviceWorker.addEventListener('controllerchange',()=>{if(hadController&&!showReleaseAtStartup)openUpdateReady()});
-  navigator.serviceWorker.register('./sw.js?v=20261222-release-notes2',{updateViaCache:'none'}).then(registration=>registration.update().catch(()=>{})).catch(()=>toast('Офлайн-кеш недоступен. Приложение продолжает работать онлайн.'));
+  navigator.serviceWorker.register('./sw.js?v=20261222-release-notes3',{updateViaCache:'none'}).then(registration=>registration.update().catch(()=>{})).catch(()=>toast('Офлайн-кеш недоступен. Приложение продолжает работать онлайн.'));
  }
  }catch(err){$('#app').innerHTML='<div class="boot"><h1>Не удалось открыть хранилище</h1><p>'+e(err.message)+'</p><p>Откройте приложение через локальный сервер в обычном окне браузера.</p><button onclick="location.reload()">Повторить</button></div>'}
 }
