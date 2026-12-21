@@ -33,7 +33,9 @@ async function parse(response){
  let data=null;
  try{data=text?JSON.parse(text):null;}catch{data=text;}
  if(!response.ok){
-  const error=Error(errorMessage({status:response.status,code:data?.code||'',message:data?.message||data?.msg||data?.error_description||data?.error||''},'Ошибка облачного сервера.'));error.status=response.status;error.code=data?.code||'';throw error;
+  const serverMessage=data?.message||data?.msg||data?.error_description||data?.error||'';
+  const serverCode=data?.code||'';
+  const error=Error(errorMessage({status:response.status,code:serverCode,message:serverMessage},'Ошибка облачного сервера.'));error.status=response.status;error.code=serverCode;error.originalMessage=String(serverMessage);throw error;
  }
  return data;
 }

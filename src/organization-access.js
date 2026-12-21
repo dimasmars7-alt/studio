@@ -310,8 +310,8 @@ export async function handleOrganizationAccessAction(action,dataset={}){
    try{
     created=dataset.platformAdmin==='1'?await createOrganizationInvitationAsAdmin(dataset.orgId,data.email,jobTitle,access,recipientName,data.actingAs||null):await createOrganizationInvitation(dataset.orgId,data.email,jobTitle,access,recipientName);
    }catch(error){
-    if(error.message==='INVITATION_EXISTS')throw Error('Для этого email уже есть действующее приглашение. Отзовите его в списке, если нужно создать новую ссылку.');
-    if(error.message==='ALREADY_MEMBER')throw Error('У этого аккаунта уже есть доступ. Измените его в списке участников.');
+    if(error.originalMessage==='INVITATION_EXISTS'||error.message==='INVITATION_EXISTS')throw Error('Для этого email уже есть действующее приглашение. Отзовите его в списке, если нужно создать новую ссылку.');
+    if(error.originalMessage==='ALREADY_MEMBER'||error.message==='ALREADY_MEMBER')throw Error('У этого аккаунта уже есть доступ. Измените его в списке участников.');
     throw error;
    }
    const link=new URL('./invite.html?token='+encodeURIComponent(created.token),location.href).href;
