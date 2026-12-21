@@ -43,12 +43,14 @@
 #modal.project-create-dialog .project-create-section h3{margin-bottom:9px;font-size:16px}
 #modal.project-create-dialog .project-create-section h3>span{width:26px;height:26px;border-radius:8px;font-size:14px}
 #modal.project-create-dialog .project-create-basic{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px 12px}
-#modal.project-create-dialog .project-create-basic>h3,#modal.project-create-dialog .project-create-basic>.project-context-card,#modal.project-create-dialog .project-create-basic>.field:nth-child(4){grid-column:1/-1}
+#modal.project-create-dialog .project-create-basic>h3,#modal.project-create-dialog .project-create-basic>.project-context-card{grid-column:1/-1}
+#modal.project-create-dialog .project-create-basic>.field:nth-child(4){grid-column:2;grid-row:4}
 #modal.project-create-dialog .project-create-basic>.project-context-card{margin:0;padding:8px 11px}
 #modal.project-create-dialog .project-create-basic>.field:nth-child(3){grid-column:1;grid-row:3}
 #modal.project-create-dialog .project-create-basic>.field:nth-child(5){grid-column:2;grid-row:3}
-#modal.project-create-dialog .project-create-basic>.field:nth-child(4){grid-row:4}
+#modal.project-create-dialog .project-create-basic>.field:nth-child(6){grid-column:1;grid-row:4}
 #modal.project-create-dialog .project-create-basic>.field{margin:0}
+@media(max-width:680px){#modal.project-create-dialog .project-create-basic>.field:nth-child(3),#modal.project-create-dialog .project-create-basic>.field:nth-child(4),#modal.project-create-dialog .project-create-basic>.field:nth-child(5),#modal.project-create-dialog .project-create-basic>.field:nth-child(6){grid-column:1;grid-row:auto}}
 #modal.project-create-dialog .project-create-basic textarea{min-height:66px}
 #modal.project-create-dialog .project-create-appearance>.field{margin-bottom:6px}
 #modal.project-create-dialog .project-cover-field{gap:5px;margin-bottom:6px}
