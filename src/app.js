@@ -15,18 +15,19 @@ import {organizationDefaultsForm,projectDefaultsForm,projectDefaults,readOrganiz
 import {errorMessage} from './error-messages.js';
 import {startImageOptimization,compressedImage} from './image-optimization.js';
 import {getErrorLog,clearErrorLog} from './error-log.js';
-const RELEASE_NOTICE_VERSION='2.0.10';
+const RELEASE_NOTICE_VERSION='2.0.11';
 const RELEASE_NOTICE_KEY='tarusov-planner-seen-release';
-const RELEASE_NOTICE_ITEMS=['Обзор аккаунта стал компактнее: убраны повторяющие вкладки карточки и лишний блок профиля.','Показатели и проверка рабочего плана занимают меньше места.','Последние проекты показывают фактическую дату изменения.','Личный профиль теперь отделяет контактный email от адреса входа и данных организаций.','В личном профиле отмечен статус создателя и владельца Planner.','Сведения об аккаунте владельца перенесены в личный профиль.','Убрана повторная кнопка профиля владельца из верхней панели.','Центр управления перемещён в меню аккаунта.' ,'В организациях поправлены роли, переходы к проектам и дополнительные действия.','Окно добавления организации стало компактнее: логотип, контакты и правила согласования можно заполнить позже.','Участники доступа разделены на SMM, генерального директора, исполнителей и участников проекта; создатель автоматически отмечен владельцем с полным доступом. Клиенты и гости приглашаются отдельно.'];
+const RELEASE_NOTICE_ITEMS=['Окно обновления теперь показывает только изменения текущей версии.','Доступ разделён на SMM-команду, генерального директора, исполнителей и участников проекта; для каждой категории подставляются свои разделы.','Создатель и владелец отображается отдельно и автоматически получает полный доступ — приглашать себя не нужно.','Клиенты и гости приглашаются отдельно по ссылке и коду.'];
 function seenReleaseVersion(){try{return localStorage.getItem(RELEASE_NOTICE_KEY)||''}catch{return ''}}
+function releaseNotesMarkup(){return '<p class="small-note">Версия '+e(RELEASE_NOTICE_VERSION)+'</p><ul class="release-note-list">'+RELEASE_NOTICE_ITEMS.map(item=>'<li>'+e(item)+'</li>').join('')+'</ul>'}
 function openReleaseNotes(){
  const dialog=$('#modal');if(dialog?.open)return;
- openDialog('Что нового', '<p class="small-note">Версия '+e(RELEASE_NOTICE_VERSION)+'</p><ul class="release-note-list">'+RELEASE_NOTICE_ITEMS.map(item=>'<li>'+e(item)+'</li>').join('')+'</ul><p class="small-note">Это сообщение появится один раз для этой версии. Посмотреть изменения снова можно в «Настройки» → «Общие».</p><div class="dialog-actions">'+b('release-accept','Хорошо','','primary')+'</div>');
+ openDialog('Что нового', releaseNotesMarkup()+'<p class="small-note">Это список изменений только версии '+e(RELEASE_NOTICE_VERSION)+'. Посмотреть его снова можно в «Настройки» → «Общие».</p><div class="dialog-actions">'+b('release-accept','Хорошо','','primary')+'</div>');
  dialog.addEventListener('close',()=>{try{localStorage.setItem(RELEASE_NOTICE_KEY,RELEASE_NOTICE_VERSION)}catch{}},{once:true});
 }
 function openUpdateReady(){
  const dialog=$('#modal');if(dialog?.open)return;
- openDialog('Planner обновлён', '<p>Доступна новая версия приложения. Перезапустите Planner, чтобы загрузить её полностью.</p><div class="dialog-actions">'+b('release-reload','Перезапустить Planner','','primary')+'</div>');
+ openDialog('Обновление Planner готово', releaseNotesMarkup()+'<p class="small-note">Обновление загружено. Перезапустите Planner, чтобы открыть новую версию.</p><div class="dialog-actions">'+b('release-reload','Принять обновление и перезапустить','','primary')+'</div>');
 }
 let state,busy=false;
 startImageOptimization();
@@ -538,7 +539,7 @@ async function init(){
  if('serviceWorker' in navigator){
   const hadController=Boolean(navigator.serviceWorker.controller);
   navigator.serviceWorker.addEventListener('controllerchange',()=>{if(hadController&&!showReleaseAtStartup)openUpdateReady()});
-  navigator.serviceWorker.register('./sw.js?v=20261222-org-flow8',{updateViaCache:'none'}).then(registration=>registration.update().catch(()=>{})).catch(()=>toast('Офлайн-кеш недоступен. Приложение продолжает работать онлайн.'));
+  navigator.serviceWorker.register('./sw.js?v=20261222-current-release1',{updateViaCache:'none'}).then(registration=>registration.update().catch(()=>{})).catch(()=>toast('Офлайн-кеш недоступен. Приложение продолжает работать онлайн.'));
  }
  }catch(err){$('#app').innerHTML='<div class="boot"><h1>Не удалось открыть хранилище</h1><p>'+e(err.message)+'</p><p>Откройте приложение через локальный сервер в обычном окне браузера.</p><button onclick="location.reload()">Повторить</button></div>'}
 }
