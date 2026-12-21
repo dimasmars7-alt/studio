@@ -4,6 +4,8 @@ import {loadOrganizationAccessDirectory,createOrganizationInvitation,createOrgan
 
 const accessItems=[['projects','Проекты','Карточка выбранного проекта'],['shoots','Съёмки и расписание','Даты и ход съёмок проекта'],['content','Контент-план','Темы, сценарии и материалы проекта'],['publications','Публикации','Тексты и даты публикаций проекта'],['comments','Комментарии и согласование','Статус согласования и замечания по материалам']];
 const defaultAccess=()=>Object.fromEntries(accessItems.map(([key])=>[key,true]));
+const teamAccessPresets={smm:defaultAccess(),director:defaultAccess(),contractor:{projects:true,shoots:true,content:true,publications:false,comments:false},participant:{projects:true,shoots:false,content:false,publications:false,comments:true}};
+function applyTeamAccessPreset(type){const root=document.querySelector('#modal');const preset=teamAccessPresets[type]||teamAccessPresets.participant;root?.querySelectorAll('.org-access-choice input').forEach(input=>{input.checked=preset[input.name.replace('access_','')]===true;const label=input.closest('.org-access-choice')?.querySelector('.org-access-state');if(label)label.textContent=input.checked?'Включено':'Выключено'})}
 const roleLabel={owner:'Владелец',photographer:'Команда продакшена',director:'Представитель организации',observer:'Наблюдатель'};
 const formatDate=value=>value?new Date(value).toLocaleDateString('ru-RU',{day:'numeric',month:'long'}):'';
 const formatDateTime=value=>value?new Date(value).toLocaleString('ru-RU',{day:'numeric',month:'long',hour:'2-digit',minute:'2-digit'}):'';
@@ -68,7 +70,7 @@ export async function openOrganizationAccess(localId,organizationName){
  const cloud=cloudStatus();
  if(!cloud.signedIn){
   openDialog('Подключите облако · '+organizationName,
-   '<div class="org-access-callout"><strong>Организация пока сохранена только на этом устройстве</strong><p>Сначала войдите или создайте облачный аккаунт владельца, затем перенесите организацию в облако. После переноса здесь можно будет создавать ссылки клиентам. Клиенту для входа Google-аккаунт не понадобится.</p></div>'+
+   '<div class="org-access-callout"><strong>Организация пока сохранена только на этом устройстве</strong><p>Войдите в аккаунт создателя и один раз перенесите организацию в облако. Planner автоматически закрепит её за вашим аккаунтом как за владельцем с полным доступом — приглашать себя отдельно не нужно.</p></div>'+
    b('cloud-login','Войти в облачный аккаунт','','primary')+' '+b('cloud-register','Создать аккаунт владельца'),null,true);
   return;
  }
@@ -88,7 +90,7 @@ export async function openOrganizationAccess(localId,organizationName){
 function memberAccessMarkup(member,organizationId,localId,organizationName){
  const access=safeAccess(member.access),active=accessSummary(access),isOwner=member.role==='owner';
  const title=member.job_title||roleLabel[member.role]||member.role;
- const kind=title.startsWith('Сотрудник ·')?'Сотрудник':title.startsWith('Исполнитель ·')?'Исполнитель':isOwner?'Владелец':'Команда';
+ const kind=isOwner?'Создатель и владелец':title.startsWith('Сотрудник · SMM')?'SMM-команда':title.startsWith('Генеральный директор')?'Генеральный директор':title.startsWith('Исполнитель ·')?'Исполнитель':title.startsWith('Участник проекта ·')?'Участник проекта':title.startsWith('Сотрудник ·')?'SMM-команда':'Команда';
  return '<article class="org-access-member"><span class="org-access-avatar">'+e((member.email||'У').slice(0,1).toUpperCase())+'</span><div class="org-access-person"><strong>'+e(member.email||'Участник')+'</strong><small>'+e(title)+'</small><div class="org-access-tags"><span class="org-access-tag">'+e(kind)+'</span>'+(isOwner?'<span class="org-access-tag">Полный доступ</span>':active.map(label=>'<span class="org-access-tag">'+e(label)+'</span>').join('')||'<span class="org-access-tag muted">Нет доступных разделов</span>')+'</div></div>'+(member.role==='director'?'<div class="org-access-member-actions">'+b('org-member-edit','Настроить доступ','data-user-id="'+e(member.user_id)+'" data-job-title="'+e(member.job_title||'')+'" data-access="'+e(JSON.stringify(access))+'" data-org-id="'+e(organizationId)+'" data-local-id="'+e(localId)+'" data-organization-name="'+e(organizationName)+'"','subtle')+b('org-member-remove','Убрать доступ','data-user-id="'+e(member.user_id)+'" data-org-id="'+e(organizationId)+'" data-local-id="'+e(localId)+'" data-organization-name="'+e(organizationName)+'"','subtle')+'</div>':'')+'</article>';
 }
 
@@ -111,12 +113,14 @@ function auditMarkup(entry){
 }
 
 function showAccessDialog(localId,organizationName,organizationId,members,invites,audit=[],isPlatformAdmin=false){
+ const owner=members.find(member=>member.role==='owner');
+ const ownerSection='<section class="org-access-section org-access-owner-section"><header><div><h3>Создатель и владелец</h3><p>Владелец получает полный доступ автоматически. Приглашать его отдельно не нужно.</p></div></header>'+(owner?memberAccessMarkup(owner,organizationId,localId,organizationName):'<p class="org-access-empty">Владелец появится здесь после входа и синхронизации организации.</p>')+'</section>';
  const teamMembers=members.filter(member=>member.role!=='owner');
  const memberRows=teamMembers.map(member=>memberAccessMarkup(member,organizationId,localId,organizationName)).join('');
  const pending=invites.filter(invite=>invite.status==='pending').map(invite=>'<article class="org-access-invite"><div><strong>'+e(invite.recipient_name||invite.email)+'</strong><small>'+e(invite.email)+' · '+e(invite.job_title||'Команда организации')+' · доступных разделов: '+accessSummary(invite.access).length+' · действует до '+e(formatDate(invite.expires_at))+'</small></div><span class="org-access-pending">Ожидает принятия</span>'+b('org-invite-revoke','Отозвать','data-invite-id="'+e(invite.id)+'" data-local-id="'+e(localId)+'" data-organization-name="'+e(organizationName)+'"','subtle')+'</article>').join('');
   const auditRows=audit.map(auditMarkup).join('');
   const auditSection='<section class="org-access-section org-access-audit"><header><div><h3>Журнал изменений</h3><p>Последние действия с участниками и приглашениями</p></div></header>'+(auditRows||'<p class="org-access-empty">Изменений пока нет.</p>')+'</section>';
-  const html='<div class="org-access-layout"><div><div class="org-access-callout"><strong>Центральное управление доступом</strong><p>'+(isPlatformAdmin?'Вы вошли как главный администратор. Можно назначать доступы по всем организациям и создавать приглашения от имени директора.':'Клиенты и команда получают доступ разными способами. Права меняет владелец организации.')+'</p></div><section class="org-access-section org-access-client-panel"><header><div><h3>Клиенты</h3><p>Ссылка для входа в личный кабинет клиента: можно открыть выбранный проект или всю организацию, задать срок и права доступа.</p></div>'+b('org-invite-client-open','＋ Пригласить клиента',organizationData({orgId:organizationId,localId,organizationName}),'primary')+'</header></section><section class="org-access-section"><header><div><h3>Сотрудники и исполнители</h3><p>'+teamMembers.length+' '+(teamMembers.length===1?'участник команды':'участников команды')+' · приглашения по email действуют 7 дней</p></div>'+b('org-invite-new','＋ Пригласить в команду',organizationData({orgId:organizationId,localId,organizationName})+' data-platform-admin="'+(isPlatformAdmin?'1':'0')+'','primary')+'</header>'+(memberRows||empty('В команде пока никого нет','Пригласите сотрудника или исполнителя и отметьте нужные ему разделы.'))+(pending?'<div class="org-access-pending-list"><h4>Ожидают принятия</h4>'+pending+'</div>':'')+'</section>'+auditSection+'</div><aside class="org-access-right"><h3>Права команды</h3><ul>'+accessItems.map(([,label])=>'<li>'+e(label)+'</li>').join('')+'</ul><hr><p>Участник видит только эту организацию и отмеченные разделы.</p><p>Доступ можно изменить или отозвать в любой момент.</p></aside></div>';
+  const html='<div class="org-access-layout"><div><div class="org-access-callout"><strong>Центральное управление доступом</strong><p>'+(isPlatformAdmin?'Вы вошли как главный администратор. Можно назначать доступы по всем организациям и создавать приглашения от имени директора.':'Клиенты и команда получают доступ разными способами. Права меняет владелец организации.')+'</p></div><section class="org-access-section org-access-client-panel"><header><div><h3>Клиенты и гости</h3><p>Гостю выдаётся персональная ссылка и код. Выберите проект или всю организацию, срок и доступные разделы.</p></div>'+b('org-invite-client-open','＋ Пригласить клиента или гостя',organizationData({orgId:organizationId,localId,organizationName}),'primary')+'</header></section>'+ownerSection+'<section class="org-access-section"><header><div><h3>Команда и участники</h3><p>'+teamMembers.length+' '+(teamMembers.length===1?'участник':'участников')+' · SMM, генеральный директор, исполнители и люди, причастные к проекту</p></div>'+b('org-invite-new','＋ Добавить участника',organizationData({orgId:organizationId,localId,organizationName})+' data-platform-admin="'+(isPlatformAdmin?'1':'0')+'','primary')+'</header>'+(memberRows||empty('Команда пока не добавлена','Добавьте SMM, генерального директора, исполнителя или участника проекта.'))+(pending?'<div class="org-access-pending-list"><h4>Ожидают принятия</h4>'+pending+'</div>':'')+'</section>'+auditSection+'</div><aside class="org-access-right"><h3>Права команды</h3><ul>'+accessItems.map(([,label])=>'<li>'+e(label)+'</li>').join('')+'</ul><hr><p>Участник видит только эту организацию и отмеченные разделы.</p><p>Доступ можно изменить или отозвать в любой момент.</p></aside></div>';
  const data=organizationData({orgId:organizationId,localId,organizationName});
  openDialog('Участники и доступ · '+organizationName,
   html,null,true);
@@ -295,13 +299,13 @@ export async function handleOrganizationAccessAction(action,dataset={}){
   const directory=dataset.platformAdmin==='1'?await loadOrganizationAccessDirectory(dataset.orgId):null;
   const directors=(directory?.members||[]).filter(member=>member.role==='director');
   const actingField=dataset.platformAdmin==='1'?field('actingAs','Пригласить от имени директора','', 'select',[['','Без указания директора'],...directors.map(member=>[member.user_id,member.display_name||member.email||'Директор'])],false):'';
-  openDialog('Персональное приглашение в команду',field('recipientName','Имя получателя','','text',null,true)+field('email','Email для приглашения','','email',null,true)+field('memberType','Кого приглашаем','employee','select',[['employee','Сотрудника'],['contractor','Исполнителя']],true)+field('jobTitle','Должность или специализация','','text',null,true)+actingField+'<p class="small-note">Например: фотограф, видеограф, монтажёр, SMM-специалист, дизайнер или мастер.</p>'+accessForm(),async data=>{
+  openDialog('Пригласить участника организации',field('recipientName','Имя получателя','','text',null,true)+field('email','Email для приглашения','','email',null,true)+field('memberType','Категория','smm','select',[['smm','SMM-команда'],['director','Генеральный директор'],['contractor','Исполнитель'],['participant','Участник проекта']],true)+field('jobTitle','Должность или специализация','','text',null,false)+actingField+'<p class="small-note">Права подставляются по категории, но их можно изменить перед отправкой.</p>'+accessForm(teamAccessPresets.smm),async data=>{
    const access=readAccess(data);
    const recipientName=String(data.recipientName||'').trim();
    if(!recipientName)throw Error('Укажите имя получателя.');
    if(!accessSummary(access).length)throw Error('Включите хотя бы один раздел.');
-   const typeLabel=data.memberType==='contractor'?'Исполнитель':'Сотрудник';
-   const jobTitle=typeLabel+' · '+String(data.jobTitle||'').trim();
+   const categoryTitles={smm:'Сотрудник · SMM',director:'Генеральный директор',contractor:'Исполнитель',participant:'Участник проекта'};
+   const jobTitle=[categoryTitles[data.memberType]||categoryTitles.participant,String(data.jobTitle||'').trim()].filter(Boolean).join(' · ');
    let created;
    try{
     created=dataset.platformAdmin==='1'?await createOrganizationInvitationAsAdmin(dataset.orgId,data.email,jobTitle,access,recipientName,data.actingAs||null):await createOrganizationInvitation(dataset.orgId,data.email,jobTitle,access,recipientName);
@@ -314,6 +318,9 @@ export async function handleOrganizationAccessAction(action,dataset={}){
    setTimeout(()=>openInviteCreated(created,link,recipientName),0);
   });
   document.querySelector('#modal [type=submit]').textContent='Сформировать приглашение';
+  const categorySelect=document.querySelector('#modal [name=memberType]');
+  categorySelect?.addEventListener('change',()=>applyTeamAccessPreset(categorySelect.value));
+  applyTeamAccessPreset(categorySelect?.value||'smm');
   bindAccessToggleFeedback();
   return true;
  }
