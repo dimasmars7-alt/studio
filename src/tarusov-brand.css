@@ -639,3 +639,9 @@ dialog:not([open]){display:none!important}
 
 
 :where(button,a,input,select,textarea,summary,[tabindex]):focus-visible{outline:2px solid #d9b58c!important;outline-offset:3px;box-shadow:0 0 0 3px rgba(200,111,74,.16)!important}
+
+.password-field-wrap{display:flex;align-items:center;gap:8px;width:100%;min-width:0}
+.password-field-wrap input{flex:1;min-width:0}
+.password-field-wrap .password-toggle{flex:none;min-height:40px;padding:8px 12px;border:1px solid var(--line,#d9d4ca);border-radius:8px;background:var(--brand-white,#f4f1ea);color:var(--brand-graphite,#2b3035);font:inherit;font-size:13px;font-weight:650;cursor:pointer}
+.password-field-wrap .password-toggle:hover{border-color:var(--brand-terracotta,#c86f4a);color:var(--brand-terracotta,#c86f4a)}
+@media(max-width:520px){.password-field-wrap{gap:6px}.password-field-wrap .password-toggle{padding:8px 10px}}

@@ -15,9 +15,9 @@ import {organizationDefaultsForm,projectDefaultsForm,projectDefaults,readOrganiz
 import {errorMessage} from './error-messages.js';
 import {startImageOptimization,compressedImage} from './image-optimization.js';
 import {getErrorLog,clearErrorLog} from './error-log.js';
-const RELEASE_NOTICE_VERSION='2.0.13';
+const RELEASE_NOTICE_VERSION='2.0.14';
 const RELEASE_NOTICE_KEY='tarusov-planner-seen-release';
-const RELEASE_NOTICE_ITEMS=['Убраны фиолетовые акценты и старые цветовые остатки Studio из экранов, обводок и статусов Planner.','Цвета проектов и контент-плана приведены к тёплой палитре TARUSOV.'];
+const RELEASE_NOTICE_ITEMS=['В полях пароля появилась кнопка, чтобы показать или скрыть введённый пароль.'];
 function seenReleaseVersion(){try{return localStorage.getItem(RELEASE_NOTICE_KEY)||''}catch{return ''}}
 function releaseNotesMarkup(){return '<p class="small-note">Версия '+e(RELEASE_NOTICE_VERSION)+'</p><ul class="release-note-list">'+RELEASE_NOTICE_ITEMS.map(item=>'<li>'+e(item)+'</li>').join('')+'</ul>'}
 function openReleaseNotes(){
@@ -385,7 +385,9 @@ async function accountHistory(){
  openDialog('Вся история изменений','<p class="small-note">Все доступные изменения, сохранённые в облачном журнале организаций.</p><div class="account-history-list">'+(actionRows||'<div class="account-history-empty"><strong>История пока пуста</strong><small>Изменения появятся здесь после синхронизации, создания проектов и действий с доступами.</small></div>')+'</div>',null,true);
 }
 document.addEventListener('click',async event=>{
- const btn=event.target.closest('[data-action]');if(!btn||!state)return;
+ const btn=event.target.closest('[data-action]');if(!btn)return;
+ if(btn.dataset.action==='password-toggle'){const input=btn.closest('.password-field-wrap')?.querySelector('input');if(input){const visible=input.type==='password';input.type=visible?'text':'password';btn.textContent=visible?'Скрыть':'Показать';btn.setAttribute('aria-label',visible?'Скрыть пароль':'Показать пароль');btn.setAttribute('aria-pressed',String(visible));}return;}
+ if(!state)return;
  const {action,type,id,section,date,tab,filter,year}=btn.dataset;
  try{
  if(action==='release-notes'){openReleaseNotes();return}
@@ -539,7 +541,7 @@ async function init(){
  if('serviceWorker' in navigator){
   const hadController=Boolean(navigator.serviceWorker.controller);
   navigator.serviceWorker.addEventListener('controllerchange',()=>{if(hadController&&!showReleaseAtStartup)openUpdateReady()});
-  navigator.serviceWorker.register('./sw.js?v=20261222-russian-errors1',{updateViaCache:'none'}).then(registration=>registration.update().catch(()=>{})).catch(()=>toast('Офлайн-кеш недоступен. Приложение продолжает работать онлайн.'));
+  navigator.serviceWorker.register('./sw.js?v=20261222-password-toggle1',{updateViaCache:'none'}).then(registration=>registration.update().catch(()=>{})).catch(()=>toast('Офлайн-кеш недоступен. Приложение продолжает работать онлайн.'));
  }
  }catch(err){$('#app').innerHTML='<div class="boot"><h1>Не удалось открыть хранилище</h1><p>'+e(err.message)+'</p><p>Откройте приложение через локальный сервер в обычном окне браузера.</p><button onclick="location.reload()">Повторить</button></div>'}
 }
