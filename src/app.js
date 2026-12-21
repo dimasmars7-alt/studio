@@ -386,7 +386,9 @@ async function accountHistory(){
 document.addEventListener('click',async event=>{
  const btn=event.target.closest('[data-action]');if(!btn||!state)return;
  const {action,type,id,section,date,tab,filter,year}=btn.dataset;
- try{\n if(action==='release-notes'){openReleaseNotes();return}\n if(action==='release-reload'){location.reload();return}
+ try{
+ if(action==='release-notes'){openReleaseNotes();return}
+ if(action==='release-reload'){location.reload();return}
  if(ui.allowedSections&&['add','edit','delete','archive','toggle-archive','profile','org-profile','org-catalog-add','org-catalog-edit','account-project-create','account-work-create','account-work-edit','account-work-plan-save','appearance','reset','repair'].includes(action)){toast('Изменения в организации выполняет её владелец');return}
  if(action.startsWith('cloud-')){await handleCloudAction(action,cloudAdapter,btn.dataset);return}
  if(action==='org-access'){await openOrganizationAccess(btn.dataset.localId,btn.dataset.organizationName);return}
