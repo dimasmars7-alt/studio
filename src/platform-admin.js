@@ -18,7 +18,8 @@ const statuses = {
 const sections = {
  projects:'Проекты',shoots:'Съёмки',content:'Контент',publications:'Публикации',comments:'Комментарии'
 };
-const previewRows = {};\r\nlet view = 'organizations';
+const previewRows = {};
+let view = 'organizations';
 let organization = null;
 let offset = 0;
 let request = 0;
