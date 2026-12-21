@@ -15,9 +15,9 @@ import {organizationDefaultsForm,projectDefaultsForm,projectDefaults,readOrganiz
 import {errorMessage} from './error-messages.js';
 import {startImageOptimization,compressedImage} from './image-optimization.js';
 import {getErrorLog,clearErrorLog} from './error-log.js';
-const RELEASE_NOTICE_VERSION='2.0.2';
+const RELEASE_NOTICE_VERSION='2.0.3';
 const RELEASE_NOTICE_KEY='tarusov-planner-seen-release';
-const RELEASE_NOTICE_ITEMS=['Обзор аккаунта стал компактнее: убраны повторяющие вкладки карточки и лишний блок профиля.','Показатели и проверка рабочего плана занимают меньше места.','Последние проекты показывают фактическую дату изменения.'];
+const RELEASE_NOTICE_ITEMS=['Обзор аккаунта стал компактнее: убраны повторяющие вкладки карточки и лишний блок профиля.','Показатели и проверка рабочего плана занимают меньше места.','Последние проекты показывают фактическую дату изменения.','Личный профиль теперь отделяет контактный email от адреса входа и данных организаций.'];
 function seenReleaseVersion(){try{return localStorage.getItem(RELEASE_NOTICE_KEY)||''}catch{return ''}}
 function openReleaseNotes(){
  const dialog=$('#modal');if(dialog?.open)return;
@@ -467,7 +467,7 @@ document.addEventListener('click',async event=>{
  else if(action==='toggle-archive'){ui.archive=!ui.archive;ui.projId='';render()}
  else if(action==='archive'){const next=structuredClone(state);next.projects.find(x=>x.id===id).archived=!ui.archive;await commit(next,'Проект перемещён');ui.projId='';render()}
  else if(action==='appearance')appearance();
- else if(action==='profile')openDialog('Личный профиль',field('name','Имя и фамилия',state.profile.name==='Тарусов'?'Дмитрий Тарусов':state.profile.name||'Дмитрий Тарусов','text',null,true)+'<p class="small-note profile-field-note">Это имя будет отображаться в вашем аккаунте.</p>'+field('email','Email',state.profile.email,'email')+'<p class="small-note profile-field-note">Используется для входа и уведомлений. Можно добавить позже.</p>'+field('phone','Телефон · необязательно',state.profile.phone||'','tel'),async data=>{const next=structuredClone(state);next.profile={...state.profile,...data,name:data.name.trim()};await commit(next,'Личный профиль сохранён')});
+ else if(action==='profile')openDialog('Личный профиль',field('name','Имя и фамилия',state.profile.name==='Тарусов'?'Дмитрий Тарусов':state.profile.name||'Дмитрий Тарусов','text',null,true)+'<p class="small-note profile-field-note">Это имя будет отображаться в вашем аккаунте.</p>'+field('email','Контактный email',state.profile.email,'email')+'<p class="small-note profile-field-note">Адрес для связи в профиле. Email для входа в облако указан во вкладке «Безопасность и вход».</p>'+field('phone','Телефон · необязательно',state.profile.phone||'','tel'),async data=>{const next=structuredClone(state);next.profile={...state.profile,...data,name:data.name.trim()};await commit(next,'Личный профиль сохранён')});
  else if(action==='org-profile')organizationProfile(id);
  else if(action==='org-catalog')organizationCatalog(id||ui.orgId);
  else if(action==='org-catalog-add')organizationCatalogEdit(btn.dataset.orgId);
@@ -537,7 +537,7 @@ async function init(){
  if('serviceWorker' in navigator){
   const hadController=Boolean(navigator.serviceWorker.controller);
   navigator.serviceWorker.addEventListener('controllerchange',()=>{if(hadController&&!showReleaseAtStartup)openUpdateReady()});
-  navigator.serviceWorker.register('./sw.js?v=20261222-release-notes3',{updateViaCache:'none'}).then(registration=>registration.update().catch(()=>{})).catch(()=>toast('Офлайн-кеш недоступен. Приложение продолжает работать онлайн.'));
+  navigator.serviceWorker.register('./sw.js?v=20261222-profile3',{updateViaCache:'none'}).then(registration=>registration.update().catch(()=>{})).catch(()=>toast('Офлайн-кеш недоступен. Приложение продолжает работать онлайн.'));
  }
  }catch(err){$('#app').innerHTML='<div class="boot"><h1>Не удалось открыть хранилище</h1><p>'+e(err.message)+'</p><p>Откройте приложение через локальный сервер в обычном окне браузера.</p><button onclick="location.reload()">Повторить</button></div>'}
 }

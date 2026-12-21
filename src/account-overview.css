@@ -35,7 +35,7 @@ dialog.wide:has(.account-history-list){width:min(760px,calc(100vw - 32px));borde
 .account-guide-card h3{margin:1px 0 5px;color:#252321;font-size:14px}
 .account-guide-card p{margin:0;color:#75665f;font-size:12px;line-height:1.45}
 .account-guide-card .button{grid-column:2;justify-self:start;margin-top:3px;min-height:34px;padding:6px 0;color:#b9603d}
-.account-profile-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:0}
+ .account-profile-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:0}
 .account-profile-grid>div{padding:13px 15px;border:1px solid #eadfd6;border-radius:11px;background:#fffdf9;min-width:0}
 .account-profile-grid dt{margin-bottom:5px;color:#75665f;font-size:12px}
 .account-profile-grid dd{margin:0;color:#252321;font-size:15px;font-weight:650;overflow-wrap:anywhere}
@@ -47,3 +47,4 @@ dialog.wide:has(.account-history-list){width:min(760px,calc(100vw - 32px));borde
 @media(max-width:680px){.account-guide-grid{grid-template-columns:1fr}.account-profile-grid{grid-template-columns:1fr}.account-zero-block{min-height:0}.account-security-status{align-items:flex-start}}
 
 .account-page:has(.account-zero-block)>.account-tabs{padding:5px;margin-bottom:10px;border-radius:14px}.account-focus-panel{margin-bottom:10px;padding:12px 14px}.account-focus-panel .account-attention-title{margin-bottom:8px}.account-focus-clear{display:flex;align-items:center;gap:9px;margin:0 0 10px;padding:11px 14px;border:1px solid #d5e6db;border-radius:12px;background:#f4faf6;color:#356d53;font-size:13px;font-weight:650}.account-focus-clear>span{display:grid;place-items:center;width:22px;height:22px;border-radius:50%;background:#dfefe5;font-size:12px}
+.compact-account:has(.account-profile-panel)>.account-heading{min-height:108px;padding:18px 24px}.compact-account:has(.account-profile-panel)>.account-heading h1{font-size:clamp(30px,3vw,40px)}.account-profile-panel{padding:16px 18px}.account-profile-panel .account-panel-header{margin-bottom:10px}.account-profile-grid{gap:8px}.account-profile-grid>div{padding:11px 13px}@media(max-width:980px){.compact-account:has(.account-profile-panel)>.account-heading{min-height:0;padding:16px 20px}.account-profile-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}@media(max-width:680px){.account-profile-grid{grid-template-columns:1fr}}
