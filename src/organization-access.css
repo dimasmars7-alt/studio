@@ -28,3 +28,10 @@
 
 #modal .org-access-owner-section{border-color:#e4b996;background:linear-gradient(110deg,#fff8ef,#fffdf9)}
 #modal .org-access-owner-section .org-access-tag:first-child{background:#f0dfd1;color:#884d31}
+
+/* Компактные действия карточки организации */
+#app .account-org-card .account-entity-actions{gap:5px}
+#app .account-org-card .account-entity-actions button{min-height:32px;padding:6px 9px;border-radius:8px;font-size:11px}
+#app .account-org-actions-menu>summary{width:32px;min-width:32px;height:32px;min-height:32px;padding:0;border-radius:8px;font-size:18px}
+#app .account-org-actions-menu>summary::after{content:none!important;display:none!important}
+#app .account-org-actions-menu[open]>summary{background:#fff}
