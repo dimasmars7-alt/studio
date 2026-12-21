@@ -58,12 +58,6 @@ dialog.wide:has(.account-history-list){width:min(760px,calc(100vw - 32px));borde
 .account-project-progress>small{color:#81766f;font-size:11px}
 .account-projects-panel>.account-panel-header .subtitle{max-width:760px}
 .account-project-tile-copy small{white-space:normal;line-height:1.35}
-.account-project-tile-menu{position:relative;flex:none}
-.account-project-tile-menu>summary{display:grid;place-items:center;width:34px;height:34px;margin:0 10px 10px auto;padding:0;border:1px solid #e3d6c9;border-radius:9px;background:#fff;color:#5d5a56;cursor:pointer;list-style:none;font-size:19px;line-height:1}
-.account-project-tile-menu>summary::-webkit-details-marker{display:none}
-.account-project-tile-menu>summary::after{content:none!important;display:none!important}
-.account-project-tile-menu>div{position:absolute;right:8px;top:calc(100% - 5px);z-index:5;display:grid;gap:4px;min-width:145px;padding:7px;border:1px solid #e3d6c9;border-radius:10px;background:#fff;box-shadow:0 12px 30px rgba(45,34,25,.15)}
-.account-project-tile-menu .button{min-height:32px;padding:6px 9px;border-radius:7px;font-size:12px}
 .account-project-workspace{min-width:0;padding-top:4px;border-top:1px solid #eadfd6}
 .account-work-layout{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(250px,.9fr);gap:12px;align-items:start}
 .account-work-list,.account-work-plan-panel{min-width:0;padding:13px;border:1px solid #e3d6c9;border-radius:12px;background:#fffaf5}
@@ -93,3 +87,10 @@ dialog.wide:has(.account-history-list){width:min(760px,calc(100vw - 32px));borde
 .account-work-plan-empty{padding:18px 12px;border:1px dashed #d9c8b9;border-radius:10px;color:#75665f;font-size:12px;line-height:1.45}
 @media(max-width:1100px){.account-work-layout{grid-template-columns:1fr}}
 @media(max-width:620px){.account-project-detail{gap:13px}.account-project-detail-actions{width:100%}.account-project-detail-actions .button{flex:1;min-width:0;padding:7px 9px;font-size:11px}.account-project-facts>div{padding:9px}.account-work-list,.account-work-plan-panel{padding:11px}.account-work-list-head{align-items:flex-start}.account-work-list-head .button{white-space:nowrap}.account-work-phases{gap:5px}}
+
+.account-project-tile{position:relative}
+.account-project-tile-hit{padding-right:52px}
+.account-project-tile-delete{position:absolute;top:9px;right:9px;z-index:2;display:grid;place-items:center;width:32px;height:32px;min-height:32px;padding:0;border:1px solid #e8c3b9;border-radius:9px;background:#fff3ef;color:#ad5542}
+.account-project-tile-delete:hover{border-color:#ad5542;background:#ad5542;color:#fff}
+.account-project-tile-delete .ui-icon{width:16px;height:16px}
+@media(max-width:620px){.account-project-tile-delete{top:7px;right:7px;width:30px;height:30px;min-height:30px}.account-project-tile-hit{padding-right:44px}}
