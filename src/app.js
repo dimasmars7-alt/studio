@@ -4,7 +4,7 @@ import {validDate,plannerState} from './planner-model.js?v=20261129-catalog1';
 import {openStore,persist,backupState,onStoreUpdate} from './storage.js?v=20261130-orgflow1';
 import {markLocalSaved} from './storage-status.js';
 import {escape as e,field,timeField,openDialog,toast,safeUrl,button as b,empty} from './ui.js?v=20261127-time4';
-import * as views from './views.js?v=20261222-owner4';
+import * as views from './views.js?v=20261222-owner5';
 import {icon} from './icons.js?v=20261012-cloud1';
 import {templates} from './planning.js?v=20261127-time2';
 import {cloudInitialize,queueCloudSync,hydrateCloudImages,resolveCloudMediaUrl,cloudStatus,restoreCloudState,hydrateCloudFirst,saveOrganizationPortalSettings,loadControlOverviewData,loadOrganizationActivity,cloudOrganizationIdFor} from './cloud-sync.js?v=20261207-empty-sync4';
@@ -15,9 +15,9 @@ import {organizationDefaultsForm,projectDefaultsForm,projectDefaults,readOrganiz
 import {errorMessage} from './error-messages.js';
 import {startImageOptimization,compressedImage} from './image-optimization.js';
 import {getErrorLog,clearErrorLog} from './error-log.js';
-const RELEASE_NOTICE_VERSION='2.0.4';
+const RELEASE_NOTICE_VERSION='2.0.5';
 const RELEASE_NOTICE_KEY='tarusov-planner-seen-release';
-const RELEASE_NOTICE_ITEMS=['Обзор аккаунта стал компактнее: убраны повторяющие вкладки карточки и лишний блок профиля.','Показатели и проверка рабочего плана занимают меньше места.','Последние проекты показывают фактическую дату изменения.','Личный профиль теперь отделяет контактный email от адреса входа и данных организаций.','В личном профиле отмечен статус создателя и владельца Planner.'];
+const RELEASE_NOTICE_ITEMS=['Обзор аккаунта стал компактнее: убраны повторяющие вкладки карточки и лишний блок профиля.','Показатели и проверка рабочего плана занимают меньше места.','Последние проекты показывают фактическую дату изменения.','Личный профиль теперь отделяет контактный email от адреса входа и данных организаций.','В личном профиле отмечен статус создателя и владельца Planner.','Сведения об аккаунте владельца перенесены в личный профиль.'];
 function seenReleaseVersion(){try{return localStorage.getItem(RELEASE_NOTICE_KEY)||''}catch{return ''}}
 function openReleaseNotes(){
  const dialog=$('#modal');if(dialog?.open)return;
@@ -388,6 +388,7 @@ document.addEventListener('click',async event=>{
  const {action,type,id,section,date,tab,filter,year}=btn.dataset;
  try{
  if(action==='release-notes'){openReleaseNotes();return}
+ if(action==='owner-profile'){ui.section='account';ui.accountTab='profile';ui.query='';location.hash='account';render();return}
  if(action==='release-accept'){$('#modal').close();return}
  if(action==='release-reload'){location.reload();return}
  if(ui.allowedSections&&['add','edit','delete','archive','toggle-archive','profile','org-profile','org-catalog-add','org-catalog-edit','account-project-create','account-work-create','account-work-edit','account-work-plan-save','appearance','reset','repair'].includes(action)){toast('Изменения в организации выполняет её владелец');return}
@@ -537,7 +538,7 @@ async function init(){
  if('serviceWorker' in navigator){
   const hadController=Boolean(navigator.serviceWorker.controller);
   navigator.serviceWorker.addEventListener('controllerchange',()=>{if(hadController&&!showReleaseAtStartup)openUpdateReady()});
-  navigator.serviceWorker.register('./sw.js?v=20261222-owner4',{updateViaCache:'none'}).then(registration=>registration.update().catch(()=>{})).catch(()=>toast('Офлайн-кеш недоступен. Приложение продолжает работать онлайн.'));
+  navigator.serviceWorker.register('./sw.js?v=20261222-owner5',{updateViaCache:'none'}).then(registration=>registration.update().catch(()=>{})).catch(()=>toast('Офлайн-кеш недоступен. Приложение продолжает работать онлайн.'));
  }
  }catch(err){$('#app').innerHTML='<div class="boot"><h1>Не удалось открыть хранилище</h1><p>'+e(err.message)+'</p><p>Откройте приложение через локальный сервер в обычном окне браузера.</p><button onclick="location.reload()">Повторить</button></div>'}
 }
