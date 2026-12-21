@@ -1,4 +1,4 @@
-import {nextProjectColor,validColor} from './project-colors.js?v=20261012-cloud1';
+import {nextProjectColor,validColor,brandColor} from './project-colors.js?v=20261012-cloud1';
 import {defaults,uid,dateKey,normalize,removeEntity,diagnose,repair} from './model.js?v=20261130-settings1';
 import {validDate,plannerState} from './planner-model.js?v=20261129-catalog1';
 import {openStore,persist,backupState,onStoreUpdate} from './storage.js?v=20261130-orgflow1';
@@ -15,9 +15,9 @@ import {organizationDefaultsForm,projectDefaultsForm,projectDefaults,readOrganiz
 import {errorMessage} from './error-messages.js';
 import {startImageOptimization,compressedImage} from './image-optimization.js';
 import {getErrorLog,clearErrorLog} from './error-log.js';
-const RELEASE_NOTICE_VERSION='2.0.12';
+const RELEASE_NOTICE_VERSION='2.0.13';
 const RELEASE_NOTICE_KEY='tarusov-planner-seen-release';
-const RELEASE_NOTICE_ITEMS=['Ошибки входа и облачной синхронизации отображаются понятным русским текстом.','Сводка обновления показывает изменения только текущей версии Planner.'];
+const RELEASE_NOTICE_ITEMS=['Убраны фиолетовые акценты и старые цветовые остатки Studio из экранов, обводок и статусов Planner.','Цвета проектов и контент-плана приведены к тёплой палитре TARUSOV.'];
 function seenReleaseVersion(){try{return localStorage.getItem(RELEASE_NOTICE_KEY)||''}catch{return ''}}
 function releaseNotesMarkup(){return '<p class="small-note">Версия '+e(RELEASE_NOTICE_VERSION)+'</p><ul class="release-note-list">'+RELEASE_NOTICE_ITEMS.map(item=>'<li>'+e(item)+'</li>').join('')+'</ul>'}
 function openReleaseNotes(){
@@ -48,7 +48,7 @@ function applyAppearance(){
  document.documentElement.dataset.logoSize=state.settings.logoSize||'large';
  document.documentElement.dataset.density=state.settings.density||'comfortable';
  document.documentElement.dataset.contrast=state.settings.contrast||'standard';
- const rawAccent=String(state.settings.accent||'').toLowerCase(),safeAccent=['#28745b','#7561df','#7054d8','#7055e8','#6237f4'].includes(rawAccent)?'#c86f4a':(rawAccent||'#c86f4a');
+ const rawAccent=String(state.settings.accent||'').toLowerCase(),safeAccent=rawAccent==='#28745b'?'#c86f4a':brandColor(rawAccent,'#c86f4a');
  for(const [key,value] of Object.entries({'--accent':safeAccent,'--font':state.settings.fontSize+'px','--sidebar':state.settings.navWidth+'px'}))document.documentElement.style.setProperty(key,value);
 }
 function render(){
@@ -110,7 +110,7 @@ function navigate(section){
 }
 const directoryTypes=['rubrics','socials','statuses','gearCats','portCats'];
 const choices=(key)=>[['','Не выбрано'],...state[key].filter(x=>!x.hidden).map(x=>[x.id,(x.emoji||'')+' '+x.name])];
-function directoryStyle(name){const value=String(name||'').toLowerCase();if(value.includes('instagram'))return {emoji:'📸',color:'#b15c84'};if(value.includes('youtube'))return {emoji:'▶️',color:'#d64d4d'};if(value.includes('telegram'))return {emoji:'✈️',color:'#3c9acb'};if(value.includes('вконтакте')||value==='vk')return {emoji:'💬',color:'#5878b8'};if(value.includes('новост'))return {emoji:'📰',color:'#28745b'};if(value.includes('чернов'))return {emoji:'📝',color:'#9b9b93'};if(value.includes('опублик')||value.includes('готов'))return {emoji:'✅',color:'#28745b'};if(value.includes('камер'))return {emoji:'📷',color:'#28745b'};if(value.includes('объектив'))return {emoji:'🔭',color:'#7561df'};if(value.includes('свет'))return {emoji:'💡',color:'#c58a39'};if(value.includes('свадеб'))return {emoji:'💒',color:'#b15c84'};if(value.includes('видео'))return {emoji:'🎬',color:'#7561df'};return {emoji:'🏷️',color:'#28745b'}}
+function directoryStyle(name){const value=String(name||'').toLowerCase();if(value.includes('instagram'))return {emoji:'📸',color:'#b15c84'};if(value.includes('youtube'))return {emoji:'▶️',color:'#d64d4d'};if(value.includes('telegram'))return {emoji:'✈️',color:'#3c9acb'};if(value.includes('вконтакте')||value==='vk')return {emoji:'💬',color:'#5878b8'};if(value.includes('новост'))return {emoji:'📰',color:'#28745b'};if(value.includes('чернов'))return {emoji:'📝',color:'#9b9b93'};if(value.includes('опублик')||value.includes('готов'))return {emoji:'✅',color:'#28745b'};if(value.includes('камер'))return {emoji:'📷',color:'#28745b'};if(value.includes('объектив'))return {emoji:'🔭',color:'#c86f4a'};if(value.includes('свет'))return {emoji:'💡',color:'#c58a39'};if(value.includes('свадеб'))return {emoji:'💒',color:'#b15c84'};if(value.includes('видео'))return {emoji:'🎬',color:'#c86f4a'};return {emoji:'🏷️',color:'#28745b'}}
 function projectPicker(value=''){
  const projects=state.projects.filter(x=>!x.archived),selected=projects.find(x=>x.id===value),label=selected?.name||'Не выбран',meta=selected?(state.orgs.find(o=>o.id===selected.orgId)?.name||'Активный проект'):'Выберите проект';
  const rows=projects.length?projects.map(p=>'<button type="button" class="project-picker-option" data-action="project-option" data-id="'+e(p.id)+'" data-project-option="'+e((p.name+' '+(state.orgs.find(o=>o.id===p.orgId)?.name||'')).toLowerCase())+'"><i style="background:'+(validColor(p.color)?p.color:'#c86f4a')+'"></i><span><strong>'+e(p.name)+'</strong><small>'+e(state.orgs.find(o=>o.id===p.orgId)?.name||'Активный проект')+'</small></span>'+(p.id===value?'<b aria-label="Выбран">✓</b>':'')+'</button>').join(''):'<p class="project-picker-empty">Активных проектов пока нет.</p>';
