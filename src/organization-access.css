@@ -67,3 +67,35 @@
 #modal.project-create-dialog .project-danger-zone>.button{flex:none;min-height:32px;padding:6px 9px;font-size:11px}
 #modal.project-create-dialog .project-create-note{font-size:11px}
 @media(max-width:620px){#modal.project-create-dialog .dialog-body{padding:11px}#modal.project-create-dialog .project-create-basic{grid-template-columns:1fr}#modal.project-create-dialog .project-create-basic>h3,#modal.project-create-dialog .project-create-basic>.project-context-card,#modal.project-create-dialog .project-create-basic>.field:nth-child(3),#modal.project-create-dialog .project-create-basic>.field:nth-child(4),#modal.project-create-dialog .project-create-basic>.field:nth-child(5){grid-column:1;grid-row:auto}#modal.project-create-dialog .project-danger-zone{align-items:flex-start;flex-direction:column}#modal.project-create-dialog .project-danger-zone>.button{width:100%}}
+
+/* Project settings: compact layout */
+#modal.project-create-dialog{width:min(720px,calc(100vw - 28px));}
+#modal.project-create-dialog .project-create-form{gap:9px}
+#modal.project-create-dialog .project-create-section{padding:12px;border-radius:12px}
+#modal.project-create-dialog .project-create-section h3{margin-bottom:9px;font-size:16px}
+#modal.project-create-dialog .project-create-section h3>span{width:26px;height:26px}
+#modal.project-create-dialog .project-context-card{margin-bottom:9px;padding:8px 10px}
+#modal.project-create-dialog .project-create-basic>.field{margin-bottom:7px}
+#modal.project-create-dialog .project-create-basic textarea{min-height:54px}
+#modal.project-create-dialog .project-create-appearance{padding:0;overflow:hidden}
+#modal.project-create-dialog .project-create-appearance>summary{display:flex;align-items:center;gap:9px;min-height:46px;padding:8px 12px;cursor:pointer;list-style:none}
+#modal.project-create-dialog .project-create-appearance>summary::-webkit-details-marker{display:none}
+#modal.project-create-dialog .project-create-appearance>summary:after{content:'⌄';margin-left:auto;color:#a85e40;font-size:19px}
+#modal.project-create-dialog .project-create-appearance[open]>summary:after{content:'⌃'}
+#modal.project-create-dialog .project-create-appearance>summary>span{display:grid;place-items:center;width:26px;height:26px;border-radius:8px;background:#f0dfd1;color:#a85e40}
+#modal.project-create-dialog .project-create-appearance>summary>strong{font-size:14px;color:#332b26}
+#modal.project-create-dialog .project-create-appearance>summary>small{margin-left:4px;color:#786c63;font-size:12px}
+#modal.project-create-dialog .project-appearance-fields{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(160px,.75fr);gap:8px 12px;padding:0 12px 12px;border-top:1px solid #e8dcd1}
+#modal.project-create-dialog .project-cover-field{grid-row:span 2;display:grid;grid-template-columns:1fr;gap:5px;margin:9px 0 0}
+#modal.project-create-dialog .project-cover-preview,#modal.project-create-dialog .project-cover-preview img{height:58px;min-height:58px;max-height:58px}
+#modal.project-create-dialog .project-cover-preview{border-radius:8px}
+#modal.project-create-dialog .project-cover-actions{align-items:center;gap:8px;margin-top:0}
+#modal.project-create-dialog .project-cover-field>.small-note{margin:0;font-size:10px;line-height:1.3}
+#modal.project-create-dialog .project-appearance-fields>.field{margin:9px 0 0}
+#modal.project-create-dialog .project-appearance-fields>.field>input:not([type=color]){min-height:38px;padding:7px 10px}
+#modal.project-create-dialog .project-create-appearance .toolbar{gap:5px;margin:0 0 3px}
+#modal.project-create-dialog .project-create-appearance .toolbar button{width:34px;height:32px;min-height:32px;padding:4px;border-radius:8px;font-size:17px}
+#modal.project-create-dialog .project-create-appearance input[type=color]{height:38px}
+#modal.project-create-dialog .project-create-advanced>summary{padding:9px 12px}
+#modal.project-create-dialog footer{padding-top:10px;padding-bottom:10px}
+@media(max-width:620px){#modal.project-create-dialog .project-appearance-fields{grid-template-columns:1fr}#modal.project-create-dialog .project-cover-field{grid-row:auto}#modal.project-create-dialog .project-create-basic>.field:nth-child(6){grid-column:1;grid-row:auto}#modal.project-create-dialog .project-create-appearance>summary>small{margin-left:auto}}
