@@ -5,7 +5,7 @@
 ## Утверждённая система
 
 - Единая визуальная база: `src/styles.css` + актуальные feature-слои и `src/tarusov-brand.css`.
-- Рабочая оболочка аккаунта: `src/studio-design.css`, `src/workspace-unified.css` и точечные account/settings-слои.
+- Рабочая оболочка аккаунта: `src/planner-design.css`, `src/workspace-unified.css` и точечные account/settings-слои.
 - Контент-план: `planner.html` с `src/planner.css`, topic/editor/reference слоями и `src/workspace-shell.js`.
 - PWA-вход: `index.html`, `planner.html`, `client-access.html`, `invite.html`, `public.html`, `admin.html`.
 

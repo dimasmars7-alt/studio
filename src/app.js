@@ -328,7 +328,7 @@ function appearance(){
 }
 async function exportBackup(){
  const json=JSON.stringify({version:2,exportedAt:new Date().toISOString(),data:state},null,2);
- download(new Blob([json],{type:'application/json'}),'studio-backup-'+dateKey()+'.json');toast('Резервная копия скачана');
+ download(new Blob([json],{type:'application/json'}),'tarusov-planner-backup-'+dateKey()+'.json');toast('Резервная копия скачана');
 }
 function download(blob,name){
  const url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(url),10000);
@@ -347,7 +347,7 @@ async function viewFile(id){
 }
 let chat=[];
 function assistant(){
- openDialog('Помощник студии','<div class="notice">Локальный помощник по командам. Например: «раздел календарь», «тёмная тема», «цвет #28745b», «проверить», «экспорт».</div><div class="assistant-log" id="assistant-log">'+chat.map(m=>'<div class="message '+(m.user?'user-message':'')+'">'+e(m.text)+'</div>').join('')+'</div>'+field('command','Ваша команда','','text',null,true),async data=>{
+ openDialog('Помощник планера','<div class="notice">Локальный помощник по командам. Например: «раздел календарь», «тёмная тема», «цвет #28745b», «проверить», «экспорт».</div><div class="assistant-log" id="assistant-log">'+chat.map(m=>'<div class="message '+(m.user?'user-message':'')+'">'+e(m.text)+'</div>').join('')+'</div>'+field('command','Ваша команда','','text',null,true),async data=>{
  const q=data.command.trim().toLowerCase();let response='Не понял команду. Попробуйте: раздел задачи, светлая тема, тёмная тема, цвет #28745b, проверить, восстановить, экспорт.';
  if(q.includes('темная')||q.includes('тёмная')||q.includes('светлая')){
  const next=structuredClone(state);next.settings.theme=q.includes('светлая')?'light':'dark';await commit(next);response='Тема изменена.';

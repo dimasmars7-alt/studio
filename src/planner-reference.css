@@ -1,9 +1,9 @@
 :root{--planner-purple:#6237f4;--planner-blue:#2f73fa;--planner-green:#02ac68;--planner-orange:#fa800c;--ink:#0b1644;--muted:#6275a8;--line:#d8e6f8;--canvas:#f4f9ff}
 body{background:radial-gradient(circle at 58% 6%,#e8f5ff 0,transparent 48%),#f5f8ff;color:var(--ink)}
 .reference-shell .ui-icon{width:20px;height:20px;flex:none;stroke-width:1.9}
-.studio-nav{background:linear-gradient(160deg,#fff 0%,#f7faff 100%);border-color:#d5e4f7}
-.studio-nav nav a{color:#223972}.studio-nav nav a .ui-icon{width:23px;height:23px}
-.studio-nav nav a.selected{background:#edeafe;color:#5231e8}.studio-nav nav a.selected .ui-icon{color:#6339ef}
+.planner-nav{background:linear-gradient(160deg,#fff 0%,#f7faff 100%);border-color:#d5e4f7}
+.planner-nav nav a{color:#223972}.planner-nav nav a .ui-icon{width:23px;height:23px}
+.planner-nav nav a.selected{background:#edeafe;color:#5231e8}.planner-nav nav a.selected .ui-icon{color:#6339ef}
 .planner-project-heading .eyebrow{display:inline-flex;align-items:center;gap:8px;color:#5269a6}
 .planner-project-heading .eyebrow .ui-icon{width:18px;height:18px;color:#3337ad}
 .planner-project-heading h1{color:#0a1440}.planner-project-heading p{color:#6779ad}

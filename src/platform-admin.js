@@ -18,33 +18,7 @@ const statuses = {
 const sections = {
  projects:'Проекты',shoots:'Съёмки',content:'Контент',publications:'Публикации',comments:'Комментарии'
 };
-const exampleDate = '2026-11-30T09:30:00+03:00';
-const previewRows = {
- organizations:[
-  {id:'studio',name:'Северная студия',active_members:2,created_at:exampleDate},
-  {id:'coffee',name:'Кофейня «Маяк»',active_members:1,created_at:exampleDate}
- ],
- accounts:[
-  {display_name:'Анна Соколова',email:'anna@example.com',email_confirmed:true,active_organizations:1,created_at:exampleDate},
-  {display_name:'Максим Орлов',email:'maxim@example.com',email_confirmed:false,active_organizations:0,created_at:exampleDate},
-  {display_name:'Ирина Белова',email:'irina@example.com',email_confirmed:true,active_organizations:2,created_at:exampleDate}
- ],
- studio:{
-  members:[
-   {email:'irina@example.com',role:'owner',status:'active',created_at:exampleDate},
-   {email:'anna@example.com',role:'director',job_title:'Руководитель отдела маркетинга',status:'active',access:{projects:true,content:true,comments:true},created_at:exampleDate}
-  ],
-  invitations:[
-   {email:'maxim@example.com',job_title:'SMM',status:'pending',access:{publications:true},created_at:exampleDate},
-   {email:'anna@example.com',status:'accepted',access:{projects:true,content:true,comments:true},created_at:exampleDate}
-  ]
- },
- coffee:{
-  members:[{email:'irina@example.com',role:'owner',status:'active',created_at:exampleDate}],
-  invitations:[{email:'editor@example.com',job_title:'Редактор',status:'revoked',access:{content:true},created_at:exampleDate}]
- }
-};
-let view = 'organizations';
+const previewRows = {};\r\nlet view = 'organizations';
 let organization = null;
 let offset = 0;
 let request = 0;

@@ -42,7 +42,7 @@ export function normalize(raw){
    base.planner.topics.push(topic);existing.add(topic.id);
   }
  }
- if(!collections.some(k=>Array.isArray(source[k])))throw Error('Файл не содержит данных студии');
+ if(!collections.some(k=>Array.isArray(source[k])))throw Error('Файл не содержит данные планера');
  for(const k of collections){
  if(source[k]!==undefined&&!Array.isArray(source[k]))throw Error('Некорректный раздел: '+k);
  base[k]=(source[k]||base[k]).map(row=>{

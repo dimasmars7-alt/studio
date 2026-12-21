@@ -48,18 +48,18 @@ jobs:
           test -n "$SSH_PRIVATE_KEY" || { echo 'Добавьте секрет REG_SSH_KEY в настройках репозитория'; exit 1; }
           umask 077
           mkdir -p "$HOME/.ssh"
-          printf '%s\n' "$SSH_PRIVATE_KEY" | tr -d '\r' > "$HOME/.ssh/reg_studio_key"
-          ssh-keygen -y -P '' -f "$HOME/.ssh/reg_studio_key" > /dev/null
+          printf '%s\n' "$SSH_PRIVATE_KEY" | tr -d '\r' > "$HOME/.ssh/reg_planner_key"
+          ssh-keygen -y -P '' -f "$HOME/.ssh/reg_planner_key" > /dev/null
           ssh-keyscan -T 20 -p 22 -t ed25519 "$HOST" > "$HOME/.ssh/reg_scan" 2>/dev/null
           actual=$(ssh-keygen -lf "$HOME/.ssh/reg_scan" -E sha256 | awk '{print $2}' | sort -u)
           test "$actual" = "$HOST_FINGERPRINT"
           cp "$HOME/.ssh/reg_scan" "$HOME/.ssh/reg_known_hosts"
           cat > "$HOME/.ssh/config" <<EOF
-          Host reg-studio
+          Host reg-planner
             HostName $HOST
             User $HOST_USER
             Port 22
-            IdentityFile $HOME/.ssh/reg_studio_key
+            IdentityFile $HOME/.ssh/reg_planner_key
             UserKnownHostsFile $HOME/.ssh/reg_known_hosts
             StrictHostKeyChecking yes
             IdentitiesOnly yes
@@ -71,7 +71,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          ssh -T reg-studio 'set -eu
+          ssh -T reg-planner 'set -eu
             root=/var/www/u3671990/data/www/tarusovphotographer.online
             target=/var/www/u3671990/data/www/tarusovphotographer.online/preview/planner-009
             test "$(realpath "$root")" = "$root"
@@ -97,11 +97,11 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          ssh -T reg-studio 'set -eu
+          ssh -T reg-planner 'set -eu
             umask 077
             target=/var/www/u3671990/data/www/tarusovphotographer.online/preview/planner-009
-            mkdir -p "$HOME/.studio-backups"
-            backup="$HOME/.studio-backups/planner-preview-$(date -u +%Y%m%dT%H%M%S)-$$.tar.gz"
+            mkdir -p "$HOME/.tarusov-planner-backups"
+            backup="$HOME/.tarusov-planner-backups/planner-preview-$(date -u +%Y%m%dT%H%M%S)-$$.tar.gz"
             tar -czf "$backup" -C "$target" .
             printf "Preview backup: %s\n" "$backup"'
 
@@ -109,11 +109,11 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          rsync -rc --delay-updates --chmod=D755,F644 -e ssh "$RUNNER_TEMP/site/" "reg-studio:$SITE_DIR/"
-          ssh -T reg-studio "cd '$SITE_DIR' && sha256sum -c -" < "$RUNNER_TEMP/site-sha256.txt"
+          rsync -rc --delay-updates --chmod=D755,F644 -e ssh "$RUNNER_TEMP/site/" "reg-planner:$SITE_DIR/"
+          ssh -T reg-planner "cd '$SITE_DIR' && sha256sum -c -" < "$RUNNER_TEMP/site-sha256.txt"
           echo "Preview URL: $PREVIEW_URL" >> "$GITHUB_STEP_SUMMARY"
 
       - name: Удалить временный ключ
         if: always()
         shell: bash
-        run: rm -f "$HOME/.ssh/reg_studio_key"
+        run: rm -f "$HOME/.ssh/reg_planner_key"
