@@ -15,9 +15,9 @@ import {organizationDefaultsForm,projectDefaultsForm,projectDefaults,readOrganiz
 import {errorMessage} from './error-messages.js';
 import {startImageOptimization,compressedImage} from './image-optimization.js';
 import {getErrorLog,clearErrorLog} from './error-log.js';
-const RELEASE_NOTICE_VERSION='2.0.22';
+const RELEASE_NOTICE_VERSION='2.0.23';
 const RELEASE_NOTICE_KEY='tarusov-planner-seen-release';
-const RELEASE_NOTICE_ITEMS=['В настройках проекта уменьшены кнопки и списки. Выбор значка собран в один список.'];
+const RELEASE_NOTICE_ITEMS=['Окно задачи стало компактнее: шаблон, проект, связь, дата, время и приоритет собраны в более понятную форму.'];
 function seenReleaseVersion(){try{return localStorage.getItem(RELEASE_NOTICE_KEY)||''}catch{return ''}}
 function releaseNotesMarkup(){return '<p class="small-note">Версия '+e(RELEASE_NOTICE_VERSION)+'</p><ul class="release-note-list">'+RELEASE_NOTICE_ITEMS.map(item=>'<li>'+e(item)+'</li>').join('')+'</ul>'}
 function openReleaseNotes(){
@@ -198,8 +198,18 @@ function entityForm(type,id=null,date=null){
    suggestions=[['Съёмка','Снять общий план катера'],['Съёмка','Снять кадры до начала работ'],['Съёмка','Снять процесс работы'],['Контент','Проверить сценарий'],['Контент','Добавить материалы'],['Контент','Подготовить публикацию'],['Контент','Согласовать материал'],...state.shoots.filter(z=>!projectId||z.projId===projectId).map(z=>['Съёмка · '+z.title,z.title]),...projectWorks.map(w=>['Работа · '+w.name,w.name]),...projectTopics.map(t=>['Тема · '+t.title,t.title])],
    current=x.text||'', known=suggestions.some(([,value])=>value===current),
    options='<option value="">Выберите готовое действие…</option>'+suggestions.map(([group,value])=>'<option value="'+e(value)+'" '+(value===current?'selected':'')+'>'+e(group+' — '+value)+'</option>').join('')+(known||!current?'':'<option value="'+e(current)+'" selected>'+e(current)+'</option>');
-  const linkType=x.linkType||'',linkOptions=[['','Без привязки'],['topic','Тема'],['shoot','Съёмка'],['work','Работа']].map(([v,label])=>'<option value="'+v+'" '+(v===linkType?'selected':'')+'>'+label+'</option>').join(''),linkItems=[['topic',projectTopics.map(t=>[t.id,'Тема · '+t.title])],['shoot',projectShoots.map(z=>[z.id,'Съёмка · '+z.title])],['work',projectWorks.map(w=>[w.id,'Работа · '+w.name])]].flatMap(([kind,items])=>items.map(([id,label])=>[kind,id,label])),linkIdOptions='<option value="">Выберите объект</option>'+linkItems.map(([kind,id,label])=>'<option value="'+e(kind+'|'+id)+'" '+(kind===linkType&&id===x.linkId?'selected':'')+'>'+e(label)+'</option>').join('');
-  html='<label class="field task-action-field"><span>Что нужно сделать?</span><select name="text" class="task-action-select">'+options+'</select><small>Выберите действие для съёмки или контента. Если варианта нет — напишите свою задачу ниже.</small><input name="customText" type="text" value="" placeholder="Своя задача, например: согласовать дату съёмки"></label>'+projectPicker(projectId)+'<div class="form-grid"><label class="field"><span>Связать с</span><select name="linkType">'+linkOptions+'</select></label><label class="field"><span>Объект связи</span><select name="linkRef">'+linkIdOptions+'</select></label></div><div class="form-grid">'+f('date','Дата задачи',date||'','date',null,true)+timeField('time','Время',x.time||'')+'</div>'+'<label class="field priority-field"><span>Приоритет</span><select name="priority" class="priority-select priority-'+e(x.priority||'medium')+'"><option value="low" '+(x.priority==='low'?'selected':'')+'>Низкий</option><option value="medium" '+((x.priority||'medium')==='medium'?'selected':'')+'>Средний</option><option value="high" '+(x.priority==='high'?'selected':'')+'>Высокий</option></select></label>';}
+  const linkType=x.linkType||'',linkItems=[['topic',projectTopics.map(t=>[t.id,'Тема · '+t.title])],['shoot',projectShoots.map(z=>[z.id,'Съёмка · '+z.title])],['work',projectWorks.map(w=>[w.id,'Работа · '+w.name])]].flatMap(([kind,items])=>items.map(([id,label])=>[kind,id,label])),linkIdOptions='<option value="">Без привязки</option>'+linkItems.map(([kind,id,label])=>'<option value="'+e(kind+'|'+id)+'" '+(kind===linkType&&id===x.linkId?'selected':'')+'>'+e(label)+'</option>').join('');
+  html='<div class="task-action-grid">'+
+   '<label class="field task-template-field"><span>Готовый вариант</span><select name="text" class="task-action-select" aria-label="Выбрать готовый вариант задачи">'+options+'</select></label>'+
+   '<label class="field task-custom-field"><span>Своя задача</span><input name="customText" type="text" value="" placeholder="Введите название задачи"></label>'+
+   '</div>'+
+   '<div class="task-context-grid">'+projectPicker(projectId)+
+   '<label class="field task-object-field"><span>Связать задачу с объектом</span><select name="linkRef">'+linkIdOptions+'</select></label>'+
+   '</div>'+
+   '<div class="form-grid task-details-grid">'+
+   f('date','Дата',date||'','date',null,true)+timeField('time','Время',x.time||'')+
+   '<label class="field priority-field"><span>Приоритет</span><select name="priority" class="priority-select priority-'+e(x.priority||'medium')+'"><option value="low" '+(x.priority==='low'?'selected':'')+'>Низкий</option><option value="medium" '+((x.priority||'medium')==='medium'?'selected':'')+'>Средний</option><option value="high" '+(x.priority==='high'?'selected':'')+'>Высокий</option></select></label>'+
+   '</div>';}
  else if(type==='gear')html='<div class="gear-form-layout">'+gearPhotoField(x.photo||'')+'<div class="gear-form-main">'+f('name','Название оборудования','','text',null,true)+'<div class="form-grid gear-form-row">'+f('type','Тип',x.type||'item','text',[['item','Позиция'],['kit','Комплект']])+ '<div class="gear-category-cell">'+field('catId','Категория',x.catId||'','text',choices('gearCats'))+'<button type="button" class="gear-new-category" data-action="gear-new-category" data-id="'+e(id||'')+'">＋ Новая категория</button></div></div></div></div><div class="form-grid gear-form-row">'+f('qty','Количество',1,'number',null,true)+f('price','Цена за единицу, ₽',0,'number',null,true)+'</div><div class="form-grid gear-form-row">'+f('status','Состояние',x.status||'ready','text',[['ready','Доступно'],['reserved','Забронировано'],['use','Используется'],['service','На обслуживании'],['missing','Нет в наличии'],['retired','Списано']])+f('projId', 'Проект',x.projId||ui.projId,'text',[['','Без проекта'],...state.projects.filter(p=>!p.archived).map(p=>[p.id,p.name])])+'</div><details class="gear-form-advanced"><summary><strong>Учёт и дополнительные данные</strong><small>Серийный номер, место хранения, примечание</small></summary><div class="form-grid gear-form-row">'+f('serial','Серийный номер',x.serial||'')+f('location','Место хранения',x.location||'')+'</div>'+f('note','Примечание',x.note||'')+'</details>';
  else if(type==='portfolio')html=f('name','Название работы','','text',null,true)+f('catId','Категория','','text',choices('portCats'))+f('link','Ссылка на работу','','url');
  else if(type==='links')html=f('name','Название','','text',null,true)+f('url','URL','','url',null,true);
@@ -246,7 +256,7 @@ function entityForm(type,id=null,date=null){
  if(quickProject){$('#modal').classList.add('project-quick-create');$('#modal button[type=submit]').textContent='Создать проект и добавить работы';}
  if(type==='projects'){$('#modal').classList.add('project-create-dialog');$('#modal button[type=submit]').textContent=quickProject?'Создать проект и добавить работы':id?'Сохранить изменения':'Создать проект';}
  if(type==='orgs'){const city=$('#modal [name=city]'),custom=$('#modal [data-org-city-custom]');city?.addEventListener('change',()=>{if(custom)custom.hidden=city.value!=='__other__';if(city.value==='__other__')$('#modal [name=cityCustom]')?.focus()})}
- if(type==='tasks'){const priority=$('#modal [name=priority]');if(priority)priority.addEventListener('change',()=>{priority.className='priority-select priority-'+priority.value})}
+ if(type==='tasks'){$('#modal').classList.add('task-dialog');const priority=$('#modal [name=priority]');if(priority)priority.addEventListener('change',()=>{priority.className='priority-select priority-'+priority.value})}
 }
 function organizationProfile(id){
  const x=state.orgs.find(o=>o.id===id);if(!x)return;
@@ -541,7 +551,7 @@ async function init(){
  if('serviceWorker' in navigator){
   const hadController=Boolean(navigator.serviceWorker.controller);
   navigator.serviceWorker.addEventListener('controllerchange',()=>{if(hadController&&!showReleaseAtStartup)openUpdateReady()});
-  navigator.serviceWorker.register('./sw.js?v=20261222-project-controls1',{updateViaCache:'none'}).then(registration=>registration.update().catch(()=>{})).catch(()=>toast('Офлайн-кеш недоступен. Приложение продолжает работать онлайн.'));
+  navigator.serviceWorker.register('./sw.js?v=20261223-task-dialog1',{updateViaCache:'none'}).then(registration=>registration.update().catch(()=>{})).catch(()=>toast('Офлайн-кеш недоступен. Приложение продолжает работать онлайн.'));
  }
  }catch(err){$('#app').innerHTML='<div class="boot"><h1>Не удалось открыть хранилище</h1><p>'+e(err.message)+'</p><p>Откройте приложение через локальный сервер в обычном окне браузера.</p><button onclick="location.reload()">Повторить</button></div>'}
 }
