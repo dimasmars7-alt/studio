@@ -645,3 +645,34 @@ dialog:not([open]){display:none!important}
 .password-field-wrap .password-toggle{flex:none;min-height:40px;padding:8px 12px;border:1px solid var(--line,#d9d4ca);border-radius:8px;background:var(--brand-white,#f4f1ea);color:var(--brand-graphite,#2b3035);font:inherit;font-size:13px;font-weight:650;cursor:pointer}
 .password-field-wrap .password-toggle:hover{border-color:var(--brand-terracotta,#c86f4a);color:var(--brand-terracotta,#c86f4a)}
 @media(max-width:520px){.password-field-wrap{gap:6px}.password-field-wrap .password-toggle{padding:8px 10px}}
+
+/* Compact task dialog shared by calendar, task list and project flows */
+#modal.task-dialog{width:min(720px,calc(100vw - 28px));max-height:84vh;border-radius:16px}
+#modal.task-dialog header{padding:12px 16px}
+#modal.task-dialog header .eyebrow{display:none}
+#modal.task-dialog header h2{margin:0;font-size:20px}
+#modal.task-dialog .dialog-body{display:grid;gap:8px;padding:12px 16px;max-height:calc(84vh - 116px);overflow-y:auto}
+#modal.task-dialog .field{min-width:0;margin:0;color:#6b6d6f;font-size:12px}
+#modal.task-dialog .field>span{display:block;margin-bottom:4px;font-size:12px}
+#modal.task-dialog .field>input,#modal.task-dialog .field>select,#modal.task-dialog .field>textarea{width:100%;min-height:38px;padding:7px 10px;border-radius:9px;font-size:13px}
+#modal.task-dialog .task-action-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px 12px}
+#modal.task-dialog .task-context-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px 12px;align-items:end}#modal.task-dialog .task-context-grid>.field{margin:0}
+#modal.task-dialog .task-details-grid{display:grid;grid-template-columns:1.1fr 1fr .8fr;gap:8px 12px;align-items:end}
+#modal.task-dialog .project-picker-field{display:grid;gap:4px}
+#modal.task-dialog .project-picker{border-radius:9px}
+#modal.task-dialog .project-picker>summary{min-height:42px;padding:6px 10px;gap:8px}
+#modal.task-dialog .project-picker>summary i{width:16px;height:16px}
+#modal.task-dialog .project-picker>summary span{gap:0}
+#modal.task-dialog .project-picker>summary strong{font-size:13px}
+#modal.task-dialog .project-picker>summary small{font-size:11px}
+#modal.task-dialog .project-picker-menu{max-height:190px;padding:6px}
+#modal.task-dialog .project-picker-option{min-height:38px;padding:5px 8px;gap:8px}
+#modal.task-dialog .project-picker-option strong{font-size:12px}
+#modal.task-dialog .project-picker-option small{font-size:10px}
+#modal.task-dialog .project-picker-menu>input[type=search]{min-height:34px;padding:6px 9px}
+#modal.task-dialog footer{padding:8px 14px;gap:8px}
+#modal.task-dialog footer button,#modal.task-dialog header .icon-btn{min-height:36px;padding:6px 12px;border-radius:8px;font-size:13px}
+#modal.task-dialog .priority-select{font-weight:600}
+#modal.task-dialog .date-input-wrap{display:flex;align-items:center}
+#modal.task-dialog .date-input-wrap input{min-height:38px}
+@media(max-width:620px){#modal.task-dialog{width:calc(100vw - 18px);max-height:90vh}#modal.task-dialog header{padding:10px 12px}#modal.task-dialog .dialog-body{max-height:calc(90vh - 110px);padding:10px 12px;gap:8px}#modal.task-dialog .task-action-grid,#modal.task-dialog .task-context-grid{grid-template-columns:1fr}#modal.task-dialog .task-details-grid{grid-template-columns:1fr 1fr}#modal.task-dialog .task-details-grid .priority-field{grid-column:1/-1}#modal.task-dialog footer{padding:8px 12px}}
